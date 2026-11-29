@@ -42,6 +42,32 @@
       "title": "Comment sort order",
       "type": "string"
     },
+    "commentUrls": {
+      "description": "Reddit comment permalinks, t1_ names, or bare comment IDs. Lookup mode returns these exact comments with their parent-post context.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Comment URLs or IDs (lookup mode)",
+      "type": "array"
+    },
+    "communitySort": {
+      "default": "subscribers",
+      "description": "Order used when subreddits mode searches by prefix. Also orders explicitly named communities.",
+      "editor": "select",
+      "enum": [
+        "subscribers",
+        "newest",
+        "oldest",
+        "name"
+      ],
+      "enumTitles": [
+        "Most subscribers",
+        "Newest",
+        "Oldest",
+        "Name"
+      ],
+      "title": "Community discovery order",
+      "type": "string"
+    },
     "domainFilter": {
       "description": "Keep only posts whose link domain contains this text (case-insensitive).",
       "editor": "textfield",
@@ -91,6 +117,13 @@
       "title": "Communities scanned by global search",
       "type": "integer"
     },
+    "includeComments": {
+      "default": false,
+      "description": "After saving each post in posts, search, users, or lookup mode, also save its comment thread. Increases run time and dataset size; `maxComments` limits each thread.",
+      "editor": "checkbox",
+      "title": "Include comment threads",
+      "type": "boolean"
+    },
     "includePost": {
       "default": false,
       "description": "Emit the parent post record in comments mode in addition to its comments.",
@@ -105,6 +138,13 @@
       "title": "Include community rules",
       "type": "boolean"
     },
+    "includeSubredditHistory": {
+      "default": false,
+      "description": "Add up to 24 monthly subscriber-count points to each community record in subreddits mode.",
+      "editor": "checkbox",
+      "title": "Include subscriber history",
+      "type": "boolean"
+    },
     "includeSubredditInfo": {
       "default": false,
       "description": "Emit one subreddit metadata record per community in posts mode.",
@@ -112,11 +152,25 @@
       "title": "Include community details with posts",
       "type": "boolean"
     },
+    "includeUserActivity": {
+      "default": false,
+      "description": "Add a `subreddit_activity` list (community and interaction count) to user profiles in users and Discover users modes.",
+      "editor": "checkbox",
+      "title": "Include community activity",
+      "type": "boolean"
+    },
     "keywordFilter": {
       "description": "Keep only posts or comments whose title, body or text contains this text (case-insensitive).",
       "editor": "textfield",
       "title": "Keyword filter",
       "type": "string"
+    },
+    "matchAllTerms": {
+      "default": false,
+      "description": "Match records containing every word of the search phrase in any order instead of the exact phrase. Applies to the archive fallback scans.",
+      "editor": "checkbox",
+      "title": "Require every search word",
+      "type": "boolean"
     },
     "maxAgeDays": {
       "description": "Drop posts and comments older than this many days.",
@@ -127,7 +181,7 @@
     },
     "maxComments": {
       "default": 100,
-      "description": "Stop after this many comments for each post URL.",
+      "description": "Maximum comments per post in comments mode and per included post thread.",
       "editor": "number",
       "maximum": 10000,
       "minimum": 1,
@@ -139,6 +193,15 @@
       "maximum": 100,
       "minimum": 0,
       "title": "Maximum comment depth",
+      "type": "integer"
+    },
+    "maxInteractions": {
+      "default": 100,
+      "description": "Cap communities returned per user in interactions mode, and per user activity block in users mode.",
+      "editor": "number",
+      "maximum": 1000,
+      "minimum": 1,
+      "title": "Maximum community interactions",
       "type": "integer"
     },
     "maxItems": {
@@ -184,11 +247,54 @@
       "title": "Maximum search results per query",
       "type": "integer"
     },
+    "maxSubreddits": {
+      "default": 50,
+      "description": "Cap communities returned for each prefix in subreddits mode.",
+      "editor": "number",
+      "maximum": 1000,
+      "minimum": 1,
+      "title": "Maximum communities per prefix",
+      "type": "integer"
+    },
+    "maxSubscribers": {
+      "description": "Keep communities at or below this subscriber count.",
+      "editor": "number",
+      "maximum": 1000000000,
+      "minimum": 0,
+      "title": "Maximum community subscribers",
+      "type": "integer"
+    },
+    "maxUserResults": {
+      "default": 50,
+      "description": "Cap profiles returned for each username prefix.",
+      "editor": "number",
+      "maximum": 1000,
+      "minimum": 1,
+      "title": "Maximum users per prefix",
+      "type": "integer"
+    },
+    "maxWikiPages": {
+      "default": 25,
+      "description": "Cap wiki pages read from each community when `wikiPages` is empty.",
+      "editor": "number",
+      "maximum": 100,
+      "minimum": 1,
+      "title": "Maximum wiki pages per community",
+      "type": "integer"
+    },
     "minComments": {
       "description": "Keep only posts that have at least this many comments.",
       "maximum": 10000000,
       "minimum": 0,
       "title": "Minimum post comment count",
+      "type": "integer"
+    },
+    "minInteractions": {
+      "description": "Keep only communities where the user has at least this many posts or comments.",
+      "editor": "number",
+      "maximum": 1000000000,
+      "minimum": 0,
+      "title": "Minimum interactions",
       "type": "integer"
     },
     "minScore": {
@@ -198,12 +304,44 @@
       "title": "Minimum score",
       "type": "integer"
     },
+    "minSubscribers": {
+      "description": "Keep communities at or above this subscriber count.",
+      "editor": "number",
+      "maximum": 1000000000,
+      "minimum": 0,
+      "title": "Minimum community subscribers",
+      "type": "integer"
+    },
     "minUpvoteRatio": {
       "description": "Keep only posts at or above this upvote ratio (0 to 1).",
       "maximum": 1,
       "minimum": 0,
       "title": "Minimum upvote ratio",
       "type": "number"
+    },
+    "minUserComments": {
+      "description": "Discover only users with at least this many archived comments.",
+      "editor": "number",
+      "maximum": 1000000000,
+      "minimum": 0,
+      "title": "Minimum user comments",
+      "type": "integer"
+    },
+    "minUserKarma": {
+      "description": "Discover only users with at least this total karma.",
+      "editor": "number",
+      "maximum": 1000000000,
+      "minimum": 0,
+      "title": "Minimum user karma",
+      "type": "integer"
+    },
+    "minUserPosts": {
+      "description": "Discover only users with at least this many archived posts.",
+      "editor": "number",
+      "maximum": 1000000000,
+      "minimum": 0,
+      "title": "Minimum user posts",
+      "type": "integer"
     },
     "mode": {
       "default": "posts",
@@ -214,7 +352,11 @@
         "comments",
         "search",
         "users",
+        "user-search",
         "subreddits",
+        "wiki",
+        "interactions",
+        "lookup",
         "subreddit",
         "profile"
       ],
@@ -222,10 +364,14 @@
         "Subreddit posts",
         "Comment trees",
         "Keyword search",
-        "User profiles",
+        "User activity",
+        "Discover users",
         "Subreddit details",
+        "Subreddit wiki",
+        "User activity by community",
+        "Posts/comments by URL or ID",
         "Subreddit posts (legacy)",
-        "User profiles (legacy)"
+        "User activity (legacy)"
       ],
       "title": "Mode (single)",
       "type": "string"
@@ -234,7 +380,7 @@
       "default": [
         "posts"
       ],
-      "description": "Run multiple modes in one execution, for example [\"posts\", \"search\"]. When set, this overrides the single `mode` field.",
+      "description": "Run multiple modes in one execution, for example [\"posts\", \"search\"]. You can also paste Reddit URLs in `urls` and leave this empty to infer the modes.",
       "editor": "stringList",
       "prefill": [
         "posts"
@@ -274,7 +420,7 @@
       "type": "string"
     },
     "postUrls": {
-      "description": "Reddit post URLs or bare post IDs to read comment trees from.",
+      "description": "Reddit post URLs, short links, or bare post IDs. Used by comments and lookup modes.",
       "editor": "stringList",
       "prefill": [],
       "title": "Post URLs or IDs (comments mode)",
@@ -390,7 +536,7 @@
       "default": [
         "python"
       ],
-      "description": "Communities to read for posts, comments or subreddit details. Accepts bare names, r/ prefixes, or full Reddit URLs.",
+      "description": "Communities to read for posts, comments, subreddit details, or wiki pages. Accepts bare names, r/ prefixes, or full Reddit URLs.",
       "editor": "stringList",
       "prefill": [
         "python"
@@ -421,11 +567,53 @@
       "title": "Time window",
       "type": "string"
     },
+    "urls": {
+      "description": "Paste Reddit post, comment, community, user, search, or wiki URLs. The actor detects each type, converts short links, and adds the matching targets and modes automatically.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Reddit URLs (recommended)",
+      "type": "array"
+    },
+    "userActiveSince": {
+      "description": "Discover only users whose first archived post or comment is on or after this date (YYYY-MM-DD, UTC).",
+      "editor": "datepicker",
+      "title": "Users active since",
+      "type": "string"
+    },
+    "userQueries": {
+      "description": "Starts-with text for user discovery, for example [\"data\", \"mod\"]. Used by the Discover users mode; add filters below to narrow it.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Username prefixes to discover",
+      "type": "array"
+    },
+    "userSort": {
+      "default": "karma",
+      "description": "Order discovered profiles by total karma or username.",
+      "editor": "select",
+      "enum": [
+        "karma",
+        "name"
+      ],
+      "enumTitles": [
+        "Total karma",
+        "Username"
+      ],
+      "title": "User discovery order",
+      "type": "string"
+    },
     "usernames": {
       "description": "Reddit users to read. Accepts plain names, u/ prefixes, or full profile URLs.",
       "editor": "stringList",
       "prefill": [],
       "title": "Usernames (users mode)",
+      "type": "array"
+    },
+    "wikiPages": {
+      "description": "Specific wiki page paths or URLs, for example [\"index\", \"/r/python/wiki/faq\"]. Leave empty to read the first pages listed by each community.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Wiki pages (optional)",
       "type": "array"
     },
     "withinCommunity": {

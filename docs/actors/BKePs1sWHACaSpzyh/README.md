@@ -4,17 +4,19 @@
 
 # Reddit Subreddit Post & Comment Harvester
 
-Harvest public Reddit posts, nested comment threads, subreddit rules and subreddit discovery data without an API key, login, cookies or proxy setup. The actor reads the free **Arctic Shift** archive API first and falls back to Reddit's public **Atom RSS** listings when Arctic Shift is rate-limited or unreachable.
+Harvest public Reddit posts, nested comment threads, keyword search results, user profiles, subreddit rules, wiki pages and subreddit discovery data without an API key, login, cookies or proxy setup. The actor reads the free **Arctic Shift** archive API first and falls back to Reddit's public **Atom RSS** listings when Arctic Shift is rate-limited or unreachable.
 
 ## What this actor does
 
-- **Six collection modes** — posts from subreddits, comments from subreddits, comment trees for specific posts, specific posts by ID, subreddit search and subreddit rules
+- **Ten collection modes** — subreddit posts, subreddit comments, comment trees for specific posts, specific posts by ID, keyword search for posts, keyword search for comments, user profile and activity, subreddit discovery, subreddit profiles/rules/wikis and subreddit rules
 - **Any public subreddit** — bare name (`python`), `r/`-prefixed name (`r/python`) or full Reddit URL; multiple subreddits in one run
 - **Posts with media and context** — score, upvote ratio, comment count, author, flair, self-text, images, galleries, video (MP4 + HLS), polls and crosspost parents
 - **Nested comment trees** — depth, parent links, reply paths, OP flags, edited/deleted flags, awards and six sibling orders
+- **Keyword search** — server-side title/self-text and comment-body search inside one or more subreddits or author scopes, with a client-side scan fallback when Arctic Shift times out
+- **User profiles and activity** — post/comment counts, karma, active date range, subreddit activity, recent posts and recent comments for one or more usernames
 - **Rich filters** — dates, scores, comment counts, upvote ratio, post type, flair, keyword, author, domain, awards, content length, archived/locked/removed/original-content flags and moderator badges
 - **ID lookup** — paste post IDs or full Reddit URLs to refresh specific posts and their discussions
-- **Subreddit discovery** — prefix search with subscriber ranges, plus each community's moderation rules
+- **Subreddit discovery and profiles** — prefix search with subscriber ranges, exact profiles with descriptions, moderation rules and public wiki pages
 - **Clean output** — empty values are omitted at every depth; records never contain `null`, `""`, `[]` or `{}`
 
 ## Data source and fallback
@@ -25,8 +27,11 @@ Harvest public Reddit posts, nested comment threads, subreddit rules and subredd
 - `/api/comments/search` for subreddit-wide comment collection
 - `/api/comments/tree` for full nested comment trees
 - `/api/posts/ids` for specific posts
-- `/api/subreddits/search` for subreddit discovery
+- `/api/subreddits/search` for subreddit discovery and exact profiles
 - `/api/subreddits/rules` for moderation rules
+- `/api/subreddits/wikis` for public wiki pages
+- `/api/users/search` for user profile metrics
+- `/api/users/interactions/subreddits` for the communities a user posts in
 
 Arctic Shift applies dynamic rate limits and may time out heavy queries. The actor backs off on HTTP 429 using the reset header, retries 5xx responses, and on a query timeout it reduces the page size and splits the requested time range into shorter windows before giving up.
 
@@ -46,15 +51,17 @@ Arctic Shift archives a post the moment it is created, then refreshes its score,
 - `author`, `author_id`, `author_flair`
 - `url`, `permalink`, `content_url`, `domain`
 - `is_self`, `post_type` (`self`/`link`/`image`/`video`/`gallery`/`poll`), `post_type_raw`
-- `score`, `upvote_ratio`, `num_comments`, `num_crossposts`
+- `score`, `upvote_ratio`, `num_comments`, `num_crossposts`, `num_duplicates`
+- `subreddit_subscribers`, `subreddit_type`
 - `link_flair`, `link_flair_background_color`, `flair_url`
 - `content`, `content_html`
 - `thumbnail_url`, `images[]`, `gallery_images[]`, `gallery_count`
 - `video_url` (MP4), `video_hls_url` (HLS)
 - `poll_data` — options, option ids, vote counts, total votes, closing time
 - `created_utc`, `created_at` (ISO-8601 UTC)
-- `is_stickied`, `is_nsfw`, `is_spoiler`, `is_crosspost`
-- `is_archived`, `is_locked`, `is_original_content`
+- `is_stickied`, `is_pinned`, `is_nsfw`, `is_spoiler`, `is_crosspost`
+- `is_archived`, `is_locked`, `is_hidden`, `is_meta`, `is_crosspostable`, `is_contest_mode`, `is_quarantined`, `is_original_content`
+- `content_categories`, `discussion_type`, `view_count`
 - `distinguished`, `removed_by_category`, `gilded`
 - `total_awards_received`, `top_award_id`, `top_award_icon_url`
 - `media_type`, `has_media`
@@ -70,17 +77,24 @@ Arctic Shift archives a post the moment it is created, then refreshes its score,
 - `author`, `avatarUrl`
 - `body`, `body_html`
 - `score`, `total_awards_received`
+- `author_flair`, `link_author`, `link_url`, `post_num_comments`, `num_replies`
 - `depth` (0 = top-level), `position`, `parentPositions`
-- `is_op`, `collapsed`, `contentType`
+- `is_op`, `collapsed`, `contentType`, `is_locked`, `is_stickied`, `distinguished`
 - `isCommentDeleted`, `isAuthorDeleted`, `isHighlighted`, `hasPaidAward` — present only when true
 - `created_utc`, `created_at`, `edited`, `edited_at`
 - `permalink`, `crawled_at`, `source`
 
 ## Output per subreddit and rule
 
-Subreddit search records use `dataType: "subreddit"` and include `subreddit`, `subreddit_prefixed`, `subreddit_id`, `title`, `description`, `description_html`, `subscribers`, `is_nsfw`, `created_utc`, `created_at`, `url`, `earliest_post_utc`, `earliest_comment_utc`, `num_posts`, `num_comments`, `crawled_at` and `source`.
+Subreddit records use `dataType: "subreddit"` and include `subreddit`, `subreddit_prefixed`, `subreddit_id`, `title`, `description`, `description_html`, `subscribers`, `is_nsfw`, `is_quarantined`, `subreddit_type`, `language`, `wiki_enabled`, `icon_url`, `banner_url`, `key_color`, `primary_color`, `advertiser_category`, `allow_images`, `allow_videos`, `allow_polls`, `submit_text`, `created_utc`, `created_at`, `url`, archive counts (`earliest_post_utc`, `earliest_comment_utc`, `num_posts`, `num_comments`), `crawled_at` and `source`.
 
 Rule records use `dataType: "subredditRule"` and include `subreddit`, `subreddit_prefixed`, `rule_index`, `rule_priority`, `rule_kind`, `short_name`, `description`, `violation_reason`, `created_utc`, `created_at`, `url`, `crawled_at` and `source`.
+
+User records use `dataType: "user"` and include `username`, `user_id`, `profile_url`, `num_posts`, `num_comments`, `post_karma`, `comment_karma`, `total_karma`, earliest/latest post and comment times, `active_days`, stats refresh times, `crawled_at` and `source`.
+
+Subreddit activity records use `dataType: "userSubredditActivity"` and include `username`, `user_url`, `subreddit`, `subreddit_prefixed`, `subreddit_url`, `num_interactions`, `crawled_at` and `source`.
+
+Wiki records use `dataType: "subredditWiki"` and include `subreddit`, `subreddit_prefixed`, `wiki_path`, `title`, `content`, `revision_author`, `revision_author_id`, `revision_utc`, `revision_at`, `revision_reason`, `url`, `crawled_at` and `source`.
 
 ## Modes
 
@@ -90,8 +104,12 @@ Rule records use `dataType: "subredditRule"` and include `subreddit`, `subreddit
 | `subredditComments` | Comments across one or more subreddits | `subreddits` |
 | `postComments` | The parent posts plus their nested comment trees | `postIds` |
 | `postsByIds` | Specific posts only | `postIds` |
-| `subredditSearch` | Subreddit profiles, optionally with rules | `subredditQuery` or `subreddits` |
+| `subredditSearch` | Subreddit profiles, optionally with rules and wikis | `subredditQuery` or `subreddits` |
 | `subredditRules` | Moderation rules for the listed subreddits | `subreddits` |
+| `searchPosts` | Keyword search over post titles and self-text | `subreddits` and/or `authors` |
+| `searchComments` | Keyword search over comment bodies | `subreddits` and/or `authors` |
+| `userActivity` | User profile metrics, subreddit activity and recent posts/comments | `users` |
+| `subredditInfo` | Exact subreddit profiles with optional rules and wiki pages | `subreddits` |
 
 ## Input
 
@@ -101,12 +119,19 @@ Rule records use `dataType: "subredditRule"` and include `subreddit`, `subreddit
 | `subreddits` | array | – | Names, `r/` names or full URLs. Required for subreddit post/comment/rules modes. |
 | `postIds` | array | – | Post IDs or full Reddit post URLs |
 | `subredditQuery` | string | – | Prefix for subreddit discovery |
-| `includeRules` | bool | `false` | Add rules when searching subreddits |
+| `includeRules` | bool | `false` | Add rules when searching or profiling subreddits |
+| `includeWikis` | bool | `false` | Add public wiki pages when searching or profiling subreddits |
+| `wikiPaths` | array | – | Specific wiki paths, e.g. `/r/python/wiki/faq` |
 | `sort` | enum | `new` | `new`, `old`, `hot`, `top`, `rising`, `controversial`, `best` |
 | `timeFilter` | enum | `day` | Ranking window: `hour`, `day`, `week`, `month`, `year`, `all` |
-| `maxPosts` | int | `25` | Maximum matching posts per subreddit (1–5,000) |
+| `maxPosts` | int | `25` | Maximum matching items per source (subreddit, user or keyword scope) (1–5,000) |
 | `maxItems` | int | `10,000` | Global cap on posts + comments |
 | `fullSubreddit` | bool | `false` | Page through the reachable history instead of stopping early |
+| `users` | array | – | Usernames, `u/` names or profile URLs for `userActivity` |
+| `includeUserProfile` | bool | `true` | Emit user profile metrics |
+| `includeUserPosts` | bool | `true` | Emit the user's recent posts |
+| `includeUserComments` | bool | `true` | Emit the user's recent comments |
+| `includeUserSubreddits` | bool | `false` | Emit per-subreddit activity counts |
 | `includeComments` | bool | `false` | Fetch comment trees for posts |
 | `maxCommentsPerPost` | int | `0` | Comments kept per post (defaults to 100 in `postComments` mode) |
 | `commentSort` | enum | `confidence` | `confidence`, `top`, `new`, `controversial`, `old`, `qa` |
@@ -131,6 +156,7 @@ Rule records use `dataType: "subredditRule"` and include `subreddit`, `subreddit
 | `titleContains` | string | – | Title substring |
 | `contentContains` | string | – | Self-text substring |
 | `searchQuery` | string | – | Title/body substring for posts, body substring for comments |
+| `searchKeywords` | array | – | Keywords for `searchPosts` / `searchComments` (server-side, falling back to a client-side scan) |
 | `flairContains` | string | – | Link flair substring |
 | `authorFlairContains` | string | – | Author flair substring |
 | `urlContains` | string | – | Link target/permalink substring |
@@ -227,6 +253,51 @@ Rule records use `dataType: "subredditRule"` and include `subreddit`, `subreddit
 }
 ```
 
+### Keyword search inside a subreddit
+
+```json
+{
+  "mode": "searchPosts",
+  "subreddits": ["Python", "learnpython"],
+  "searchKeywords": ["asyncio", "fastapi"],
+  "maxPosts": 100,
+  "postedAfter": "2026-01-01"
+}
+```
+
+### Comment keyword search in an author scope
+
+```json
+{
+  "mode": "searchComments",
+  "authors": ["spez"],
+  "searchKeywords": ["reddit"],
+  "maxPosts": 200
+}
+```
+
+### User profile and activity
+
+```json
+{
+  "mode": "userActivity",
+  "users": ["spez", "https://www.reddit.com/user/GallowBoob/"],
+  "includeUserSubreddits": true,
+  "maxPosts": 50
+}
+```
+
+### Subreddit profile, rules and wiki
+
+```json
+{
+  "mode": "subredditInfo",
+  "subreddits": ["Python"],
+  "includeRules": true,
+  "includeWikis": true
+}
+```
+
 ### Brand monitoring with filters
 
 ```json
@@ -247,11 +318,15 @@ Rule records use `dataType: "subredditRule"` and include `subreddit`, `subreddit
 - **RSS fallback is intentionally partial.** Atom feeds provide titles, links, authors, dates and content only — no score, upvote ratio, comment count, media list, gallery or comments. Those fields are omitted. RSS usually returns ~25 entries per listing and has no pagination.
 - **Comment data has no RSS fallback.** If Arctic Shift is unavailable, comment modes return fewer records and say so in the status message.
 - **Ranked sorts are computed after download.** Arctic Shift sorts by `created_utc`; `hot`, `top`, `rising`, `controversial` and `best` are ranked by the actor over the selected `timeFilter` window, not by Reddit's own ranking service. Use `fullSubreddit` plus a larger `maxPosts` for deeper ranked scans.
-- **Keyword filters are applied after download.** This keeps them reliable on very active subreddits where Arctic Shift's keyword search can time out. A keyword filter scans at most the normal safety window unless `fullSubreddit` is enabled.
+- **Keyword search needs a scope.** Arctic Shift rejects an unscoped keyword query, so `searchPosts` and `searchComments` require at least one subreddit or author. The actor asks Arctic Shift for matching records first and falls back to a client-side scan of the same scope and date window when the server query times out. Without `fullSubreddit`, that fallback scan is bounded by the normal safety window.
+- **User and subreddit stats are archive snapshots.** Karma, post/comment counts and subscriber counts come from Arctic Shift's periodic aggregates, so they can lag Reddit. The actor reports them as archived values and never estimates them.
+- **Wiki pages are public snapshot pages.** Private, restricted or deleted wiki pages are simply absent; the actor does not attempt to log in.
 - **Subreddit index freshness.** Arctic Shift's subreddit index is refreshed less often than post data; subscriber counts can lag Reddit.
 - **Source ceilings.** Arctic Shift pages at 100 records per request and limits comment trees to 25,000 comments per request. Extremely popular threads and very deep histories can take longer; the actor stops at `maxItems`.
 - **Private, banned or misspelled subreddits** return no records. The run continues with the remaining subreddits.
 - **No credentials or proxy configuration.** The actor is cookieless and uses no proxy. If Arctic Shift and RSS are both unreachable from the run's network, it reports the failure instead of returning fabricated data.
+- **Canonical Reddit URL pages may block datacenter HEAD requests.** `url`/`permalink` are the source's own Reddit links; Reddit can return 403 to automated HEAD requests even though the page opens in a browser. Media preview URLs are verified separately and are pushed unchanged.
+- **No unscoped keyword search.** Arctic Shift requires a subreddit or author for keyword queries, so use `subreddits` and/or `authors` with `searchPosts` or `searchComments`.
 
 ## FAQ
 

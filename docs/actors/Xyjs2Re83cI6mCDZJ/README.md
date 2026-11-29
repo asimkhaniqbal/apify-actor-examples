@@ -20,11 +20,15 @@ Collect Reddit research data in one run: community posts, full comment trees, ke
 
 | Mode | What it reads | Best for |
 |---|---|---|
-| `posts` | A community's post listing | Community monitoring, trend discovery |
+| `posts` | A community's post listing, or explicit post URLs/IDs | Community monitoring, trend discovery |
 | `comments` | Comment trees from post URLs or IDs | Sentiment, moderation, discussion analysis |
 | `search` | Keyword matches in posts and comments | Topic research across Reddit |
 | `users` | A user's activity summary and recent activity | Author research, contributor vetting |
-| `subreddits` | Community metadata and rules | Community discovery and comparison |
+| `user-search` | Users discovered by username prefix and karma/activity filters | Finding relevant contributors |
+| `subreddits` | Community metadata, subscriber filters, history, and rules | Community discovery and comparison |
+| `wiki` | Subreddit wiki page lists and page content | Reading community guides and policies |
+| `interactions` | The communities where a user posts and comments | Audience and contributor profiling |
+| `lookup` | Exact posts or comments by URL/ID | Reproducible record retrieval |
 
 ## Data source and freshness
 
@@ -36,15 +40,14 @@ What that means for your data:
 - New posts and comments normally appear in the archive within minutes to hours. Very recent activity can lag.
 - Subreddit subscriber counts, activity totals, and user aggregate statistics are updated less often than posts and comments. Each community record includes `archive_num_posts`, `archive_num_comments`, and their update timestamps so you can judge coverage.
 - The archive also contains removed or deleted content that is no longer visible on Reddit. Treat deletion flags as archive-time metadata, not a live moderation state.
-- If the archive cannot answer a request, the actor tries Reddit's public Atom/RSS feeds as a best-effort fallback. Those feeds are sparse (usually no scores or comment counts) and can be rate-limited independently by Reddit.
+- If a JSON request cannot answer, the actor retries the same archive endpoints in their RSS serialisation as a sparse best-effort fallback. Reddit's own anonymous Atom feeds return `403 Blocked` (Reddit ended them in November 2026), so they are no longer used.
 
 ### How global search works
 
 The archive requires a community or author scope for keyword matching. When `withinCommunity` is empty, the actor:
 
-1. tries Reddit's live Atom search feed;
-2. checks communities whose name matches the query (for example `flask` → r/flask);
-3. samples the newest posts/comments in the largest communities selected by `globalSearchCommunities` and filters them locally.
+1. checks communities whose name matches the query (for example `flask` → r/flask);
+2. samples the newest posts/comments in the largest communities selected by `globalSearchCommunities` and filters them locally.
 
 This is broad, recent coverage rather than an exhaustive index of every historical post. For complete, repeatable keyword research inside a topic, set `withinCommunity` and use `postedAfter`/`postedBefore` to target the period you need.
 
@@ -69,7 +72,28 @@ This is broad, recent coverage rather than an exhaustive index of every historic
 | `timeFilter` | string | `day` | `hour`, `day`, `week`, `month`, `year`, or `all`. |
 | `commentSort` | string | `confidence` | `confidence`, `top`, `new`, `controversial`, `old`, or `qa`. |
 | `maxPosts` | integer | `25` | Posts per community or user activity section. |
-| `maxComments` | integer | `100` | Comments per post. |
+| `maxComments` | integer | `100` | Comments per post in comments mode and per included post thread. |
+| `includeComments` | boolean | `false` | Also save the comment thread of each post in posts, search, users, or lookup mode. |
+| `urls` | array | — | Reddit post, comment, community, user, search, or wiki URLs; modes and targets are inferred. |
+| `commentUrls` | array | — | Exact comment permalinks/IDs for lookup mode. |
+| `userQueries` | array | — | Username prefixes for user-search mode. |
+| `maxUserResults` | integer | `50` | Users per prefix in user-search mode. |
+| `minUserKarma` | integer | — | Minimum total karma for discovered users. |
+| `minUserPosts` | integer | — | Minimum archived posts for discovered users. |
+| `minUserComments` | integer | — | Minimum archived comments for discovered users. |
+| `userSort` | string | `karma` | `karma` or `name` order for discovered users. |
+| `userActiveSince` | date | — | Keep users first active on or after this date. |
+| `communitySort` | string | `subscribers` | `subscribers`, `newest`, `oldest`, or `name` order for communities. |
+| `minSubscribers` | integer | — | Minimum community subscribers. |
+| `maxSubscribers` | integer | — | Maximum community subscribers. |
+| `maxSubreddits` | integer | `50` | Communities per prefix in subreddits mode. |
+| `wikiPages` | array | — | Wiki paths/URLs to read; empty reads the first pages listed. |
+| `maxWikiPages` | integer | `25` | Wiki pages per community when `wikiPages` is empty. |
+| `maxInteractions` | integer | `100` | Communities per user in interactions mode and user activity blocks. |
+| `minInteractions` | integer | — | Minimum posts/comments in a community for an interaction row. |
+| `includeUserActivity` | boolean | `false` | Attach `subreddit_activity` to user profiles. |
+| `includeSubredditHistory` | boolean | `false` | Attach up to 24 monthly subscriber points to community records. |
+| `matchAllTerms` | boolean | `false` | Match every search word in any order instead of the exact phrase. |
 | `maxItems` | integer | `1000` | Global cap across the whole run. |
 | `expandThreads` | boolean | `true` | Load collapsed comment branches and additional archive pages. |
 | `includePost` | boolean | `false` | Include the parent post record in comments mode. |
@@ -135,13 +159,55 @@ This is broad, recent coverage rather than an exhaustive index of every historic
 }
 ```
 
-### Example: community details with rules
+### Example: community details with rules and subscriber history
 
 ```json
 {
   "mode": "subreddits",
   "subreddits": ["python", "MachineLearning"],
-  "includeRules": true
+  "includeRules": true,
+  "includeSubredditHistory": true
+}
+```
+
+### Example: paste Reddit URLs and let the actor choose modes
+
+```json
+{
+  "urls": [
+    "https://www.reddit.com/r/Python/comments/1y80c82/sunday_daily_thread_whats_everyone_working_on/",
+    "https://www.reddit.com/r/programming/top/?t=week",
+    "https://www.reddit.com/user/spez",
+    "https://www.reddit.com/r/learnpython/wiki/index"
+  ],
+  "maxItems": 200
+}
+```
+
+### Example: posts with their comment threads
+
+```json
+{
+  "mode": "search",
+  "searchQueries": ["vector database"],
+  "withinCommunity": "MachineLearning",
+  "maxSearchResults": 20,
+  "includeComments": true,
+  "maxComments": 50
+}
+```
+
+### Example: discover active Python communities and contributors
+
+```json
+{
+  "modes": ["subreddits", "user-search"],
+  "searchQueries": ["python"],
+  "communitySort": "subscribers",
+  "minSubscribers": 10000,
+  "userQueries": ["data"],
+  "minUserKarma": 1000,
+  "maxUserResults": 25
 }
 ```
 
@@ -151,11 +217,11 @@ Every row includes `recordType` (`subreddit_post`, `comment`, `profile`, `user_p
 
 ### Post records
 
-`post_id`, `post_name`, `title`, `author`, `author_id`, `author_fullname`, `author_flair`, `subreddit`, `subreddit_prefixed`, `subreddit_id`, `subreddit_subscribers`, `subreddit_type`, `content`, `content_html`, `content_url`, `url`, `permalink`, `external_url`, `url_overridden_by_dest`, `domain`, `post_hint`, `post_type`, `media_type`, `score`, `ups`, `downs`, `upvote_ratio`, `num_comments`, `link_flair`, `thumbnail_url`, `created_utc`, `created_at`, `edited`, `edited_at`, `is_self`, `is_stickied`, `is_locked`, `is_archived`, `is_pinned`, `is_nsfw`, `is_spoiler`, `is_original_content`, `is_crosspost`, `is_gallery`, `total_awards_received`, `awards`, `gilded_count`, `num_crossposts`, `crosspost_parent`, `has_media`, `images`, `gallery_images`, `gallery_count`, `video_url`, `poll_data`, `title_word_count`, `post_age_seconds`, `retrieved_utc`, `retrieved_at`, `search_term`, `crawled_at`, `source`.
+`post_id`, `post_name`, `title`, `author`, `author_id`, `author_fullname`, `author_flair`, `subreddit`, `subreddit_prefixed`, `subreddit_id`, `subreddit_subscribers`, `subreddit_type`, `content`, `content_html`, `content_url`, `url`, `permalink`, `external_url`, `url_overridden_by_dest`, `domain`, `post_hint`, `post_type`, `media_type`, `score`, `ups`, `downs`, `upvote_ratio`, `num_comments`, `link_flair`, `thumbnail_url`, `created_utc`, `created_at`, `edited`, `edited_at`, `is_self`, `is_stickied`, `is_locked`, `is_archived`, `is_pinned`, `is_nsfw`, `is_spoiler`, `is_original_content`, `is_crosspost`, `is_gallery`, `total_awards_received`, `awards`, `gilded_count`, `num_crossposts`, `crosspost_parent`, `crosspost_parent_id`, `crosspost_parent_url`, `crosspost_parent_title`, `crosspost_parent_author`, `crosspost_parent_subreddit`, `suggested_sort`, `is_ad`, `removal_status`, `age_hours`, `score_per_hour`, `comments_per_hour`, `content_length`, `outbound_url_host`, `has_media`, `images`, `gallery_images`, `gallery_count`, `media_assets`, `video_url`, `poll_data`, `title_word_count`, `post_age_seconds`, `retrieved_utc`, `retrieved_at`, `search_term`, `crawled_at`, `source`.
 
 ### Comment records
 
-`comment_id`, `comment_name`, `post_id`, `post_title`, `post_url`, `author`, `author_id`, `author_fullname`, `text`, `body_html`, `score`, `permalink`, `parent_id`, `parent_comment_id`, `parent_kind`, `depth`, `replies_count`, `subreddit`, `subreddit_prefixed`, `subreddit_id`, `is_op`, `is_edited`, `edited_at`, `is_stickied`, `is_collapsed`, `is_deleted`, `is_automod`, `is_likely_bot`, `comment_age_seconds`, `distinguished`, `controversiality`, `word_count`, `body_quote_count`, `body_code_count`, `body_link_count`, `awards_count`, `total_awards_received`, `gilded_count`, `created_utc`, `created_at`, `retrieved_utc`, `retrieved_at`, `search_term`, `crawled_at`, `source`.
+`comment_id`, `comment_name`, `post_id`, `post_title`, `post_url`, `post_author`, `post_content_url`, `post_num_comments`, `post_over_18`, `author`, `author_id`, `author_fullname`, `author_flair`, `profile_img`, `profile_over_18`, `text`, `body_html`, `score`, `permalink`, `parent_id`, `parent_comment_id`, `parent_kind`, `depth`, `replies_count`, `subreddit`, `subreddit_prefixed`, `subreddit_id`, `is_op`, `is_edited`, `edited_at`, `is_stickied`, `is_collapsed`, `is_deleted`, `is_removed`, `is_automod`, `is_likely_bot`, `comment_age_seconds`, `distinguished`, `controversiality`, `word_count`, `body_quote_count`, `body_code_count`, `body_link_count`, `awards_count`, `total_awards_received`, `gilded_count`, `age_hours`, `score_per_hour`, `content_length`, `created_utc`, `created_at`, `retrieved_utc`, `retrieved_at`, `search_term`, `crawled_at`, `source`.
 
 ### Profile post records
 
@@ -163,15 +229,23 @@ Post fields above, plus `author_metadata` with the user summary.
 
 ### User profile records
 
-`username`, `user_id`, `user_fullname`, `profile_url`, `post_karma`, `comment_karma`, `total_karma`, `num_posts`, `num_comments`, `first_post_at`, `last_post_at`, `first_comment_at`, `last_comment_at`, `first_activity_at`, `last_activity_at`, `activity_span_days`, `post_stats_updated_at`, `comment_stats_updated_at`, `crawled_at`, `source`.
+`username`, `user_id`, `user_fullname`, `profile_url`, `post_karma`, `comment_karma`, `total_karma`, `num_posts`, `num_comments`, `first_post_at`, `last_post_at`, `first_comment_at`, `last_comment_at`, `first_activity_at`, `last_activity_at`, `activity_span_days`, `post_stats_updated_at`, `comment_stats_updated_at`, `subreddit_activity`, `search_term`, `crawled_at`, `source`.
 
 ### Community records
 
-`subreddit`, `subreddit_prefixed`, `subreddit_id`, `url`, `title`, `description`, `public_description`, `subscribers`, `active_user_count`, `created_utc`, `created_at`, `subreddit_type`, `over18`, `quarantine`, `community_icon`, `icon_img`, `banner_img`, `primary_color`, `key_color`, `lang`, `archive_num_posts`, `archive_num_comments`, `archive_num_posts_updated_at`, `archive_num_comments_updated_at`, `archive_earliest_post_at`, `archive_earliest_comment_at`, `rules`.
+`subreddit`, `subreddit_prefixed`, `subreddit_id`, `url`, `title`, `description`, `public_description`, `subscribers`, `active_user_count`, `created_utc`, `created_at`, `subreddit_type`, `over18`, `quarantine`, `community_icon`, `icon_img`, `banner_img`, `primary_color`, `key_color`, `lang`, `archive_num_posts`, `archive_num_comments`, `archive_num_posts_updated_at`, `archive_num_comments_updated_at`, `archive_earliest_post_at`, `archive_earliest_comment_at`, `subscriber_history`, `rules`.
+
+### Wiki page records
+
+`subreddit`, `subreddit_prefixed`, `path`, `page`, `title`, `content`, `content_length`, `revision_author`, `revision_author_id`, `revision_date_utc`, `revision_at`, `revision_reason`, `url`, `retrieved_utc`, `retrieved_at`, `crawled_at`, and `source`.
+
+### Interaction records
+
+`username`, `subreddit`, `subreddit_prefixed`, `interaction_count`, `interaction_rank`, `crawled_at`, and `source`. These come from the archive's user-to-community interaction counts.
 
 ### Summary record
 
-One row at the end of every run with `modes`, `modeStats` (pushed/dropped/errors/rss per mode), `totalPushed`, `totalErrors`, `totalDropped`, `totalRssFallback`, `dataSource`, and `scrapedAt`. If nothing is emitted, a second summary row explains why.
+One row at the end of every run with `modes`, `modeStats` (pushed/dropped/errors/rss per mode), `totalPushed`, `totalErrors`, `totalDropped`, `totalRssFallback`, `warnings` (skipped URLs and targets), `dataSource`, and `scrapedAt`. If nothing is emitted, a second summary row explains why.
 
 ## Use cases
 
@@ -189,14 +263,18 @@ One row at the end of every run with `modes`, `modeStats` (pushed/dropped/errors
 - **Ranked sorts are approximations.** The archive sorts by creation time. `top`/`best` rank by score, `hot` uses Reddit's public hot formula, and `rising` favours recent high-scoring posts. Results are sampled from a recent window (up to 2,000 posts), not Reddit's live ranking.
 - **Deleted and removed content can still appear.** The archive retains content Reddit no longer renders; deletion flags are archive-time metadata.
 - **Private, quarantined, banned, and login-only communities cannot be read.**
-- **User records contain activity aggregates, not profile-page extras.** Avatar, bio, trophies, and moderated-community lists are not part of the archive's user aggregate and are omitted rather than invented.
+- **User records contain activity aggregates, not profile-page extras.** Avatar, bio, trophies, moderated-community lists, and account-creation time are not part of the archive's user aggregate and are omitted rather than invented.
+- **Community live activity and moderators are unavailable.** The archive does not expose `active_user_count`, weekly visitors, or moderator lists. Subscriber counts and creation dates are filled.
+- **Poll and media fields depend on what the archive stored.** Poll options, galleries, previews, and hosted-video URLs are filled when the archived payload carries them; the actor never fabricates a media URL.
+- **User-to-user interaction counts are not shipped.** The archive endpoint times out for active users and is unsupported for many others; the reliable user-to-community counts are exposed instead. Flair aggregation is also unavailable (the endpoint returns a server error).
 - **RSS fallback is sparse.** If it is used, expect titles, links, and timestamps without scores, comment counts, or media fields.
+- **Community discovery matches name prefixes only.** The archive does not support full-text community search.
 
 ## FAQ
 
 ### Do I need a Reddit account, API key, or login?
 
-No. The actor reads a public archive and public Atom feeds. No credentials are required.
+No. The actor reads a public archive. No credentials, cookies, or proxy setup are required.
 
 ### How many records can I get?
 
@@ -224,4 +302,4 @@ Its required input was empty (for example, comments mode without `postUrls`), th
 
 ### Is this affiliated with Reddit?
 
-No. This is an independent research tool that reads a public Reddit archive and public feeds. It is not operated or endorsed by Reddit.
+No. This is an independent research tool that reads a public Reddit archive. It is not operated or endorsed by Reddit.

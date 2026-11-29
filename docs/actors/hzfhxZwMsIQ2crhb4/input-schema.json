@@ -11,7 +11,7 @@
     },
     "commentContext": {
       "default": 3,
-      "description": "How many levels of parent comments above the target comment to include when `focusOnTargetComment` is enabled. Ignored otherwise.",
+      "description": "Thread mode focus option: how many levels of parent comments above the target comment to include. Ignored otherwise.",
       "maximum": 8,
       "minimum": 0,
       "prefill": 3,
@@ -20,7 +20,7 @@
     },
     "commentSort": {
       "default": "confidence",
-      "description": "Order of sibling comments. The two data sources do not accept a server-side comment sort, so Top/New/Old/Controversial/Q&A are applied client-side with the fields the source exposes; Best preserves the archive's default order.",
+      "description": "Order of comments. In thread mode sibling comments are sorted with the fields the source exposes (Best preserves the archive default order). In comment search the matching rows are sorted globally after collection. The archive does not accept a server-side comment sort.",
       "enum": [
         "confidence",
         "top",
@@ -50,7 +50,7 @@
     },
     "dataSource": {
       "default": "auto",
-      "description": "Auto uses the Arctic Shift comment tree, fills truncated batches from the paginated archive search, and falls back to Reddit's Atom feed only when the archive returns no comments. The single-source modes are useful for diagnostics.",
+      "description": "Thread mode only. Auto uses the Arctic Shift comment tree, fills truncated batches from the paginated archive search, and falls back to Reddit's Atom feed only when the archive returns no comments. Comment search always uses the archive search endpoint.",
       "enum": [
         "auto",
         "archive_tree",
@@ -64,7 +64,7 @@
         "Reddit Atom RSS only"
       ],
       "prefill": "auto",
-      "title": "Data source",
+      "title": "Data source (thread mode)",
       "type": "string"
     },
     "distinguishedFilter": {
@@ -128,14 +128,14 @@
     },
     "focusOnTargetComment": {
       "default": false,
-      "description": "When a `postUrls` item is a specific comment permalink, return that comment plus its ancestor chain (see `commentContext`). Has no effect on plain post URLs.",
+      "description": "Thread mode only. When a postUrls item is a specific comment permalink, return that comment plus its ancestor chain (see commentContext).",
       "prefill": false,
       "title": "Focus on the specific comment in the URL",
       "type": "boolean"
     },
     "includePost": {
       "default": false,
-      "description": "When enabled, the parent post metadata is emitted as the first record of each thread.",
+      "description": "When enabled, the parent post metadata is emitted (as the first record of each thread, or once per matched post in comment search).",
       "prefill": false,
       "title": "Include the parent post record",
       "type": "boolean"
@@ -168,12 +168,12 @@
     },
     "maxComments": {
       "default": 100,
-      "description": "Maximum number of comment records to save per post, after filters (nested replies included). The archive tree returns at most 25,000 comments; the flat search path returns at most 50,000.",
+      "description": "Thread mode: maximum comment records per post, after filters. Comment search: maximum total comment records across all scopes. Nested replies are included. The archive tree returns at most 25,000 comments per post; the flat search path returns at most 50,000.",
       "example": 100,
       "maximum": 100000,
       "minimum": 1,
       "prefill": 30,
-      "title": "Maximum comments per post",
+      "title": "Maximum comment records",
       "type": "integer"
     },
     "maxDepth": {
@@ -224,6 +224,21 @@
       "title": "Minimum direct replies",
       "type": "integer"
     },
+    "mode": {
+      "default": "threads",
+      "description": "'Comment threads from URLs' scrapes every comment under the posts in postUrls. 'Search comments' searches the public Reddit archive by subreddit/author and optional keyword query, without needing post URLs.",
+      "enum": [
+        "threads",
+        "comment_search"
+      ],
+      "enumTitles": [
+        "Comment threads from URLs",
+        "Search comments by keyword, subreddit or author"
+      ],
+      "prefill": "threads",
+      "title": "What to collect",
+      "type": "string"
+    },
     "onlyOP": {
       "default": false,
       "description": "When enabled, only comments written by the post's original author are kept.",
@@ -232,7 +247,7 @@
       "type": "boolean"
     },
     "postUrls": {
-      "description": "Post URLs, comment URLs, share links or bare post IDs. Accepted forms: full post URL (https://www.reddit.com/r/x/comments/1abc/title/), short URL (https://www.reddit.com/comments/1abc or with ?sort=top), comment URL (.../comments/1abc/title/comment/xyz/), share link (https://www.reddit.com/r/x/s/token), redd.it short link, bare post id (1abc123) or t3_1abc123.",
+      "description": "Thread mode input: post URLs, comment URLs, share links or bare post IDs. Accepted forms: full post URL (https://www.reddit.com/r/x/comments/1abc/title/), short URL (https://www.reddit.com/comments/1abc or with ?sort=top), comment URL (.../comments/1abc/title/comment/xyz/), share link (https://www.reddit.com/r/x/s/token), redd.it short link, bare post id (1abc123) or t3_1abc123. Required when mode is 'Comment threads from URLs'. Use postUrlsCsv to paste a CSV/newline list.",
       "editor": "stringList",
       "example": [
         "https://www.reddit.com/r/programming/comments/1vqukkf/nothing_like_a_monday_morning_github_outage/",
@@ -242,8 +257,15 @@
       "prefill": [
         "https://www.reddit.com/r/programming/comments/1vqukkf/"
       ],
-      "title": "Reddit post URLs or IDs",
+      "title": "Reddit post URLs or IDs (thread mode)",
       "type": "array"
+    },
+    "postUrlsCsv": {
+      "description": "Optional bulk input: paste post URLs, IDs or a CSV column, one per line or comma-separated. Header cells like 'url' are ignored. Items are appended to postUrls.",
+      "editor": "textarea",
+      "example": "https://www.reddit.com/r/programming/comments/1abc123/\nhttps://www.reddit.com/r/buildapc/comments/1def456/",
+      "title": "Post URLs or IDs as CSV / pasted list (thread mode)",
+      "type": "string"
     },
     "postedAfter": {
       "description": "Only keep comments created on or after this date (UTC).",
@@ -258,11 +280,74 @@
       "example": "2025-12-31",
       "title": "Comments created on or before (YYYY-MM-DD)",
       "type": "string"
+    },
+    "qaFilter": {
+      "default": "any",
+      "description": "Thread mode: keep comments that the original poster replied to (answered) or comments with no OP reply (unanswered). Ignored in comment search because a flat search row has no reply subtree.",
+      "enum": [
+        "any",
+        "answered",
+        "unanswered"
+      ],
+      "enumTitles": [
+        "Any comment",
+        "Answered by the OP",
+        "Unanswered (no OP reply)"
+      ],
+      "prefill": "any",
+      "title": "Q&A filter (thread mode)",
+      "type": "string"
+    },
+    "searchAuthors": {
+      "description": "Search comments written by these Reddit users (names, u/name or profile URLs). Required for search mode unless you set subreddits. Combine with subreddits to narrow the scope.",
+      "editor": "stringList",
+      "example": [
+        "spez"
+      ],
+      "title": "Authors to search (comment search)",
+      "type": "array"
+    },
+    "searchQuery": {
+      "description": "Optional full-text query for comment bodies. Plain words are all required, \"quoted words\" match a phrase, OR matches either term, and -word excludes it. Leave empty to return all comments in the selected subreddits/authors.",
+      "editor": "textfield",
+      "example": "\"memory leak\" -solved",
+      "title": "Keyword / phrase query (comment search)",
+      "type": "string"
+    },
+    "searchSubreddits": {
+      "description": "Search comments inside these subreddits (names, r/name or full subreddit URLs). Required for search mode unless you set authors. Full-text keyword search works best with one subreddit or a narrow date range.",
+      "editor": "stringList",
+      "example": [
+        "programming",
+        "buildapc"
+      ],
+      "title": "Subreddits to search (comment search)",
+      "type": "array"
+    },
+    "searchTimeRange": {
+      "default": "month",
+      "description": "Comment search only: how far back to search when postedAfter is empty. Use 'All time' for the entire archive (the actor splits large windows automatically when the archive times out).",
+      "enum": [
+        "hour",
+        "day",
+        "week",
+        "month",
+        "year",
+        "all"
+      ],
+      "enumTitles": [
+        "Last hour",
+        "Last day",
+        "Last week",
+        "Last month",
+        "Last year",
+        "All time"
+      ],
+      "prefill": "month",
+      "title": "Search window when no 'after' date is set",
+      "type": "string"
     }
   },
-  "required": [
-    "postUrls"
-  ],
   "schemaVersion": 1,
   "title": "Reddit Comment Scraper Input",
   "type": "object"

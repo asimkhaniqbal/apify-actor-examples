@@ -4,14 +4,15 @@
 
 # Reddit Comment Thread Scraper with Score & Keyword Filters
 
-Export a Reddit discussion as structured comment rows: top-level comments and every nested reply, with author, score, depth, parent relationships, reply counts and timestamps. Paste one or many post links, pick a sort, then filter by date, score, depth, author, keyword, length or awards. No Reddit login, API key, cookie or proxy setup is required.
+Export Reddit discussions as structured comment rows, or search comments across subreddits and authors by keyword. Thread mode returns top-level comments and every nested reply with author, score, depth, parent relationships, reply counts and timestamps; search mode returns matching comments with post context. Filter by date, score, depth, author, keyword, length, awards or OP-reply status. No Reddit login, API key, cookie or proxy setup is required.
 
 ## How it gets the data
 
 Reddit blocks anonymous `.json` endpoints and `old.reddit.com`, and its cloud-facing HTML is behind a JS challenge. This actor uses two public, cookieless sources instead:
 
 1. **Arctic Shift archive (primary).** Post metadata comes from `/api/posts/ids`; the nested thread comes from `/api/comments/tree`; when a tree response is truncated, the actor fills the remaining comments from paginated `/api/comments/search`. No key, account or proxy.
-2. **Reddit Atom feed (fallback).** If the archive returns no comments for a post, the actor reads `https://www.reddit.com/comments/<id>.rss`, then `https://www.reddit.com/r/<subreddit>/comments/<id>/.rss`. The feed is parsed for the post and its comment entries. It never calls a `.json` endpoint.
+2. **Comment search (search mode).** The same keyless archive endpoint (`/api/comments/search`) is queried by subreddit and/or author, with an optional full-text body query and a date window. Large ranges are split into day-sized windows, and the actor retries with smaller page sizes when the archive reports a query timeout.
+3. **Reddit Atom feed (fallback).** If the archive returns no comments for a post, the actor reads `https://www.reddit.com/comments/<id>.rss`, then the subreddit feed shapes. The feed is parsed for the post and its comment entries. It never calls a `.json` endpoint.
 
 Each record carries a `source` field: `arctic_shift` or `reddit_rss`.
 
@@ -19,22 +20,24 @@ Each record carries a `source` field: `arctic_shift` or `reddit_rss`.
 
 | Mode | What it does |
 |---|---|
-| **Thread scrape** (default) | One record per comment across every nested branch, for every URL in `postUrls`. |
+| **Thread scrape** (default) | One record per comment across every nested branch, for every URL in `postUrls` or `postUrlsCsv`. |
+| **Comment search** | Search public comments by `searchSubreddits` and/or `searchAuthors`, with an optional `searchQuery` and date window. Returns matching comments with their post title, URL and author; `includePost` adds one post record per matched thread. |
+| **Q&A filter** | `qaFilter: "answered"` keeps comments whose subtree contains an OP reply; `"unanswered"` keeps comments with no OP reply. Applies to thread mode. |
 | **Comment focus** | Put a comment permalink in `postUrls` and enable `focusOnTargetComment` to return that comment plus its ancestor chain. |
-| **Multi-thread batch** | Add as many post URLs or IDs as needed; each thread is fetched independently and pushed as it finishes. |
+| **Multi-thread batch / CSV** | Add as many post URLs or IDs as needed in `postUrls`, or paste a CSV/newline list into `postUrlsCsv`; each thread is fetched independently and pushed as it finishes. |
 | **Post record** | `includePost` emits the parent post as the first record of each thread. |
 | **Data-source selector** | `dataSource` can force `archive_tree`, `archive_search`, or `rss` for diagnostics. `auto` (default) is tree → search fill → RSS fallback. |
 
 ## Output per comment
 
 - `dataType` (`comment`), `comment_id`, `comment_name`
-- `post_id`, `post_url`, `post_title`, `link_id`
+- `post_id`, `post_url`, `post_title`, `post_author`, `post_num_comments`, `post_is_nsfw`, `link_id`
 - `permalink`, `author`, `author_id`, `avatarUrl`
 - `body` (plain text, trimmed), `body_html` (archive-generated HTML when available)
 - `score`, `ups`, `downs`, `score_hidden`
 - `created_utc`, `created_at`, `edited`, `edited_at`, `archived`
 - `depth` (0 = top-level), `position`, `parentPositions`, `parent_id`, `parent_kind`
-- `repliesCount` (direct replies found in this thread)
+- `repliesCount` (direct replies found in this thread), `opReplyCount` (OP replies inside this comment's subtree), `opReplied`
 - `is_op`, `is_stickied`, `is_locked`, `distinguished`, `controversiality`
 - `collapsed`, `collapsed_reason`, `collapsed_reason_code`, `collapsed_because_crowd_control`
 - `author_flair`, author flair colours/type/richtext, `author_premium`, `author_is_blocked`
@@ -42,7 +45,8 @@ Each record carries a `source` field: `arctic_shift` or `reddit_rss`.
 - `comment_type`, `unrepliable_reason`, `no_follow`, `send_replies`, `can_gild`, `removed_by_category`
 - `isCommentDeleted`, `isAuthorDeleted` (when the source marks the comment deleted/removed)
 - `scoreIsPlaceholder` (fresh archive score, see below), `archiveRetrievedAt`
-- `subreddit`, `subreddit_prefixed`, `subreddit_id`
+- `subreddit`, `subreddit_prefixed`, `subreddit_id`, `subreddit_type`
+- `searchTerm` (comment search only)
 - `crawled_at`, `source`
 
 Fields a source does not expose are omitted, never emitted as `null` or an empty string. For example, Atom-fallback comments have no `score`, `ups`, `downs`, `awards` or `edited` timestamp.
@@ -69,8 +73,15 @@ Emitted as the first record of a thread when `includePost` is on. Comment filter
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `postUrls` | array | – (required) | Post URLs, comment URLs, share links, `redd.it` links or bare post IDs |
-| `maxComments` | integer | `100` | Maximum comment records per post, after filters (1–100,000) |
+| `mode` | select | `threads` | `threads` (scrape post URLs) or `comment_search` (search by subreddit/author/keyword) |
+| `postUrls` | array | – | Thread mode: post URLs, comment URLs, share links, `redd.it` links or bare post IDs |
+| `postUrlsCsv` | text | – | Thread mode: paste a CSV column or newline-separated list of post URLs/IDs |
+| `searchSubreddits` | array | – | Comment search: subreddits to search (`r/name`, name or URL) |
+| `searchAuthors` | array | – | Comment search: authors to search (`u/name`, name or profile URL) |
+| `searchQuery` | text | – | Comment search: full-text query; plain words are AND, `"quoted"` is a phrase, `OR` and `-exclude` are supported |
+| `searchTimeRange` | select | `month` | Comment search window when `postedAfter` is empty: `hour`, `day`, `week`, `month`, `year`, `all` |
+| `qaFilter` | select | `any` | Thread mode: `any`, `answered` (OP replied in the subtree), `unanswered` |
+| `maxComments` | integer | `100` | Maximum comment records per post (thread mode) or in total (comment search), after filters (1–100,000) |
 | `commentSort` | select | `confidence` | `confidence`, `top`, `new`, `controversial`, `old`, `qa` |
 | `dataSource` | select | `auto` | `auto`, `archive_tree`, `archive_search`, `rss` |
 | `includePost` | boolean | `false` | Emit the parent post as the first record of each thread |
@@ -97,7 +108,7 @@ Emitted as the first record of a thread when `includePost` is on. Comment filter
 | `focusOnTargetComment` | boolean | `false` | For a comment permalink, return the target plus its ancestor chain |
 | `commentContext` | integer | `3` | Ancestor levels above the target (0–8) |
 
-All filters are applied client-side after the thread is fetched, so they work for both archive and Atom records. A comment with a missing field passes the corresponding bound (for example, Atom comments have no score, so they are not removed by a score filter).
+All filters are applied client-side after the thread or search results are fetched, so they work for both archive and Atom records. A comment with a missing field passes the corresponding bound (for example, Atom comments have no score, so they are not removed by a score filter). `qaFilter` needs a reply tree, so it is applied in thread mode and ignored in comment search.
 
 ### Accepted `postUrls` forms
 
@@ -186,12 +197,49 @@ Older saved tasks keep working. These keys are accepted in code and mapped onto 
 }
 ```
 
+### Example: search comments by keyword in a subreddit
+
+```json
+{
+  "mode": "comment_search",
+  "searchSubreddits": ["programming", "buildapc"],
+  "searchQuery": "\"memory leak\" -solved",
+  "searchTimeRange": "month",
+  "maxComments": 500,
+  "includePost": true
+}
+```
+
+### Example: an author's recent comments
+
+```json
+{
+  "mode": "comment_search",
+  "searchAuthors": ["spez"],
+  "searchTimeRange": "year",
+  "maxComments": 200,
+  "excludeDeletedRemoved": true
+}
+```
+
+### Example: only Q&A questions the OP answered
+
+```json
+{
+  "postUrls": ["https://www.reddit.com/r/AMA/comments/1abc123/"],
+  "qaFilter": "answered",
+  "maxComments": 1000
+}
+```
+
 ## Pagination and limits
 
 - **Archive tree:** `/api/comments/tree` returns a nested tree. The actor requests up to 25,000 comments with expanded breadth/depth so Reddit's tree is not collapsed early. If the response still contains `more` batches, `auto` mode fills them from the paginated search endpoint.
 - **Archive search:** `/api/comments/search` returns 100 comments per page; the actor follows `before` cursors (oldest `created_utc`) until the source is exhausted or the internal 50,000-comment ceiling is reached. The boundary second is re-read and records are deduplicated by comment ID, so comments that share a timestamp with the last row of a page are not dropped.
+- **Comment search:** the actor asks for `maxComments × 3` raw rows (at least 300, capped at 50,000) so client-side filters have room to work. Large date ranges are split into day-sized windows, newest first; a window that times out is retried with 10-row pages and then split further. If full-text search still returns fewer than 50 raw rows, subreddit searches fall back to keyword post discovery plus comment-tree scans, and author searches fall back to scanning recent comments and filtering locally. Windows that still time out are skipped with a status warning instead of failing the whole run.
 - **`maxComments`** is applied after filters, so a heavily filtered request can read more raw comments than it outputs. There is no wall-clock cutoff and no silent early stop; the run ends when the requested count is reached or the source is exhausted.
 - **Atom fallback:** Reddit's feed is request-bounded and may contain fewer entries than the thread. The actor reports what the feed serves.
+- **Comment search completeness:** the archive's full-text index is not guaranteed to contain every comment, and a query that is still too broad for the server after splitting is reported as a partial-search warning. Narrowing the date range or subreddit improves coverage.
 
 ## Arctic Shift freshness
 
@@ -278,3 +326,5 @@ The data sources are free and keyless. A run costs only Apify compute and storag
 - `commentSort` is a deterministic client-side approximation, not Reddit's internal ranking.
 - Direct replies (`repliesCount`) reflects the comments fetched for this run, not necessarily every reply Reddit counts.
 - A comment whose parent is missing from the fetched batch is emitted at depth 0 with its original `parent_id`; the parent path cannot be reconstructed from absent data.
+- Comment search returns flat matches: `depth` is the archive's stored depth, but there is no fetched reply tree, so `repliesCount`/`opReplyCount` are omitted and `qaFilter` is not applied.
+- The archive's comment full-text search can time out on very broad queries (for example a common word across a whole year in a huge subreddit). The actor splits the window, retries with smaller pages, and reports skipped windows in the status message; it does not silently claim full coverage.

@@ -7,7 +7,7 @@
       "type": "string"
     },
     "authors": {
-      "description": "Keep records by one of these usernames (bare or u/-prefixed, case-insensitive).",
+      "description": "Keep records by one of these usernames (bare or u/-prefixed, case-insensitive). In keyword search modes this is also a search scope when no subreddits are given.",
       "editor": "stringList",
       "example": [
         "spez"
@@ -172,9 +172,44 @@
     },
     "includeRules": {
       "default": false,
-      "description": "When searching subreddits, also emit each found subreddit's moderation rules as separate records. Only used in 'Search subreddits' mode.",
+      "description": "When searching or profiling subreddits, also emit each subreddit's moderation rules as separate records. Used by 'Search subreddits' and 'Subreddit profile, rules and wiki' modes.",
       "prefill": false,
       "title": "Include rules for found subreddits",
+      "type": "boolean"
+    },
+    "includeUserComments": {
+      "default": true,
+      "description": "Collect recent comments by each user. Filters and the collection window still apply.",
+      "prefill": true,
+      "title": "Include the user's comments",
+      "type": "boolean"
+    },
+    "includeUserPosts": {
+      "default": true,
+      "description": "Collect recent posts by each user. Filters and the collection window still apply.",
+      "prefill": true,
+      "title": "Include the user's posts",
+      "type": "boolean"
+    },
+    "includeUserProfile": {
+      "default": true,
+      "description": "Emit one profile record per user with post/comment counts, post/comment/total karma and active date range.",
+      "prefill": true,
+      "title": "Include profile metrics",
+      "type": "boolean"
+    },
+    "includeUserSubreddits": {
+      "default": false,
+      "description": "Emit one record per subreddit the user has posted or commented in, with post and comment counts.",
+      "prefill": false,
+      "title": "Include subreddit activity",
+      "type": "boolean"
+    },
+    "includeWikis": {
+      "default": false,
+      "description": "Emit public wiki pages for the selected subreddits as separate records. Used by 'Search subreddits' and 'Subreddit profile, rules and wiki' modes.",
+      "prefill": false,
+      "title": "Include wiki pages",
       "type": "boolean"
     },
     "maxComments": {
@@ -215,12 +250,12 @@
     },
     "maxPosts": {
       "default": 25,
-      "description": "Maximum number of matching posts to keep from each subreddit. The actor pages through Arctic Shift until it has this many matches or the source is exhausted.",
+      "description": "Maximum number of matching records to keep from each source: each subreddit in post mode, each user in user mode, or each keyword-and-scope pair in keyword search modes. The actor pages through Arctic Shift until it has this many matches or the source is exhausted.",
       "example": 25,
       "maximum": 5000,
       "minimum": 1,
       "prefill": 25,
-      "title": "Maximum posts per subreddit",
+      "title": "Maximum items per source",
       "type": "integer"
     },
     "maxScore": {
@@ -296,7 +331,11 @@
         "postComments",
         "postsByIds",
         "subredditSearch",
-        "subredditRules"
+        "subredditRules",
+        "searchPosts",
+        "searchComments",
+        "userActivity",
+        "subredditInfo"
       ],
       "enumTitles": [
         "Posts from subreddits",
@@ -304,7 +343,11 @@
         "Comment trees for specific posts",
         "Specific posts by ID",
         "Search subreddits",
-        "Subreddit rules"
+        "Subreddit rules",
+        "Keyword search: posts",
+        "Keyword search: comments",
+        "User profile and activity",
+        "Subreddit profile, rules and wiki"
       ],
       "prefill": "subredditPosts",
       "sectionCaption": "What to collect",
@@ -375,6 +418,16 @@
       "title": "Created on or before (YYYY-MM-DD)",
       "type": "string"
     },
+    "searchKeywords": {
+      "description": "Keywords or phrases to search in the selected scope in 'Keyword search: posts' and 'Keyword search: comments' modes. Post search matches title and self-text; comment search matches the comment body. Leave empty to list everything in the scope. If empty, a legacy 'Keyword (title + body)' value is used as the search term in these two modes.",
+      "editor": "stringList",
+      "example": [
+        "asyncio",
+        "python tutorial"
+      ],
+      "title": "Search keywords",
+      "type": "array"
+    },
     "searchQuery": {
       "description": "Keep posts whose title or self-text contains this text, or comments whose body contains it (case-insensitive). Applied after download so it never triggers an Arctic Shift query timeout.",
       "editor": "textfield",
@@ -436,7 +489,7 @@
       "type": "string"
     },
     "subreddits": {
-      "description": "Subreddit names to collect from. Accepts bare names (python), r/ prefixed names (r/python) or full URLs (https://www.reddit.com/r/python/). Used by the post, comment, rules, subreddit-search and rules-included search modes.",
+      "description": "Subreddit names to collect from. Accepts bare names (python), r/ prefixed names (r/python) or full URLs (https://www.reddit.com/r/python/). Used by the post, comment, rules, subreddit-search, subreddit-profile and keyword-search modes.",
       "editor": "stringList",
       "example": [
         "python",
@@ -486,6 +539,27 @@
       "example": "youtube.com",
       "title": "Link URL contains",
       "type": "string"
+    },
+    "users": {
+      "description": "Usernames to profile in 'User profile and activity' mode. Accepts bare names (spez), u/ names (u/spez) or profile URLs (https://www.reddit.com/user/spez/).",
+      "editor": "stringList",
+      "example": [
+        "spez",
+        "https://www.reddit.com/user/GallowBoob/"
+      ],
+      "sectionCaption": "User activity",
+      "sectionDescription": "Collect a user's public profile metrics, the subreddits they post in, and their recent posts and comments. All data is public and cookieless.",
+      "title": "Reddit usernames",
+      "type": "array"
+    },
+    "wikiPaths": {
+      "description": "Optional wiki page paths to fetch instead of every page, for example /r/python/wiki/faq. Accepts full paths or r/<name>/wiki/<page>.",
+      "editor": "stringList",
+      "example": [
+        "/r/python/wiki/faq"
+      ],
+      "title": "Specific wiki pages",
+      "type": "array"
     }
   },
   "schemaVersion": 1,
