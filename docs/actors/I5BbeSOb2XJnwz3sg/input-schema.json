@@ -1,24 +1,24 @@
 {
-  "description": "Search Holodilnik.ru, browse a curated category, or fetch full product detail pages by URL.",
+  "description": "Search Holodilnik.ru, browse a category or listing URL, scrape sale/new-arrival products, or fetch full product detail pages by URL.",
   "properties": {
     "availableOnly": {
       "default": false,
       "description": "Only emit products currently in stock.",
       "prefill": false,
-      "title": "In-stock only",
+      "title": "In-stock only (listing modes)",
       "type": "boolean"
     },
     "brandFilter": {
       "default": "",
-      "description": "Only keep results whose brand contains this text (case-insensitive), e.g. Atlant, Bosch, Liebherr.",
+      "description": "Keep only products whose brand contains this text (case-insensitive), e.g. Atlant, Bosch, Liebherr. In search mode the term is also added to the query so brand products are not hidden by relevance ranking.",
       "editor": "textfield",
       "prefill": "",
-      "title": "Brand filter (mode=search, byCategory)",
+      "title": "Brand filter (listing modes)",
       "type": "string"
     },
     "category": {
       "default": "",
-      "description": "Curated product category to browse.",
+      "description": "Curated product category to browse with full pagination and sorting. Optional when `categoryUrls` is filled.",
       "editor": "select",
       "enum": [
         "",
@@ -54,7 +54,7 @@
         "garden_shredders"
       ],
       "enumTitles": [
-        "(none — required for byCategory)",
+        "(none — use categoryUrls or pick one)",
         "Refrigerators — two-chamber",
         "Refrigerators — one-chamber",
         "Refrigerators — mini",
@@ -90,59 +90,85 @@
       "title": "Category (mode=byCategory)",
       "type": "string"
     },
+    "categoryUrls": {
+      "default": [],
+      "description": "Any Holodilnik.ru category or brand listing URL, one per line, e.g. https://www.holodilnik.ru/washers/washing_machines/. Full pagination and sorting are applied to each URL.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Category / listing URLs (mode=byCategory, optional)",
+      "type": "array"
+    },
+    "enrichDetails": {
+      "default": false,
+      "description": "For listing modes, open each product page and add specs, description, rating, reviews, full image gallery, delivery and store availability. Costs one extra request per record (two when reviews are enabled).",
+      "prefill": false,
+      "title": "Enrich listing records with full product details",
+      "type": "boolean"
+    },
     "maxItems": {
       "default": 20,
-      "description": "Hard cap on emitted records. mode=search is limited to Holodilnik.ru's own search-API cap of 100 results per query. mode=byCategory fans out across the category's own related-search suggestions to gather more than one query's 100-item cap, so it accepts a higher ceiling. For mode=productDetails this also caps how many of the supplied productUrls are processed.",
-      "maximum": 300,
+      "description": "Hard cap on emitted records. Listing modes page through the site until this cap or source exhaustion (for example ~4,000 results for a broad search query, ~1,100 sale items). For mode=productDetails this also caps how many supplied URLs are processed.",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 20,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Drop products more expensive than this (in Russian rubles).",
+      "description": "Drop products more expensive than this (Russian rubles).",
       "maximum": 10000000,
       "minimum": 0,
-      "title": "Max price, RUB (mode=search, byCategory)",
+      "title": "Max price, RUB (listing modes)",
       "type": "integer"
     },
     "maxReviewsPerProduct": {
       "default": 20,
-      "description": "Holodilnik.ru renders customer reviews (author, date, 0-5 rating, pros, cons, comment) directly into the product page. Cap how many to keep per product; 0 disables review extraction.",
+      "description": "Customer reviews kept per product (author, date, rating, pros, cons, comment). Applies to mode=productDetails and to enriched listing records. 0 disables review fetching.",
       "maximum": 50,
       "minimum": 0,
       "prefill": 20,
-      "title": "Max reviews per product (mode=productDetails)",
+      "title": "Max reviews per product",
       "type": "integer"
     },
     "minPrice": {
-      "description": "Drop products cheaper than this (in Russian rubles).",
+      "description": "Drop products cheaper than this (Russian rubles).",
       "maximum": 10000000,
       "minimum": 0,
-      "title": "Min price, RUB (mode=search, byCategory)",
+      "title": "Min price, RUB (listing modes)",
       "type": "integer"
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to fetch: keyword search, category/listing browse, sale items, new arrivals, or full product pages by URL.",
       "editor": "select",
       "enum": [
         "search",
         "byCategory",
+        "saleItems",
+        "newArrivals",
         "productDetails"
       ],
       "enumTitles": [
-        "Search products",
-        "Browse a category",
+        "Search products by keyword",
+        "Browse a category or listing URL",
+        "Browse sale / discounted products",
+        "Browse new arrivals",
         "Fetch product detail pages (by URL)"
       ],
       "prefill": "search",
       "title": "Mode",
       "type": "string"
     },
+    "onSaleOnly": {
+      "default": false,
+      "description": "Only emit products that have an old price and a current discount.",
+      "prefill": false,
+      "title": "Discounted only (listing modes)",
+      "type": "boolean"
+    },
     "productUrls": {
       "default": [],
-      "description": "Full Holodilnik.ru product page URLs to fetch, e.g. https://www.holodilnik.ru/refrigerator/two_chambered_refrigerators/atlant/mxm_2835_00/. Get these from the output of search or byCategory mode.",
+      "description": "Full Holodilnik.ru product page URLs to fetch, e.g. https://www.holodilnik.ru/refrigerator/two_chambered_refrigerators/atlant/4208_000/. Get them from a search or browse run.",
       "editor": "stringList",
       "prefill": [],
       "title": "Product URLs (mode=productDetails)",
@@ -152,7 +178,7 @@
       "default": {
         "useApifyProxy": true
       },
-      "description": "search and byCategory never need a proxy (they use Holodilnik.ru's public search API). productDetails fetches the live product page, which blocks non-Russian datacenter IPs with a static 403; the actor automatically escalates to a residential-proxy session (see README → Data Source) only when a direct/AUTO fetch is blocked.",
+      "description": "Optional. The actor first tries a direct connection and automatically falls back to this proxy and then to an RU residential session if the site blocks the request. No proxy setup is required.",
       "editor": "proxy",
       "prefill": {
         "useApifyProxy": true
@@ -160,12 +186,44 @@
       "title": "Proxy configuration",
       "type": "object"
     },
+    "searchQueries": {
+      "default": [],
+      "description": "Several search terms in one run. Results are deduplicated by product ID. Leave empty to use `searchQuery`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Batch search queries (mode=search, optional)",
+      "type": "array"
+    },
     "searchQuery": {
       "default": "холодильник",
-      "description": "Free-text product query, e.g. холодильник (refrigerator), стиральная машина (washing machine).",
+      "description": "Free-text product query, e.g. холодильник (refrigerator) or стиральная машина (washing machine).",
       "editor": "textfield",
       "prefill": "холодильник",
       "title": "Search query (mode=search)",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "relevance",
+      "description": "How the site orders listing pages before the actor applies your filters.",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "price_asc",
+        "price_desc",
+        "availability",
+        "discount",
+        "rating"
+      ],
+      "enumTitles": [
+        "Relevance / popularity (site default)",
+        "Price: low to high",
+        "Price: high to low",
+        "Availability in store",
+        "Discount size",
+        "Customer rating"
+      ],
+      "prefill": "relevance",
+      "title": "Sort order (listing modes)",
       "type": "string"
     }
   },

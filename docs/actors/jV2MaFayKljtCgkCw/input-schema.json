@@ -1,10 +1,48 @@
 {
-  "description": "Search Maxidom.ru, browse a category, or fetch specific products by URL.",
+  "description": "Search Maxidom.ru, browse categories, fetch products by URL/code/SKU, pull reviews, list the category tree, or scan the full sitemap catalog.",
   "properties": {
-    "category": {
-      "description": "Category slug or full category URL, e.g. `dreli-shurupoverty-akkumulyatornye` or `https://www.maxidom.ru/catalog/dreli-shurupoverty-akkumulyatornye/`.",
-      "editor": "textfield",
-      "title": "Category (mode=byCategory)",
+    "categories": {
+      "default": [],
+      "description": "Category slugs or catalog URLs (mode=byCategory). Brand-filtered URLs also work, e.g. https://www.maxidom.ru/catalog/dreli-shurupoverty-akkumulyatornye/bosch/.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Categories",
+      "type": "array"
+    },
+    "city": {
+      "default": "spb",
+      "description": "Maxidom city used for prices, stock and store availability. Defaults to Saint Petersburg, the site's own default.",
+      "editor": "select",
+      "enum": [
+        "spb",
+        "moscow",
+        "nnovgorod",
+        "kazan",
+        "ekaterinburg",
+        "samara",
+        "rostov",
+        "ufa",
+        "voronezh",
+        "chelyabinsk",
+        "perm",
+        "rf"
+      ],
+      "enumTitles": [
+        "Saint Petersburg",
+        "Moscow",
+        "Nizhny Novgorod",
+        "Kazan",
+        "Yekaterinburg",
+        "Samara",
+        "Rostov-on-Don",
+        "Ufa",
+        "Voronezh",
+        "Chelyabinsk",
+        "Perm",
+        "Other regions of Russia"
+      ],
+      "prefill": "spb",
+      "title": "City / region",
       "type": "string"
     },
     "inStockOnly": {
@@ -14,12 +52,26 @@
       "title": "In-stock only",
       "type": "boolean"
     },
+    "includeReviewStats": {
+      "default": true,
+      "description": "Add the product's average rating, review count and star breakdown to product detail records. Adds one lightweight request per product.",
+      "prefill": true,
+      "title": "Include rating and review count",
+      "type": "boolean"
+    },
+    "includeStoreStock": {
+      "default": true,
+      "description": "Add the per-store pickup list (address, opening hours, metro, stock) to product detail records. Costs no extra requests.",
+      "prefill": true,
+      "title": "Include per-store stock",
+      "type": "boolean"
+    },
     "maxItems": {
       "default": 20,
-      "description": "Hard cap on emitted records. For search/byCategory, the actor follows Maxidom's own server-rendered pagination (page after page) until this cap is reached or the category/query's real last page is hit. For mode=reviews, this caps the total review + review-summary records emitted across all productUrls.",
-      "maximum": 200,
+      "description": "Hard cap on emitted records. Applies to products, reviews, category records and sitemap scans.",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 20,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
@@ -31,15 +83,20 @@
         "search",
         "byCategory",
         "productDetails",
-        "reviews"
+        "reviews",
+        "categories",
+        "fullCatalog"
       ],
       "enumTitles": [
-        "Search products",
-        "Browse a category",
-        "Lookup products by URL",
-        "Fetch product reviews"
+        "Search products by keyword",
+        "Browse categories",
+        "Fetch products by URL, code or SKU",
+        "Fetch customer reviews",
+        "List the category tree",
+        "Scan the full catalog (sitemap)"
       ],
       "prefill": "search",
+      "sectionCaption": "What to fetch",
       "title": "Mode",
       "type": "string"
     },
@@ -59,17 +116,17 @@
     },
     "productUrls": {
       "default": [],
-      "description": "Full Maxidom product page URLs, e.g. `https://www.maxidom.ru/catalog/dreli-shurupoverty-akkumulyatornye/1001193148/`. Bare numeric product IDs cannot be resolved on their own — Maxidom URLs are keyed by category slug + ID.",
+      "description": "Product page URLs, numeric Maxidom codes, or article numbers (modes productDetails and reviews). Example: https://www.maxidom.ru/catalog/dreli-shurupoverty-akkumulyatornye/1001193148/ or 1001193148 or DCD710D2-KS.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Product URLs (mode=productDetails, reviews)",
+      "title": "Product URLs, codes or SKUs",
       "type": "array"
     },
     "proxyConfiguration": {
       "default": {
         "useApifyProxy": true
       },
-      "description": "Apify proxy (free AUTO/datacenter group is sufficient — Maxidom does not block datacenter IPs).",
+      "description": "Apify proxy. The default automatic configuration works; Maxidom does not require a residential proxy.",
       "editor": "proxy",
       "prefill": {
         "useApifyProxy": true
@@ -77,27 +134,37 @@
       "title": "Proxy configuration",
       "type": "object"
     },
-    "searchQuery": {
-      "default": "дрель",
-      "description": "Free-text search query in Russian or English (mode=search), e.g. дрель, перфоратор, шуруповерт.",
-      "editor": "textfield",
-      "prefill": "дрель",
-      "title": "Search query",
-      "type": "string"
+    "searchQueries": {
+      "default": [],
+      "description": "One or more free-text queries in Russian or English (mode=search), e.g. дрель, перфоратор, шуруповерт.",
+      "editor": "stringList",
+      "prefill": [
+        "дрель"
+      ],
+      "title": "Search queries",
+      "type": "array"
     },
     "sortBy": {
       "default": "relevance",
-      "description": "Sort order for search/category results.",
+      "description": "Sort order for search and category results.",
       "editor": "select",
       "enum": [
         "relevance",
         "priceAsc",
-        "priceDesc"
+        "priceDesc",
+        "nameAsc",
+        "nameDesc",
+        "ratingDesc",
+        "popular"
       ],
       "enumTitles": [
         "Relevance (default)",
         "Price: low to high",
-        "Price: high to low"
+        "Price: high to low",
+        "Name: A to Z",
+        "Name: Z to A",
+        "Customer rating: high to low",
+        "Popularity"
       ],
       "prefill": "relevance",
       "title": "Sort order",

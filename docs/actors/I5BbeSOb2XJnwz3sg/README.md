@@ -4,116 +4,159 @@
 
 # Holodilnik.ru Home Appliance Catalog Scraper
 
-Scrape [Holodilnik.ru](https://www.holodilnik.ru/) — Холодильник.РУ, one of Russia's largest home-appliance and electronics retailers. Search products, browse curated categories (refrigerators, washing machines, TVs, built-in appliances, and more), or fetch full product detail pages with price, specs, rating, images and breadcrumbs.
+Collect product data from [Holodilnik.ru](https://www.holodilnik.ru/), a large Russian home-appliance and electronics retailer. The actor covers the whole catalogue surface: keyword search with real pagination, category and brand listings, the sale section, new arrivals, and individual product pages.
 
-## What this actor does
+Every record is built from the site's own server-rendered data. No login, no cookie, no account, and no manual proxy setup is needed.
 
-- **Three modes:** `search`, `byCategory`, `productDetails`
-- **Search & category browse** use Holodilnik.ru's own public product-search service — fast, no proxy needed
-- **Category browse goes beyond the search API's own 100-item-per-query cap**: it fans out across the category's own related-search suggestions (still validated against the category's real URL path), typically returning 2-4× more genuine in-category products than a single query — see the FAQ below
-- **Product details** returns full specs, description, rating/review count, breadcrumbs, a full image gallery, and individual customer reviews (author, date, star rating, pros, cons, comment)
-- **Filters:** brand, price range, in-stock only
-- **Empty fields are omitted** — every field on every record is real data
+## Modes
 
-## Output per product
+| Mode | What it does |
+|---|---|
+| `search` | Full-text catalogue search. Pages through the site's result list (thousands of rows for broad terms), sorts it, and applies your filters. |
+| `byCategory` | Browse one curated category or any category/brand listing URL. Full pagination and sorting. |
+| `saleItems` | Walk the current sale section, with old price and discount percent on every item. |
+| `newArrivals` | Walk the "expanding the assortment" new-arrivals section. |
+| `productDetails` | Open product page URLs and return the complete product card. |
 
-### `search` / `byCategory` (recordType: `product`)
+Search and browse return one record per product with the listing fields below. `productDetails` and `enrichDetails` add the complete product-card fields.
 
-- `productId`, `title`, `brand`
-- `price`, `currency` (RUB)
-- `available` — in stock right now
-- `categoryId`, `categoryName`
-- `imageUrl`, `imageUrls[]`
-- `productUrl` — feed this into `productDetails`
-- `searchScore` — relevance score from the search engine
-- `recordType: "product"`, `scrapedAt`
+## Listing fields
 
-### `productDetails` (recordType: `productDetail`)
+`productId`, `sku`, `title`, `brand`, `price`, `priceOld`, `discountPercent`, `currency`, `available`, `availabilityType`, `seller`, `sellerId`, `tags`, `installmentAvailable`, `loyaltyBonus`, `deliveryEstimate`, `imageUrl`, `imageUrls`, `categoryId`, `categoryName`, `searchScore`, `productUrl`, `position`, `recordType`, `scrapedAt`.
 
-- `productId`, `sku`, `gtin`
-- `title`, `brand`
-- `price`, `currency`, `available`
-- `rating`, `reviewCount`
-- `description`
-- `specs` — full key/value specification table (dimensions, energy class, capacity, etc. — varies by product type)
-- `breadcrumbs[]` — `{name, url}` category trail
-- `categoryName`
-- `images[]`, `mainImage`
-- `reviews[]` — `{reviewId, author, date, rating, pros, cons, comment}`, up to `maxReviewsPerProduct` (Holodilnik.ru renders these server-side directly into the product page — no extra request)
-- `productUrl`
-- `recordType: "productDetail"`, `scrapedAt`
+`searchScore` and `imageUrls` come from the site's search service when available. `priceOld` and `discountPercent` appear on discounted products; `loyaltyBonus` appears where the listing shows it. Empty values are omitted, never emitted as `null`.
 
-## Input
+## Product-card fields
 
-| Field | Type | Default | Description |
-|---|---|---|---|
-| `mode` | string | `search` | `search` / `byCategory` / `productDetails` |
-| `searchQuery` | string | `холодильник` | Free-text query (mode=search) |
-| `category` | string | – | Curated category slug (mode=byCategory) — see the dropdown for the full list |
-| `productUrls` | array | – | Full product page URLs (mode=productDetails) |
-| `brandFilter` | string | – | Keep only products whose brand contains this text. In `search` mode, when set, the actor automatically re-queries the search API with the brand appended to your search term and merges in any newly-found products — this compensates for the search API's own 100-results-per-query relevance ranking, which can otherwise rank a real brand below the top 100 for a generic term (e.g. plain `"холодильник"` alone may not surface `Bosch` in its own top 100, even though Bosch refrigerators exist on the site) |
-| `minPrice` / `maxPrice` | int | – | Price range in Russian rubles |
-| `availableOnly` | bool | `false` | Only in-stock products |
-| `maxReviewsPerProduct` | int | `20` | Cap on customer reviews kept per product (mode=productDetails); `0` disables review extraction |
-| `maxItems` | int | `20` | Hard cap (1–300). `search` is limited by the search API's own 100-per-query cap; `byCategory` can exceed 100 via query fan-out (see FAQ) |
-| `proxyConfiguration` | object | AUTO | Only used by `productDetails`, and only as a fallback if a direct page fetch is ever blocked |
+All listing fields plus:
 
-### Example: search for refrigerators under 40,000 RUB
+- `gtin`, `rating`, `reviewCount`, `itemCondition`, `priceValidUntil`
+- `description` and `specs` (the full name/value specification table: dimensions, energy class, capacity, noise, warranty, country of manufacture, and so on)
+- `breadcrumbs` — the category trail with names and URLs
+- `images` and `mainImage` — the clean gallery, up to 30 images
+- `delivery` — pickup and courier estimates
+- `storeAvailability` — each physical store with in-stock and on-display flags
+- `reviews` — written customer reviews with author, date, 0–5 rating, pros, cons, comment, and helpful votes when present
+- `videoReviews` — YouTube/VK review embeds
+- `certificates` — certificate/declaration title, number, registry link, and PDF when present
+- `detailsEnriched: true` on listing records enriched with a product page
+
+## Examples
+
+Search 200 refrigerators, cheapest first, in stock only:
 
 ```json
 {
   "mode": "search",
   "searchQuery": "холодильник",
-  "maxPrice": 40000,
-  "maxItems": 30
+  "sortBy": "price_asc",
+  "availableOnly": true,
+  "maxItems": 200
 }
 ```
 
-### Example: browse washing machines by a specific brand
+Browse a category with full specs and reviews:
 
 ```json
 {
   "mode": "byCategory",
   "category": "washing_machines",
-  "brandFilter": "Candy",
-  "maxItems": 50
+  "enrichDetails": true,
+  "maxReviewsPerProduct": 10,
+  "maxItems": 40
 }
 ```
 
-### Example: fetch full product pages
+Browse any category URL you copied from the site:
+
+```json
+{
+  "mode": "byCategory",
+  "categoryUrls": ["https://www.holodilnik.ru/built-in/electric_ovens/"],
+  "sortBy": "rating",
+  "maxItems": 100
+}
+```
+
+Sale items with at least an old price recorded:
+
+```json
+{
+  "mode": "saleItems",
+  "onSaleOnly": true,
+  "sortBy": "discount",
+  "maxItems": 100
+}
+```
+
+Full product cards:
 
 ```json
 {
   "mode": "productDetails",
   "productUrls": [
-    "https://www.holodilnik.ru/refrigerator/two_chambered_refrigerators/atlant/mxm_2835_00/"
-  ]
+    "https://www.holodilnik.ru/refrigerator/two_chambered_refrigerators/atlant/4208_000/"
+  ],
+  "maxReviewsPerProduct": 20
 }
 ```
 
-## Use cases
+## Filters and sorting
 
-- **Price monitoring** — track appliance prices and stock status over time
-- **Market research** — compare brands, categories and price bands on a major Russian retailer
-- **Catalog enrichment** — pull full specs and images for a product database
-- **Competitive intelligence** — benchmark assortment and pricing against Holodilnik.ru
+- `brandFilter` — case-insensitive substring over the brand. In search mode the term is also appended to the query so a real brand is not hidden by relevance ranking.
+- `minPrice` / `maxPrice` — Russian rubles.
+- `availableOnly` — drop out-of-stock products.
+- `onSaleOnly` — keep products with an old price above the current price.
+- `sortBy` — `relevance` (site default), `price_asc`, `price_desc`, `availability`, `discount`, `rating`.
+
+Filters are applied to the records the actor fetches, so a narrow filter can make the actor page deeper through the site before it reaches `maxItems`.
+
+## Limits and notes
+
+- Prices are Russian rubles (RUB) for the site's default Moscow region. The site's city selector changes delivery and store availability, not the product price in the sampled catalogue, and it is not exposed as an input.
+- The site does not publish price history, so the actor returns the current and old price only.
+- On listing records, `categoryName`, `searchScore`, and `imageUrls` come from the site's search service when it recognises the product. Set `enrichDetails` to fill `categoryName`, `breadcrumbs`, and the full gallery for every record from the product page.
+- A single search query is capped by the site's own result count (about 4,000 rows for a very broad term such as «холодильник»). Use several `searchQueries` or narrower categories to cover more.
+- Broad search terms also return accessories (filters, stands, batteries), because that is what the site returns for them. Use a narrower query or a category to avoid accessories.
+- `reviews` contains written reviews. A product's `reviewCount` also counts star-only ratings, so it can be higher than the number of review objects.
+- `gtin`, `rating`, `reviewCount`, `priceOld`, `videoReviews`, and `certificates` are conditional: omitted when the source has no value.
+- Product pages may be rate-limited or blocked from some datacenter ranges. The actor tries a direct connection first, then the proxy configuration you supply, then an RU residential session automatically. You do not need to configure a proxy.
+
+## Data source
+
+All data is public and server-rendered on Holodilnik.ru: catalogue/search pages, sale and new-arrival listings, product pages, and each product's public review page. No account, login, or private endpoint is used.
 
 ## FAQ
 
-**Is this affiliated with Holodilnik.ru?** No — this is a third-party actor built on Holodilnik.ru's own public product-search service and product pages.
+**Do I need a proxy or cookies?** No. The actor runs with no credentials. It only escalates to a proxy when the site blocks a request.
 
-**Do I need a proxy?** No — leave `proxyConfiguration` at its default. It's only consulted by `productDetails`, and only as a fallback if a direct page fetch is ever blocked.
+**Can I use product IDs instead of URLs?** Product URLs are slug-based and there is no public ID-to-URL redirect. Use search or category browse to discover `productUrl` values, then pass them to `productDetails`.
 
-**Why is `category` a dropdown instead of free text?** Holodilnik.ru's catalog paths aren't discoverable through the public search API, so we curated the categories that are reliably reachable and mapped each to its real URL prefix, to guarantee `byCategory` returns products that genuinely belong to that category.
+**Why does one broad search return thousands of rows while another returns a few?** The number is the site's own result count for that term. Category and sale modes have their own totals.
 
-**Why does `byCategory` return more than 100 products per category?** A single search query is capped at 100 products by Holodilnik.ru's own search service. `byCategory` automatically issues extra queries using the site's own related-search suggestions for that category and keeps only the products that genuinely belong to it (verified via each product's own category URL), typically returning 2-4× more real in-category products than a single query.
+**Can I get more than one search term per run?** Yes: use `searchQueries` with several terms, or run separate tasks. Results are deduplicated by product ID.
 
-**Why does `brandFilter` sometimes find more products in `search` mode?** A generic query can rank a specific brand below the search engine's own top-100 relevance window. When `brandFilter` is set, the actor also re-queries with the brand appended and merges in any newly-found matching products.
+**Are the images full size?** Product-card runs return the full clean gallery. Listing records use the site's card thumbnail; set `enrichDetails` to add the full gallery to listing records.
 
-**Can I look up a product by ID instead of URL?** Not directly — Holodilnik.ru's product URLs are slug-based (e.g. `.../atlant/mxm_2835_00/`), not ID-based, and there's no public ID→URL redirect. Use `search` or `byCategory` first to discover `productUrl` values, then feed those into `productDetails`.
+**How fresh is the data?** Every record is fetched live during the run; `scrapedAt` is the ISO timestamp of the record.
 
-**What currency are prices in?** Russian rubles (RUB) — Holodilnik.ru is a Russia-only retailer.
+## Inputs
 
-**Where do the reviews come from?** Holodilnik.ru renders each product's customer reviews directly into the product page's HTML (no separate AJAX call, no login) — the actor parses them from the same page fetch used for the rest of `productDetails`, so there's no extra cost. Not every product has reviews; `reviews[]` is omitted when there are none.
-
-**Why does `searchScore` only appear sometimes?** The search engine returns `NaN` for some results (typically exact/administrative matches); those are omitted rather than emitting a fake score.
+| Input | Default | Description |
+|---|---|---|
+| `mode` | `"search"` | What to fetch: keyword search, category/listing browse, sale items, new arrivals, or full product pages by URL. |
+| `searchQuery` | `"холодильник"` | Free-text product query, e.g. холодильник (refrigerator) or стиральная машина (washing machine). |
+| `searchQueries` | `[]` | Several search terms in one run. Results are deduplicated by product ID. Leave empty to use `searchQuery`. |
+| `category` | `""` | Curated product category to browse with full pagination and sorting. Optional when `categoryUrls` is filled. |
+| `categoryUrls` | `[]` | Any Holodilnik.ru category or brand listing URL, one per line, e.g. https://www.holodilnik.ru/washers/washing_machines/. Full pagination and sorting are applied to each URL. |
+| `productUrls` | `[]` | Full Holodilnik.ru product page URLs to fetch, e.g. https://www.holodilnik.ru/refrigerator/two_chambered_refrigerators/atlant/4208_000/. Get them from a search or browse run. |
+| `brandFilter` | `""` | Keep only products whose brand contains this text (case-insensitive), e.g. Atlant, Bosch, Liebherr. In search mode the term is also added to the query so brand products are not hid |
+| `minPrice` | – | Drop products cheaper than this (Russian rubles). |
+| `maxPrice` | – | Drop products more expensive than this (Russian rubles). |
+| `sortBy` | `"relevance"` | How the site orders listing pages before the actor applies your filters. |
+| `availableOnly` | `false` | Only emit products currently in stock. |
+| `onSaleOnly` | `false` | Only emit products that have an old price and a current discount. |
+| `enrichDetails` | `false` | For listing modes, open each product page and add specs, description, rating, reviews, full image gallery, delivery and store availability. Costs one extra request per record (two  |
+| `maxReviewsPerProduct` | `20` | Customer reviews kept per product (author, date, rating, pros, cons, comment). Applies to mode=productDetails and to enriched listing records. 0 disables review fetching. |
+| `maxItems` | `20` | Hard cap on emitted records. Listing modes page through the site until this cap or source exhaustion (for example ~4,000 results for a broad search query, ~1,100 sale items). For m |
+| `proxyConfiguration` | `{"useApifyProxy": true}` | Optional. The actor first tries a direct connection and automatically falls back to this proxy and then to an RU residential session if the site blocks the request. No proxy setup  |

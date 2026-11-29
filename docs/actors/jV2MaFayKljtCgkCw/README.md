@@ -4,141 +4,191 @@
 
 # Maxidom.ru Home Improvement Catalog Scraper
 
-Scrape [Maxidom.ru](https://www.maxidom.ru) — one of Russia's largest home-improvement, DIY and power-tools retailers. Search products, browse a category, fetch full product details (price, stock, brand, images, specifications, description) by URL, or pull customer reviews and ratings. No login, no cookies, no residential proxy required.
+Scrape [Maxidom.ru](https://www.maxidom.ru) — one of Russia's largest home-improvement, DIY and power-tools retailers. Search products, browse categories (including brand-filtered ones), fetch full product details by URL, numeric code or article number, pull customer reviews and ratings, list the catalog tree, or scan the whole sitemap catalog. No login, no cookies, no residential proxy required.
 
 ## What this actor does
 
-- **Four modes:** `search`, `byCategory`, `productDetails`, `reviews`
-- **Search** — free-text product search (Russian or English keywords), with full pagination through every real result page
-- **Browse a category** — pass a category slug or URL, get every product in that category across all of Maxidom's own result pages
-- **Product lookup** — pass one or more product page URLs to get full detail records
-- **Reviews** — pass one or more product page URLs to get customer reviews, star ratings and a per-product rating summary
-- **Sort** — relevance (default), price low→high, price high→low
+- **Six modes:** `search`, `byCategory`, `productDetails`, `reviews`, `categories`, `fullCatalog`
+- **Search** — one or more free-text queries (Russian or English), with real pagination through every result page
+- **Browse categories** — category slugs or catalog URLs; brand pages such as `/catalog/<category>/bosch/` work too
+- **Product lookup** — pass product page URLs, numeric Maxidom codes, or article numbers; codes and articles are resolved through Maxidom's own search
+- **Reviews** — per-product rating summary plus every published customer review
+- **Category tree** — the full navigation tree (top-level categories + subcategories) with names, slugs and parent links
+- **Full catalog** — discover product URLs from Maxidom's public sitemaps and fetch their detail pages
+- **Sort** — relevance, price low→high/high→low, name A→Z/Z→A, customer rating, popularity
 - **Filters** — min/max price (RUB), in-stock only
-- **Discount info** — old price and discount percent are included whenever a product has an active price cut
+- **City-aware** — choose Saint Petersburg, Moscow and 10 more regions; prices, stock and per-store pickup follow the selected city
+- **Rich detail records** — current and old price, discount %, price unit, bonus points, brand, article, country of origin, warranty, weight, full specification table, per-store stock, rating and review counts
 - **Empty fields are omitted** — every record only contains fields Maxidom actually published for that product
 
 ## Output per product
 
-- `productId` — Maxidom's internal numeric product code
+- `productId` — Maxidom's numeric product code (the same code used in product URLs)
 - `title`, `url`
-- `price` (integer, RUB), `oldPrice`, `discountPercent` (only present on an active price cut), `currency`
-- `imageUrl`, `images[]` (up to 10 photos, listing and product detail modes)
+- `price` (integer, RUB), `oldPrice`, `discountPercent` (when on sale), `currency`, `priceUnit` (e.g. `₽/шт.`, `₽/уп.`)
+- `imageUrl`, `images[]` (up to 10 photos)
 - `category`, `categoryPath[]`, `categorySlug`
-- `brand`, `sku` (product detail mode, when published)
-- `attributes` — key/value specification table (model, power, chuck size, etc.)
-- `description` (product detail mode)
-- `inStock`, `availabilityText`
-- `productCode` (product detail mode)
+- `brand`, `sku` (article number), `productCode`
+- `attributes` — the full key/value specification table
+- `description` (product detail and full-catalog modes)
+- `inStock`, `availabilityText`, `stockQuantity` (listing modes, when the site publishes it)
+- `countryOfOrigin`, `brandCountry`, `warranty`, `weight`, `grossWeight` (when published)
+- `bonusPoints`, `maxOrderQuantity`, `canBuy`, `isMarketplace`
+- `availableStoreCount`, `storeStock[]` — per-store pickup list: address, opening hours, metro stations, stock text, `inStock`, `quantity` and map coordinates (product detail and full-catalog modes; follows the chosen city)
+- `averageRating`, `reviewsTotalCount`, `recommendsTotalCount`, `ratingBreakdown` (product detail mode when `includeReviewStats` is on)
 - `recordType: "product"`, `scrapedAt`
 
-## Output: per-review and per-product summary (mode = `reviews`)
+## Output: reviews (mode = `reviews`)
 
 Two record types are emitted, both tagged with `recordType`:
 
 **`recordType: "reviewSummary"`** — one per product:
 - `productId`, `productUrl`
-- `reviewsTotalCount` — total published reviews for the product
-- `averageRating` — mean star rating (1–5 scale), rounded to 2 decimals
-- `recommendsTotalCount` — how many reviewers marked the product as recommended
-- `ratingBreakdown` — count of reviews per star value, e.g. `{"4": 1, "5": 3}`
-- `scrapedAt`
+- `reviewsTotalCount` — total published reviews
+- `averageRating` — mean star rating (1–5), rounded to 2 decimals
+- `recommendsTotalCount`
+- `ratingBreakdown` — review count per star value, e.g. `{"4": 1, "5": 3}`
+- `filteredReviewsTotalCount` — when the source reports a different filtered count
 
 **`recordType: "review"`** — one per individual review:
 - `productId`, `productUrl`, `reviewId`
-- `author`
-- `rating` (1–5)
-- `recommends` (boolean, when the reviewer indicated it)
-- `pros`, `cons`, `comment` — free-text review body fields, whichever the reviewer filled in
-- `publishDate`
+- `author`, `rating` (1–5), `recommends`
+- `pros`, `cons`, `comment`
+- `publishDate`, `source`
 - `images[]` — reviewer-submitted photos, when present
-- `scrapedAt`
 
-A product with zero reviews emits no records for that `productUrl`.
+A product with zero reviews emits no records for that reference.
+
+## Output: categories (mode = `categories`)
+
+One `recordType: "category"` record per catalog menu entry:
+- `name`, `slug`, `url`, `level` (1 = top-level, 2 = subcategory)
+- `parentName`, `parentSlug` (subcategories)
+- `categoryPath[]`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search` / `byCategory` / `productDetails` / `reviews` |
-| `searchQuery` | string | `дрель` | Free-text query (mode=search) |
-| `category` | string | – | Category slug or URL (mode=byCategory) |
-| `productUrls` | array | – | Full product page URLs (mode=productDetails, reviews) |
-| `sortBy` | string | `relevance` | `relevance` / `priceAsc` / `priceDesc` (mode=search, byCategory) |
-| `inStockOnly` | bool | `false` | Only emit in-stock products (mode=search, byCategory) |
-| `priceMin` | int | – | Drop products cheaper than this, RUB (mode=search, byCategory) |
-| `priceMax` | int | – | Drop products more expensive than this, RUB (mode=search, byCategory) |
-| `maxItems` | int | `20` | Hard cap on emitted records (1–200) |
-| `proxyConfiguration` | object | AUTO | Apify proxy (free datacenter group is sufficient) |
+| `mode` | string | `search` | `search` / `byCategory` / `productDetails` / `reviews` / `categories` / `fullCatalog` |
+| `searchQueries` | array | – | Free-text queries (mode=search); the daily prefill uses `["дрель"]` |
+| `categories` | array | – | Category slugs or catalog URLs, including brand pages (mode=byCategory) |
+| `productUrls` | array | – | Product URLs, numeric codes or article numbers (modes productDetails, reviews) |
+| `sortBy` | string | `relevance` | `relevance` / `priceAsc` / `priceDesc` / `nameAsc` / `nameDesc` / `ratingDesc` / `popular` |
+| `city` | string | `spb` | `spb` / `moscow` / `nnovgorod` / `kazan` / `ekaterinburg` / `samara` / `rostov` / `ufa` / `voronezh` / `chelyabinsk` / `perm` / `rf` |
+| `inStockOnly` | bool | `false` | Only emit in-stock products |
+| `priceMin` | int | – | Drop products cheaper than this, RUB |
+| `priceMax` | int | – | Drop products more expensive than this, RUB |
+| `includeStoreStock` | bool | `true` | Add the per-store pickup list to detail records (no extra requests) |
+| `includeReviewStats` | bool | `true` | Add rating/review counts to detail records (one extra request per product) |
+| `maxItems` | int | `20` | Hard cap on emitted records (1–10,000) |
+| `proxyConfiguration` | object | AUTO | Apify proxy; the automatic configuration works |
 
-### Example: search for a power drill, cheapest first
+### Example: search two queries, cheapest first
 
 ```json
 {
   "mode": "search",
-  "searchQuery": "перфоратор",
+  "searchQueries": ["перфоратор", "шуруповерт"],
   "sortBy": "priceAsc",
   "inStockOnly": true,
-  "maxItems": 20
+  "city": "moscow",
+  "maxItems": 50
 }
 ```
 
-### Example: browse a category
+### Example: browse a category and a brand page
 
 ```json
 {
   "mode": "byCategory",
-  "category": "dreli-shurupoverty-akkumulyatornye",
-  "maxItems": 30
+  "categories": [
+    "keramogranit",
+    "https://www.maxidom.ru/catalog/dreli-shurupoverty-akkumulyatornye/bosch/"
+  ],
+  "maxItems": 100
 }
 ```
 
-### Example: fetch specific products
+### Example: fetch products by URL, code or article
 
 ```json
 {
   "mode": "productDetails",
   "productUrls": [
-    "https://www.maxidom.ru/catalog/dreli-shurupoverty-akkumulyatornye/1001193148/"
-  ]
+    "https://www.maxidom.ru/catalog/dreli-shurupoverty-akkumulyatornye/1001193148/",
+    "1001567209",
+    "DCD710D2-KS"
+  ],
+  "includeStoreStock": true,
+  "includeReviewStats": true
 }
 ```
 
-### Example: fetch reviews for a product
+### Example: reviews
 
 ```json
 {
   "mode": "reviews",
-  "productUrls": [
-    "https://www.maxidom.ru/catalog/dreli-shurupoverty-akkumulyatornye/1001193148/"
-  ]
+  "productUrls": ["1001193148", "1001578439"],
+  "maxItems": 100
+}
+```
+
+### Example: list the category tree
+
+```json
+{
+  "mode": "categories",
+  "maxItems": 3000
+}
+```
+
+### Example: scan the full catalog
+
+```json
+{
+  "mode": "fullCatalog",
+  "maxItems": 500,
+  "includeReviewStats": false
 }
 ```
 
 ## Use cases
 
-- **Price monitoring** — track power-tool and hardware prices, and discount events, across Maxidom's catalog
-- **Market research** — compare brand assortment and pricing for a category
-- **Product data enrichment** — pull specifications, images and descriptions for a known list of products
-- **Availability tracking** — check stock status for specific SKUs before purchasing
-- **Reputation analysis** — pull star ratings and review text to gauge customer sentiment for a product line
+- **Price monitoring** — track power-tool, hardware and building-material prices and discount events across Maxidom
+- **Market research** — compare brand assortment, unit prices and specifications for a category
+- **Product data enrichment** — pull specifications, images, dimensions and descriptions for a known product list
+- **Availability tracking** — check online stock and per-store pickup quantities for specific SKUs in a chosen city
+- **Reputation analysis** — pull star ratings and review text to gauge customer sentiment
+- **Catalog sync** — enumerate the full public catalog from sitemaps and fetch details on a schedule
+
+## Data source and reliability
+
+The actor reads the public Maxidom storefront HTML and its embedded server-rendered product data. It uses Maxidom's own search (`/search/catalog/`), catalog and product pages, the public first-party reviews endpoint, and the public sitemap index. Product codes and article numbers are resolved through the same search, so no separate ID API is needed. Maxidom's search results can repeat a product between pages; the actor deduplicates every emitted product by its natural key.
 
 ## FAQ
 
-**What's Maxidom?** A major Russian home-improvement / DIY retailer (maxidom.ru) selling power tools, hand tools, building materials, plumbing, and household goods, with stores across Russia and nationwide delivery.
+**What's Maxidom?** A major Russian home-improvement / DIY retailer (maxidom.ru) selling power tools, hand tools, building materials, plumbing and household goods, with stores across Russia and nationwide delivery.
 
-**Do I need to log in or supply cookies?** No — search, category and product pages are all publicly accessible.
+**Do I need to log in or supply cookies?** No — search, category, product and review pages are publicly accessible.
 
-**Why is `productUrls` required instead of bare product IDs?** Maxidom product URLs are keyed by both category slug and numeric ID (`/catalog/<slug>/<id>/`); there is no ID-only lookup route, so the actor needs the full URL (as copied from the site or from a prior `search`/`byCategory` run's `url` field).
+**Why does `city` matter?** Maxidom shows online prices and, more importantly, per-store pickup stock for the selected city. `spb` (Saint Petersburg) is the site's own default; choose `moscow` or another region for that city's prices and stores.
 
-**How many results does `search` / `byCategory` return per query?** The actor pages through Maxidom's own real result pages (following the site's own "next page" link) until it reaches `maxItems` or the query/category's actual last page — it never stops after page 1 and never pads output with placeholder records.
+**How do I look up a product by its code or article number?** Put the numeric code (e.g. `1001193148`) or the article (e.g. `DCD710D2-KS`) directly in `productUrls`; the actor resolves it through Maxidom's search. Full product URLs work too.
 
-**Why is `attributes` different per product?** Maxidom publishes a different specification table per product category (a drill has "chuck diameter", a tile has "size" and "finish"). The actor passes through whatever key/value pairs the product page actually lists.
+**How many results does `search` / `byCategory` return?** The actor follows Maxidom's own "next page" links until it reaches `maxItems` or the query/category's real last page. It never stops after page 1 and never pads output with placeholders.
+
+**Can I browse a brand within a category?** Yes — pass the brand page URL, e.g. `https://www.maxidom.ru/catalog/dreli-shurupoverty-akkumulyatornye/bosch/`.
+
+**Why is `attributes` different per product?** Maxidom publishes a different specification table per product category; the actor passes through every key/value pair the product page actually lists.
 
 **What currency are prices in?** Russian rubles (RUB) — Maxidom is a Russia-only retailer.
 
-**When do `oldPrice` and `discountPercent` appear?** Only on products with an active price cut, as published on Maxidom's own listing pages — a product at full price will not have either field.
+**When do `oldPrice` and `discountPercent` appear?** Only on products with an active price cut, as published by Maxidom.
 
-**How does `mode=reviews` work?** For each `productUrls` entry the actor calls Maxidom's own public reviews endpoint (keyed by the product's numeric code) and emits one `reviewSummary` record plus one `review` record per published review. A product with no reviews yet simply produces no records for that URL — there is no synthetic "0 reviews" placeholder.
+**Where do ratings come from?** From Maxidom's own public first-party reviews endpoint for that product; a product with no published reviews has no rating fields.
+
+**Does `fullCatalog` really cover the whole store?** It follows every Maxidom product sitemap part linked from the public sitemap index (the catalog is large, so a full run can be long). Set `maxItems` to the number you need; the actor stops as soon as it reaches it.
 
 **Is this affiliated with Maxidom?** No — this is a third-party actor that reads Maxidom's publicly available store pages; it is not operated by or affiliated with Maxidom.ru.

@@ -1,0 +1,141 @@
+{
+  "description": "Search onlinetrade.ru (Онлайн Трейд), browse a category, or fetch full product details by URL/ID.",
+  "properties": {
+    "categoryUrls": {
+      "default": [],
+      "description": "Full onlinetrade.ru catalog/category URLs to browse, e.g. `https://www.onlinetrade.ru/catalogue/noutbuki-c9.html`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Category URLs (mode=byCategory)",
+      "type": "array"
+    },
+    "inStockOnly": {
+      "default": false,
+      "description": "Only emit products currently marked in stock.",
+      "prefill": false,
+      "title": "In stock only",
+      "type": "boolean"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Hard cap on emitted records.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 5,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Drop products more expensive than this (in Russian rubles).",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "Max price (RUB)",
+      "type": "integer"
+    },
+    "minPrice": {
+      "description": "Drop products cheaper than this (in Russian rubles).",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "Min price (RUB)",
+      "type": "integer"
+    },
+    "minRating": {
+      "description": "Drop products rated below this (1-5 scale).",
+      "maximum": 5,
+      "minimum": 1,
+      "title": "Min rating",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byCategory",
+        "productDetails"
+      ],
+      "enumTitles": [
+        "Search products by keyword",
+        "Browse a category page",
+        "Fetch product details by URL or ID"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "onSaleOnly": {
+      "default": false,
+      "description": "Only emit products that currently have a discount applied.",
+      "prefill": false,
+      "title": "On sale only",
+      "type": "boolean"
+    },
+    "productUrls": {
+      "default": [],
+      "description": "Full product URLs (`https://www.onlinetrade.ru/item/...`) or bare numeric product IDs.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Product URLs or IDs (mode=productDetails)",
+      "type": "array"
+    },
+    "proxyConfiguration": {
+      "default": {
+        "apifyProxyCountry": "RU",
+        "apifyProxyGroups": [
+          "RESIDENTIAL"
+        ],
+        "useApifyProxy": true
+      },
+      "description": "Used by the primary Camoufox browser path. onlinetrade.ru is protected by a ServicePipe WAF that serves a persistent rotate-image CAPTCHA to non-Russian IPs, so a Russian residential proxy is required there. If that path still emits nothing (the CAPTCHA persists on the rotated session), the actor automatically falls back to Apify's own GOOGLESERP proxy to retrieve Google-indexed product data -- this setting does not affect that fallback.",
+      "editor": "proxy",
+      "prefill": {
+        "apifyProxyCountry": "RU",
+        "apifyProxyGroups": [
+          "RESIDENTIAL"
+        ],
+        "useApifyProxy": true
+      },
+      "title": "Proxy configuration",
+      "type": "object"
+    },
+    "searchQuery": {
+      "description": "Free-text keyword search, e.g. `ноутбук` (laptop), `холодильник` (fridge).",
+      "editor": "textfield",
+      "prefill": "ноутбук",
+      "title": "Search query (mode=search)",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "",
+      "description": "How to sort results. Only applies to search and category browsing.",
+      "editor": "select",
+      "enum": [
+        "",
+        "popular",
+        "priceAsc",
+        "priceDesc",
+        "rating",
+        "new"
+      ],
+      "enumTitles": [
+        "(default — site relevance)",
+        "Popularity",
+        "Price: low to high",
+        "Price: high to low",
+        "Rating",
+        "Newest"
+      ],
+      "prefill": "",
+      "title": "Sort order (mode=search / byCategory)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode",
+    "proxyConfiguration"
+  ],
+  "schemaVersion": 1,
+  "title": "Onlinetrade.ru Scraper Input",
+  "type": "object"
+}

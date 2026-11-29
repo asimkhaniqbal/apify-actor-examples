@@ -1,0 +1,100 @@
+{
+  "description": "Search Petrovich (petrovich.ru), browse a category, or fetch full product detail pages.",
+  "properties": {
+    "categoryUrls": {
+      "default": [],
+      "description": "Full Petrovich catalog URLs, e.g. `https://petrovich.ru/catalog/100131139/`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Category URLs (mode=byCategory)",
+      "type": "array"
+    },
+    "maxItems": {
+      "default": 30,
+      "description": "Hard cap on emitted records.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 30,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byCategory",
+        "productDetails"
+      ],
+      "enumTitles": [
+        "Search products",
+        "Browse a category",
+        "Fetch product detail pages"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "productUrls": {
+      "default": [],
+      "description": "Full Petrovich product URLs, e.g. `https://petrovich.ru/product/1181179/`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Product URLs (mode=productDetails)",
+      "type": "array"
+    },
+    "proxyConfiguration": {
+      "default": {
+        "apifyProxyGroups": [
+          "RESIDENTIAL"
+        ],
+        "useApifyProxy": true
+      },
+      "description": "Apify residential proxy is required — petrovich.ru is protected by QRATOR, which blocks all Apify datacenter IPs (verified: 401 on every plain/TLS-fingerprinted/JS-challenge-cookie request from datacenter IPs). Residential IPs are required to load any page.",
+      "editor": "proxy",
+      "prefill": {
+        "apifyProxyGroups": [
+          "RESIDENTIAL"
+        ],
+        "useApifyProxy": true
+      },
+      "title": "Proxy configuration",
+      "type": "object"
+    },
+    "searchQuery": {
+      "description": "Free-text query, e.g. `кабель`, `цемент`, `дрель`.",
+      "editor": "textfield",
+      "prefill": "кабель",
+      "title": "Search query (mode=search)",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "popular",
+      "description": "Sort order for category listings (mode=byCategory only). petrovich.ru's search endpoint does not support sorting reliably, so this is ignored in mode=search (results are always in the site's default relevance order).",
+      "editor": "select",
+      "enum": [
+        "popular",
+        "price_asc",
+        "price_desc",
+        "new"
+      ],
+      "enumTitles": [
+        "Popularity (default)",
+        "Price: low to high",
+        "Price: high to low",
+        "Newest"
+      ],
+      "prefill": "popular",
+      "title": "Sort order",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode",
+    "proxyConfiguration"
+  ],
+  "schemaVersion": 1,
+  "title": "Petrovich Building Materials Scraper Input",
+  "type": "object"
+}
