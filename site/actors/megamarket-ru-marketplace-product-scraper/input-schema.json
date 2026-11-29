@@ -1,56 +1,63 @@
 {
-  "description": "Search Megamarket.ru, browse a category, or fetch full product details by URL/ID.",
+  "description": "Find Megamarket.ru products by keyword or category, or fetch exact products by URL/ID, with price, old price, availability, rating, review count, description and an indexed product image.",
   "properties": {
     "categoryUrls": {
       "default": [],
-      "description": "Full Megamarket catalog/category URLs to browse, e.g. `https://megamarket.ru/catalog/smartfony/`.",
+      "description": "Megamarket category URLs to browse, e.g. `https://megamarket.ru/catalog/smartfony/`.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Category URLs (mode=byCategory)",
+      "title": "Category URLs",
       "type": "array"
+    },
+    "includeImages": {
+      "default": true,
+      "description": "Attach one original product image URL from Megamarket's image CDN when the index exposes it.",
+      "prefill": false,
+      "title": "Include a product image",
+      "type": "boolean"
     },
     "maxItems": {
       "default": 20,
       "description": "Hard cap on emitted records.",
       "maximum": 1000,
       "minimum": 1,
-      "prefill": 20,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Drop products more expensive than this (in Russian rubles).",
+      "description": "Only keep products whose disclosed price is at most this amount in Russian rubles. Products without a disclosed price are excluded while this filter is active.",
       "maximum": 100000000,
       "minimum": 0,
-      "title": "Max price (RUB)",
+      "title": "Maximum price (RUB)",
       "type": "integer"
     },
     "maxReviewsPerProduct": {
       "default": 20,
-      "description": "Cap on individual review records fetched per product (a rating-breakdown summary record is emitted separately and doesn't count against this).",
+      "description": "Cap on individual review rows when a product's live review page is reachable. The rating-summary record is emitted separately and does not count against this.",
       "maximum": 200,
       "minimum": 1,
       "prefill": 20,
-      "title": "Max reviews per product (mode=reviews)",
+      "title": "Max reviews per product",
       "type": "integer"
     },
     "minPrice": {
-      "description": "Drop products cheaper than this (in Russian rubles).",
+      "description": "Only keep products whose disclosed price is at least this amount in Russian rubles. Products without a disclosed price are excluded while this filter is active.",
       "maximum": 100000000,
       "minimum": 0,
-      "title": "Min price (RUB)",
+      "title": "Minimum price (RUB)",
       "type": "integer"
     },
     "minRating": {
-      "description": "Drop products rated below this (1-5 scale).",
+      "description": "Only keep products whose disclosed rating is at least this value (1-5). Products without a disclosed rating are excluded while this filter is active.",
       "maximum": 5,
       "minimum": 1,
-      "title": "Min rating",
+      "title": "Minimum rating",
       "type": "integer"
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to fetch: keyword search, category browse, exact products, or rating/review summaries.",
       "editor": "select",
       "enum": [
         "search",
@@ -60,9 +67,9 @@
       ],
       "enumTitles": [
         "Search products by keyword",
-        "Browse a category page",
-        "Fetch product details by URL or ID",
-        "Fetch product reviews & rating breakdown"
+        "Browse products in a category",
+        "Fetch exact products by URL or ID",
+        "Fetch rating and review summary"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -70,49 +77,29 @@
     },
     "onSaleOnly": {
       "default": false,
-      "description": "Only emit products that currently have a discount applied.",
+      "description": "Only keep products with a disclosed old price or discount badge. Products without a verifiable discount are excluded.",
       "prefill": false,
       "title": "On sale only",
       "type": "boolean"
     },
     "productUrls": {
       "default": [],
-      "description": "Full product URLs (`https://megamarket.ru/catalog/details/...`) or bare numeric product IDs.",
+      "description": "Full Megamarket product URLs or bare numeric goods IDs, e.g. `100060024468`.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Product URLs or IDs (mode=productDetails / reviews)",
+      "title": "Product URLs or IDs",
       "type": "array"
     },
-    "proxyConfiguration": {
-      "default": {
-        "apifyProxyCountry": "RU",
-        "apifyProxyGroups": [
-          "RESIDENTIAL"
-        ],
-        "useApifyProxy": true
-      },
-      "description": "Used by the direct-browser fallback. The live SSR path automatically uses Apify's Datacenter proxy; the default RU Residential settings apply only if direct Megamarket access is retried.",
-      "editor": "proxy",
-      "prefill": {
-        "apifyProxyCountry": "RU",
-        "apifyProxyGroups": [
-          "RESIDENTIAL"
-        ],
-        "useApifyProxy": true
-      },
-      "title": "Proxy configuration",
-      "type": "object"
-    },
     "searchQuery": {
-      "description": "Free-text keyword search, e.g. `iphone`, `холодильник`.",
+      "description": "Keyword or model name, in Latin or Cyrillic, e.g. `iphone 15 128gb` or `холодильник`. A Megamarket search URL is also accepted.",
       "editor": "textfield",
       "prefill": "iphone",
-      "title": "Search query (mode=search)",
+      "title": "Search query",
       "type": "string"
     },
     "sortBy": {
       "default": "",
-      "description": "How to sort results. Only applies to search and category browsing.",
+      "description": "Order results by price, rating, discount, popularity or index freshness. Fields the index does not disclose sort last.",
       "editor": "select",
       "enum": [
         "",
@@ -124,7 +111,7 @@
         "new"
       ],
       "enumTitles": [
-        "(default — site relevance)",
+        "Default (index order)",
         "Popularity",
         "Price: low to high",
         "Price: high to low",
@@ -133,7 +120,7 @@
         "Newest"
       ],
       "prefill": "popular",
-      "title": "Sort order (mode=search / byCategory)",
+      "title": "Sort order",
       "type": "string"
     }
   },

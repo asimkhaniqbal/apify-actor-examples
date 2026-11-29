@@ -4,100 +4,74 @@
 
 # Megamarket.ru Marketplace Product Scraper
 
-Scrape **Megamarket.ru**, Sberbank's Russian online marketplace, for live product listings, full product detail pages, and customer reviews. Search by Latin or Cyrillic keyword, browse a category URL, fetch an exact product by URL or numeric ID, or pull ratings and reviews for a product. No login, no cookies, and no CAPTCHA-solving required.
+Find products on **Megamarket.ru**, the Russian marketplace operated by Sberbank, and export structured product records without a login, cookie, API key or proxy setup. Search by Latin or Cyrillic keyword, browse a category, fetch exact products by URL or numeric ID, or collect rating/review summaries.
 
 ## What this actor does
 
-- **Four modes:** `search` (keyword), `byCategory` (category URL), `productDetails` (exact product by URL/ID), `reviews` (rating breakdown + customer reviews)
-- **Rich product data:** live price, discount, seller, rating, availability, images, specifications, sibling colour/storage/size variants, and the full breadcrumb category path
-- **Seller and delivery detail:** merchant rating and storefront URL, registered legal entity (name, INN, OGRN/OGRNIP, legal form, phone, email), stock quantity, delivery estimate and options, accepted payment methods, and Sber cashback when offered
-- **Filters:** minimum/maximum price, minimum rating, on-sale-only, and sort order
-- **Empty fields are omitted** — a field only appears on a record when Megamarket actually disclosed that value; nothing is padded with nulls or placeholders
+- **Four modes:** keyword `search`, `byCategory`, exact `productDetails` by URL/ID, and `reviews`.
+- **Product records:** canonical product URL and numeric goods ID, title, description, current price, old price, discount percentage, availability, rating, review count and one original product image.
+- **Filters:** minimum/maximum price, minimum rating, on-sale-only, and sort by price, rating, discount, popularity or index freshness.
+- **Live-detail bonus:** when Megamarket's own product page is reachable through the public translate mirror, `productDetails` additionally returns specifications, breadcrumbs, seller information, delivery options and sibling variants.
+- **Omit-empty:** a field appears only when the public source actually disclosed it. No nulls, placeholders or invented values.
 
-## Output per product
+## Where the data comes from
 
-- `productId` — Megamarket's numeric goods ID
+Megamarket shields its storefront with ServicePipe and its anonymous API sessions return no catalogue items, so the actor reads Megamarket's own product pages through **Google's public search index** instead. Google's image index provides the canonical product URL, title and an original image; Google's organic results provide the commerce fields Megamarket publishes (price, old price, availability, rating, review count, description). The actor never presents a search snippet as a live price when the snippet does not contain one.
+
+This is an index-backed view of Megamarket: it is broad and cookieless, and the newest listing or the very latest price change may lag the live storefront until the page is re-crawled.
+
+## Output fields
+
+Product records:
+
+- `productId` — Megamarket numeric goods ID
 - `productUrl` — canonical Megamarket product URL
-- `title` — product name
-- `brand` — product brand/manufacturer
-- `description` — product or indexed-source description, when available
-- `price` — current price
-- `originalPrice` — previous price when a discount is present
-- `discountPercent` — current discount, from the crossed-out old price or the storefront's own `-NN%` badge
-- `currency` — price currency, normally `RUB`
-- `rating` — average customer rating
-- `reviewCount` — number of customer reviews
-- `availability` — stock status
-- `stockQuantity` — units currently available from the active offer
-- `deliveryEstimate` — plain-language delivery estimate, e.g. `Завтра` (Tomorrow)
-- `deliveryOptions` — delivery methods with price and estimated date
-- `paymentMethods` — payment methods accepted for the active offer
-- `cashbackPercent` / `cashbackAmount` — Sber cashback bonus, when the offer awards one
-- `sellerName` — current merchant
-- `sellerUrl` — merchant's Megamarket storefront URL
-- `sellerLogoUrl` — merchant's storefront logo image
-- `sellerRating` — merchant's summary rating
-- `sellerLegalName` — registered legal entity name behind the offer
-- `sellerLegalForm` — legal form, e.g. `ИП` (sole proprietor) or `ООО` (LLC)
-- `sellerInn` — Russian taxpayer ID (INN) of the legal entity
-- `sellerOrgn` — Russian state registration number (OGRN/OGRNIP)
-- `sellerPhone` — registered contact phone number
-- `sellerEmail` — registered contact email
-- `images` — product image gallery URLs
-- `attributes` — product specifications from the detail page
-- `variants` — sibling colour/storage/size variants, each with its own product ID, price, and availability
-- `categoryPath` — breadcrumb category path from the storefront root to the product
+- `title` — product name as indexed
+- `description` — indexed product description or review snippet
+- `price` — current price when the index discloses it
+- `originalPrice` — crossed-out price when disclosed
+- `discountPercent` — from a disclosed old price or discount badge
+- `currency` — `RUB` when a price is present
+- `availability` — `in stock` / `out of stock` when disclosed
+- `rating` — average customer rating when indexed
+- `reviewCount` — number of customer reviews when indexed
+- `images` — one original Megamarket CDN image URL
 - `recordType` — `product`
 - `scrapedAt` — UTC extraction timestamp
 
-Search and category-listing rows are lighter-weight (typically title, price, rating, seller, availability, and images). The richer seller/stock/delivery/variant/breadcrumb/attribute fields above are populated on `mode=productDetails` fetches, where the full product page is parsed.
+Live-detail records can additionally contain `brand`, `categoryPath`, `attributes`, `variants`, `sellerName`, `sellerUrl`, `sellerRating`, `sellerLegalName`, `sellerLegalForm`, `sellerInn`, `sellerOrgn`, `sellerPhone`, `sellerEmail`, `stockQuantity`, `deliveryEstimate`, `deliveryOptions`, `paymentMethods`, `cashbackPercent` and `cashbackAmount`. These fields are only emitted when the live product page is reachable; they are never inferred.
 
-## Output: per-summary (mode = `reviews`)
+Review-summary records:
 
 - `productId`, `productUrl`
-- `rating` — average customer rating
-- `reviewCount` — total number of customer reviews
-- `ratingBreakdown` — count of reviews per star, 5 down to 1
-- `reviewImages` — photo URLs from the product's review-media gallery, when any reviewer attached one
+- `rating`, `reviewCount`
 - `recordType` — `reviewSummary`
 - `scrapedAt`
 
-## Output: per-review (mode = `reviews`)
-
-- `productId`, `productUrl`
-- `reviewerName`
-- `reviewRating`
-- `reviewText` — the review comment
-- `reviewDate` — when the review was posted
-- `pros` — advantages the reviewer listed
-- `cons` — disadvantages the reviewer listed
-- `images` — customer-submitted photo URLs
-- `recordType` — `review`
-- `scrapedAt`
+Individual review records (`reviewerName`, `reviewRating`, `reviewText`, `reviewDate`, `pros`, `cons`, `images`, `recordType=review`) are emitted only when a product's live review page is reachable.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `mode` | string | `search` | `search` / `byCategory` / `productDetails` / `reviews` |
-| `searchQuery` | string | – | Free-text keyword, Latin or Cyrillic (mode=search) |
-| `categoryUrls` | array | – | Megamarket category URLs to browse (mode=byCategory) |
-| `productUrls` | array | – | Product URLs or bare numeric product IDs (mode=productDetails / reviews) |
-| `sortBy` | string | – | `popular` / `priceAsc` / `priceDesc` / `rating` / `discount` / `new` (mode=search / byCategory) |
-| `minPrice` | integer | – | Drop products cheaper than this, in RUB |
-| `maxPrice` | integer | – | Drop products more expensive than this, in RUB |
-| `minRating` | integer | – | Drop products rated below this (1-5) |
-| `onSaleOnly` | boolean | `false` | Only emit products that currently have a discount applied |
+| `searchQuery` | string | – | Keyword or model, Latin or Cyrillic; a Megamarket search URL is also accepted |
+| `categoryUrls` | array | – | Megamarket category URLs (mode=byCategory) |
+| `productUrls` | array | – | Product URLs or bare numeric IDs (mode=productDetails / reviews) |
+| `includeImages` | boolean | `true` | Attach one original product image when indexed |
+| `sortBy` | string | – | `popular` / `priceAsc` / `priceDesc` / `rating` / `discount` / `new` |
+| `minPrice` / `maxPrice` | integer | – | RUB price bounds; products without a disclosed price are excluded while active |
+| `minRating` | integer | – | 1-5; products without a disclosed rating are excluded while active |
+| `onSaleOnly` | boolean | `false` | Keep only products with a disclosed old price or discount |
 | `maxItems` | integer | `20` | Hard cap on emitted records (1-1000) |
-| `maxReviewsPerProduct` | integer | `20` | Cap on individual review rows per product (mode=reviews); the rating-summary record doesn't count against this |
-| `proxyConfiguration` | object | RU Residential | Optional proxy used only as a fallback if the primary live route needs a retry |
+| `maxReviewsPerProduct` | integer | `20` | Cap on individual review rows when a live review page is reachable |
 
 ## Example: search by keyword
 
 ```json
 {
   "mode": "search",
-  "searchQuery": "iphone",
+  "searchQuery": "iphone 15 128gb",
   "sortBy": "priceAsc",
   "maxItems": 50
 }
@@ -111,76 +85,53 @@ Search and category-listing rows are lighter-weight (typically title, price, rat
   "categoryUrls": ["https://megamarket.ru/catalog/smartfony/"],
   "minPrice": 10000,
   "maxPrice": 80000,
-  "onSaleOnly": true,
   "maxItems": 100
 }
 ```
 
-## Example: fetch full product details
+## Example: fetch exact products
 
 ```json
 {
   "mode": "productDetails",
   "productUrls": [
-    "https://megamarket.ru/catalog/details/smartfon-apple-iphone-15-128gb-100067205836/",
-    "700004031656"
+    "https://megamarket.ru/catalog/details/smartfon-apple-iphone-15-128gb-black-100060024468/",
+    "100060024468"
   ]
 }
 ```
 
-## Example: fetch ratings and reviews
+## Example: rating and review summary
 
 ```json
 {
   "mode": "reviews",
-  "productUrls": ["700004031656"],
-  "maxReviewsPerProduct": 50
+  "productUrls": ["100060024468"]
 }
 ```
 
 ## Use cases
 
-- Monitor product prices and seller changes over time
-- Compare smartphone, electronics, or appliance offers across merchants
-- Enrich a product catalog with images, specifications, and breadcrumb categories
-- Analyze customer ratings and review-star distributions
-- Verify the registered legal entity (INN/OGRN) behind a Megamarket seller
-- Discover canonical Megamarket product IDs and URLs from Russian search terms
+- Discover Megamarket product URLs and IDs for a category or keyword
+- Monitor indexed prices, old prices and discounts over time
+- Build a starting catalogue with images and descriptions
+- Collect rating and review-count summaries for market research
+- Verify that a product ID still exists and resolves to a canonical URL
 
-## FAQ
+## FAQ and limitations
 
-**Do I need to configure a proxy?**
+**Do I need a proxy, login or cookie?** No. The actor is cookieless and selects its public data route automatically.
 
-No. The default configuration is ready to run out of the box. The `proxyConfiguration` input is optional and is only used as a fallback retry if the primary live data route needs one.
+**Why is a price or rating missing on some records?** Megamarket does not publish every commerce field in every indexed result. Fields the index does not disclose are omitted rather than guessed. Use `productDetails` with a specific URL or ID for the best chance of a complete record.
 
-**Why can a run return zero results?**
+**Can I get the full specification table, seller INN/OGRN, delivery options or review text?** The actor automatically tries Megamarket's live product page through a public translate mirror for `productDetails` and `reviews`. When that mirror responds, the record includes the full specification table, seller legal entity, delivery options, variants, the image gallery and review rows. The mirror is intermittent because of Megamarket's WAF, so this enrichment is not guaranteed; when it is unavailable, those fields are omitted and `reviews` returns the indexed rating/review summary only.
 
-A query or filter combination may genuinely have no matches, a supplied product URL/ID may no longer exist, or Megamarket's public data route may be temporarily unavailable. The actor never fabricates results — a zero-result run means no genuine match was found.
+**Why does a large `maxItems` return fewer rows?** A search engine index exposes a bounded set of product pages for one query (typically tens to a couple of hundred after query variants). Price/rating enrichment is attempted for the first 30 products of a run to keep runs fast and affordable; split broad requests by brand, model or category to collect more.
 
-**Why do some search/category rows have fewer fields than product-detail rows?**
+**Is `byCategory` a full category crawl?** No. It finds products indexed under the category's name and URL, not every page of the live category listing. For exhaustive category coverage, use several narrower keyword searches.
 
-Megamarket's own listing pages expose a lighter set of fields (title, price, rating, seller, images) than a single product's detail page, which additionally exposes specifications, the seller's legal entity, delivery options, and sibling variants. Fetch the product by URL or ID with `mode=productDetails` to get the full field set.
+**How fresh is the data?** Records come from the public search index at run time; a just-published product or a price changed minutes ago may not be reflected until the page is re-crawled.
 
-**Why is `onSaleOnly` sometimes stricter than expected?**
+**What currency are prices in?** Russian rubles (`RUB`), as Megamarket publishes them.
 
-`onSaleOnly` only keeps rows where Megamarket's page itself disclosed a genuine `discountPercent`. If a listing page didn't expose that badge for a given product, the row is excluded rather than guessed at — we never fabricate a discount to force a match.
-
-**What currency are prices in?**
-
-Russian rubles (`RUB`), as displayed by Megamarket.
-
-**Which marketplace is supported?**
-
-This actor targets the primary Russian `megamarket.ru` marketplace.
-
-**Is this affiliated with Megamarket or Sberbank?**
-
-No. This is a third-party actor that reads Megamarket's own public storefront pages; it is not operated by or affiliated with Megamarket or Sberbank.
-
-**How fresh is the data?**
-
-Every run fetches Megamarket's live pages at request time — there is no cached or pre-scraped dataset behind this actor.
-
-**Can I look up a product by just its numeric ID?**
-
-Yes. `productUrls` accepts either a full product URL or a bare numeric goods ID for both `productDetails` and `reviews` modes.
+**Is this affiliated with Megamarket or Sberbank?** No. This is an independent third-party actor that reads publicly indexed Megamarket pages.
