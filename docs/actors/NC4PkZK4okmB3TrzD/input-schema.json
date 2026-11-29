@@ -1,0 +1,146 @@
+{
+  "description": "Search Megamarket.ru, browse a category, or fetch full product details by URL/ID.",
+  "properties": {
+    "categoryUrls": {
+      "default": [],
+      "description": "Full Megamarket catalog/category URLs to browse, e.g. `https://megamarket.ru/catalog/smartfony/`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Category URLs (mode=byCategory)",
+      "type": "array"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Hard cap on emitted records.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Drop products more expensive than this (in Russian rubles).",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "Max price (RUB)",
+      "type": "integer"
+    },
+    "maxReviewsPerProduct": {
+      "default": 20,
+      "description": "Cap on individual review records fetched per product (a rating-breakdown summary record is emitted separately and doesn't count against this).",
+      "maximum": 200,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max reviews per product (mode=reviews)",
+      "type": "integer"
+    },
+    "minPrice": {
+      "description": "Drop products cheaper than this (in Russian rubles).",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "Min price (RUB)",
+      "type": "integer"
+    },
+    "minRating": {
+      "description": "Drop products rated below this (1-5 scale).",
+      "maximum": 5,
+      "minimum": 1,
+      "title": "Min rating",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byCategory",
+        "productDetails",
+        "reviews"
+      ],
+      "enumTitles": [
+        "Search products by keyword",
+        "Browse a category page",
+        "Fetch product details by URL or ID",
+        "Fetch product reviews & rating breakdown"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "onSaleOnly": {
+      "default": false,
+      "description": "Only emit products that currently have a discount applied.",
+      "prefill": false,
+      "title": "On sale only",
+      "type": "boolean"
+    },
+    "productUrls": {
+      "default": [],
+      "description": "Full product URLs (`https://megamarket.ru/catalog/details/...`) or bare numeric product IDs.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Product URLs or IDs (mode=productDetails / reviews)",
+      "type": "array"
+    },
+    "proxyConfiguration": {
+      "default": {
+        "apifyProxyCountry": "RU",
+        "apifyProxyGroups": [
+          "RESIDENTIAL"
+        ],
+        "useApifyProxy": true
+      },
+      "description": "Used by the direct-browser fallback. The live SSR path automatically uses Apify's Datacenter proxy; the default RU Residential settings apply only if direct Megamarket access is retried.",
+      "editor": "proxy",
+      "prefill": {
+        "apifyProxyCountry": "RU",
+        "apifyProxyGroups": [
+          "RESIDENTIAL"
+        ],
+        "useApifyProxy": true
+      },
+      "title": "Proxy configuration",
+      "type": "object"
+    },
+    "searchQuery": {
+      "description": "Free-text keyword search, e.g. `iphone`, `холодильник`.",
+      "editor": "textfield",
+      "prefill": "iphone",
+      "title": "Search query (mode=search)",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "",
+      "description": "How to sort results. Only applies to search and category browsing.",
+      "editor": "select",
+      "enum": [
+        "",
+        "popular",
+        "priceAsc",
+        "priceDesc",
+        "rating",
+        "discount",
+        "new"
+      ],
+      "enumTitles": [
+        "(default — site relevance)",
+        "Popularity",
+        "Price: low to high",
+        "Price: high to low",
+        "Rating",
+        "Discount",
+        "Newest"
+      ],
+      "prefill": "popular",
+      "title": "Sort order (mode=search / byCategory)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Megamarket.ru Scraper Input",
+  "type": "object"
+}

@@ -1,0 +1,178 @@
+{
+  "description": "Search Holodilnik.ru, browse a curated category, or fetch full product detail pages by URL.",
+  "properties": {
+    "availableOnly": {
+      "default": false,
+      "description": "Only emit products currently in stock.",
+      "prefill": false,
+      "title": "In-stock only",
+      "type": "boolean"
+    },
+    "brandFilter": {
+      "default": "",
+      "description": "Only keep results whose brand contains this text (case-insensitive), e.g. Atlant, Bosch, Liebherr.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Brand filter (mode=search, byCategory)",
+      "type": "string"
+    },
+    "category": {
+      "default": "",
+      "description": "Curated product category to browse.",
+      "editor": "select",
+      "enum": [
+        "",
+        "refrigerators_two_chamber",
+        "refrigerators_one_chamber",
+        "refrigerators_mini",
+        "refrigerators_multi",
+        "freezers",
+        "built_in_refrigerators",
+        "washing_machines",
+        "dryers",
+        "dishwashers",
+        "air_conditioners",
+        "tvs",
+        "smart_speakers",
+        "kettles",
+        "kitchen_machines",
+        "built_in_microwaves",
+        "built_in_ovens",
+        "built_in_cooktops",
+        "gas_stoves",
+        "notebooks",
+        "smartphones",
+        "hair_dryers",
+        "robot_vacuums",
+        "handheld_vacuums",
+        "garden_lawnmowers",
+        "garden_petrol_saws",
+        "garden_trimmers",
+        "garden_cultivators",
+        "garden_snow_removal",
+        "garden_pumps",
+        "garden_shredders"
+      ],
+      "enumTitles": [
+        "(none — required for byCategory)",
+        "Refrigerators — two-chamber",
+        "Refrigerators — one-chamber",
+        "Refrigerators — mini",
+        "Refrigerators — multi-chamber",
+        "Freezers",
+        "Built-in refrigerators",
+        "Washing machines",
+        "Dryers",
+        "Dishwashers",
+        "Air conditioners (split systems)",
+        "TVs",
+        "Smart speakers",
+        "Kettles",
+        "Kitchen machines (combines)",
+        "Built-in microwave ovens",
+        "Built-in electric ovens",
+        "Built-in cooktops",
+        "Gas stoves",
+        "Notebooks / laptops",
+        "Smartphones",
+        "Hair dryers",
+        "Robot vacuum cleaners",
+        "Handheld / cordless vacuum cleaners",
+        "Garden — lawnmowers",
+        "Garden — petrol chainsaws/cutters",
+        "Garden — trimmers",
+        "Garden — cultivators/tillers",
+        "Garden — snow removal machines",
+        "Garden — pumps",
+        "Garden — shredders"
+      ],
+      "prefill": "refrigerators_two_chamber",
+      "title": "Category (mode=byCategory)",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Hard cap on emitted records. mode=search is limited to Holodilnik.ru's own search-API cap of 100 results per query. mode=byCategory fans out across the category's own related-search suggestions to gather more than one query's 100-item cap, so it accepts a higher ceiling. For mode=productDetails this also caps how many of the supplied productUrls are processed.",
+      "maximum": 300,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Drop products more expensive than this (in Russian rubles).",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Max price, RUB (mode=search, byCategory)",
+      "type": "integer"
+    },
+    "maxReviewsPerProduct": {
+      "default": 20,
+      "description": "Holodilnik.ru renders customer reviews (author, date, 0-5 rating, pros, cons, comment) directly into the product page. Cap how many to keep per product; 0 disables review extraction.",
+      "maximum": 50,
+      "minimum": 0,
+      "prefill": 20,
+      "title": "Max reviews per product (mode=productDetails)",
+      "type": "integer"
+    },
+    "minPrice": {
+      "description": "Drop products cheaper than this (in Russian rubles).",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Min price, RUB (mode=search, byCategory)",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byCategory",
+        "productDetails"
+      ],
+      "enumTitles": [
+        "Search products",
+        "Browse a category",
+        "Fetch product detail pages (by URL)"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "productUrls": {
+      "default": [],
+      "description": "Full Holodilnik.ru product page URLs to fetch, e.g. https://www.holodilnik.ru/refrigerator/two_chambered_refrigerators/atlant/mxm_2835_00/. Get these from the output of search or byCategory mode.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Product URLs (mode=productDetails)",
+      "type": "array"
+    },
+    "proxyConfiguration": {
+      "default": {
+        "useApifyProxy": true
+      },
+      "description": "search and byCategory never need a proxy (they use Holodilnik.ru's public search API). productDetails fetches the live product page, which blocks non-Russian datacenter IPs with a static 403; the actor automatically escalates to a residential-proxy session (see README → Data Source) only when a direct/AUTO fetch is blocked.",
+      "editor": "proxy",
+      "prefill": {
+        "useApifyProxy": true
+      },
+      "title": "Proxy configuration",
+      "type": "object"
+    },
+    "searchQuery": {
+      "default": "холодильник",
+      "description": "Free-text product query, e.g. холодильник (refrigerator), стиральная машина (washing machine).",
+      "editor": "textfield",
+      "prefill": "холодильник",
+      "title": "Search query (mode=search)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Holodilnik.ru Scraper Input",
+  "type": "object"
+}

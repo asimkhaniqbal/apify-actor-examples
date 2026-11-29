@@ -1,0 +1,113 @@
+{
+  "description": "Search Maxidom.ru, browse a category, or fetch specific products by URL.",
+  "properties": {
+    "category": {
+      "description": "Category slug or full category URL, e.g. `dreli-shurupoverty-akkumulyatornye` or `https://www.maxidom.ru/catalog/dreli-shurupoverty-akkumulyatornye/`.",
+      "editor": "textfield",
+      "title": "Category (mode=byCategory)",
+      "type": "string"
+    },
+    "inStockOnly": {
+      "default": false,
+      "description": "Only emit products currently in stock.",
+      "prefill": false,
+      "title": "In-stock only",
+      "type": "boolean"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Hard cap on emitted records. For search/byCategory, the actor follows Maxidom's own server-rendered pagination (page after page) until this cap is reached or the category/query's real last page is hit. For mode=reviews, this caps the total review + review-summary records emitted across all productUrls.",
+      "maximum": 200,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byCategory",
+        "productDetails",
+        "reviews"
+      ],
+      "enumTitles": [
+        "Search products",
+        "Browse a category",
+        "Lookup products by URL",
+        "Fetch product reviews"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "priceMax": {
+      "description": "Drop products more expensive than this (in Russian rubles).",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "Max price (RUB)",
+      "type": "integer"
+    },
+    "priceMin": {
+      "description": "Drop products cheaper than this (in Russian rubles).",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "Min price (RUB)",
+      "type": "integer"
+    },
+    "productUrls": {
+      "default": [],
+      "description": "Full Maxidom product page URLs, e.g. `https://www.maxidom.ru/catalog/dreli-shurupoverty-akkumulyatornye/1001193148/`. Bare numeric product IDs cannot be resolved on their own — Maxidom URLs are keyed by category slug + ID.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Product URLs (mode=productDetails, reviews)",
+      "type": "array"
+    },
+    "proxyConfiguration": {
+      "default": {
+        "useApifyProxy": true
+      },
+      "description": "Apify proxy (free AUTO/datacenter group is sufficient — Maxidom does not block datacenter IPs).",
+      "editor": "proxy",
+      "prefill": {
+        "useApifyProxy": true
+      },
+      "title": "Proxy configuration",
+      "type": "object"
+    },
+    "searchQuery": {
+      "default": "дрель",
+      "description": "Free-text search query in Russian or English (mode=search), e.g. дрель, перфоратор, шуруповерт.",
+      "editor": "textfield",
+      "prefill": "дрель",
+      "title": "Search query",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "relevance",
+      "description": "Sort order for search/category results.",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "priceAsc",
+        "priceDesc"
+      ],
+      "enumTitles": [
+        "Relevance (default)",
+        "Price: low to high",
+        "Price: high to low"
+      ],
+      "prefill": "relevance",
+      "title": "Sort order",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Maxidom Scraper Input",
+  "type": "object"
+}
