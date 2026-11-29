@@ -1,13 +1,67 @@
 {
-  "description": "Search onlinetrade.ru (Онлайн Трейд), browse a category, or fetch full product details by URL/ID.",
+  "description": "Search onlinetrade.ru (Онлайн Трейд), browse a category, or fetch full product details by URL/ID. No cookies or proxy setup required.",
   "properties": {
     "categoryUrls": {
       "default": [],
-      "description": "Full onlinetrade.ru catalog/category URLs to browse, e.g. `https://www.onlinetrade.ru/catalogue/noutbuki-c9.html`.",
+      "description": "onlinetrade.ru category URLs, e.g. `https://www.onlinetrade.ru/catalogue/smartfony-c13/`. The `.html` form, `?cat_id=13` form, and bare numeric category IDs are also accepted.",
       "editor": "stringList",
-      "prefill": [],
-      "title": "Category URLs (mode=byCategory)",
+      "prefill": [
+        "https://www.onlinetrade.ru/catalogue/smartfony-c13/"
+      ],
+      "title": "Category URLs (mode = Browse category)",
       "type": "array"
+    },
+    "city": {
+      "default": "Москва",
+      "description": "Russian city whose delivery and pickup information is shown. Prices are national.",
+      "editor": "select",
+      "enum": [
+        "Москва",
+        "Санкт-Петербург",
+        "Новосибирск",
+        "Екатеринбург",
+        "Казань",
+        "Нижний Новгород",
+        "Краснодар",
+        "Ростов-на-Дону",
+        "Самара",
+        "Челябинск",
+        "Уфа",
+        "Пермь",
+        "Воронеж",
+        "Волгоград",
+        "Красноярск",
+        "Омск",
+        "Тюмень",
+        "Сочи",
+        "Тула",
+        "Ярославль"
+      ],
+      "enumTitles": [
+        "Москва",
+        "Санкт-Петербург",
+        "Новосибирск",
+        "Екатеринбург",
+        "Казань",
+        "Нижний Новгород",
+        "Краснодар",
+        "Ростов-на-Дону",
+        "Самара",
+        "Челябинск",
+        "Уфа",
+        "Пермь",
+        "Воронеж",
+        "Волгоград",
+        "Красноярск",
+        "Омск",
+        "Тюмень",
+        "Сочи",
+        "Тула",
+        "Ярославль"
+      ],
+      "prefill": "Москва",
+      "title": "City (delivery and pickup information)",
+      "type": "string"
     },
     "inStockOnly": {
       "default": false,
@@ -16,31 +70,47 @@
       "title": "In stock only",
       "type": "boolean"
     },
+    "includeDetails": {
+      "default": true,
+      "description": "Open each result's product page to add specifications, reviews, variants, warranty, delivery and gallery images. Turn off for the fastest card-level listing. Product-details mode always returns full records.",
+      "prefill": false,
+      "title": "Fetch full product details",
+      "type": "boolean"
+    },
     "maxItems": {
       "default": 20,
       "description": "Hard cap on emitted records.",
-      "maximum": 500,
+      "maximum": 1000,
       "minimum": 1,
-      "prefill": 5,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Drop products more expensive than this (in Russian rubles).",
+      "description": "Drop products more expensive than this (in Russian rubles). Applied on the site when browsing a category.",
       "maximum": 100000000,
       "minimum": 0,
       "title": "Max price (RUB)",
       "type": "integer"
     },
+    "maxReviews": {
+      "default": 50,
+      "description": "Cap on customer reviews embedded in a product record.",
+      "maximum": 200,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max reviews per product",
+      "type": "integer"
+    },
     "minPrice": {
-      "description": "Drop products cheaper than this (in Russian rubles).",
+      "description": "Drop products cheaper than this (in Russian rubles). Applied on the site when browsing a category.",
       "maximum": 100000000,
       "minimum": 0,
       "title": "Min price (RUB)",
       "type": "integer"
     },
     "minRating": {
-      "description": "Drop products rated below this (1-5 scale).",
+      "description": "Drop products rated below this (1–5 scale). Applied on the site when browsing a category.",
       "maximum": 5,
       "minimum": 1,
       "title": "Min rating",
@@ -48,7 +118,7 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to fetch: keyword search, category browsing, or full product details.",
       "editor": "select",
       "enum": [
         "search",
@@ -60,7 +130,7 @@
         "Browse a category page",
         "Fetch product details by URL or ID"
       ],
-      "prefill": "search",
+      "prefill": "byCategory",
       "title": "Mode",
       "type": "string"
     },
@@ -73,67 +143,54 @@
     },
     "productUrls": {
       "default": [],
-      "description": "Full product URLs (`https://www.onlinetrade.ru/item/...`) or bare numeric product IDs.",
+      "description": "Full onlinetrade.ru product URLs (`https://www.onlinetrade.ru/catalogue/...-123456.html`), legacy `/item123456.html` URLs, or bare numeric product IDs.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Product URLs or IDs (mode=productDetails)",
+      "title": "Product URLs or IDs (mode = Product details)",
       "type": "array"
     },
-    "proxyConfiguration": {
-      "default": {
-        "apifyProxyCountry": "RU",
-        "apifyProxyGroups": [
-          "RESIDENTIAL"
-        ],
-        "useApifyProxy": true
-      },
-      "description": "Used by the primary Camoufox browser path. onlinetrade.ru is protected by a ServicePipe WAF that serves a persistent rotate-image CAPTCHA to non-Russian IPs, so a Russian residential proxy is required there. If that path still emits nothing (the CAPTCHA persists on the rotated session), the actor automatically falls back to Apify's own GOOGLESERP proxy to retrieve Google-indexed product data -- this setting does not affect that fallback.",
-      "editor": "proxy",
-      "prefill": {
-        "apifyProxyCountry": "RU",
-        "apifyProxyGroups": [
-          "RESIDENTIAL"
-        ],
-        "useApifyProxy": true
-      },
-      "title": "Proxy configuration",
-      "type": "object"
-    },
     "searchQuery": {
-      "description": "Free-text keyword search, e.g. `ноутбук` (laptop), `холодильник` (fridge).",
+      "description": "Free-text keyword search, e.g. `ноутбук` (laptop), `холодильник` (fridge), `iphone`, or a manufacturer code.",
       "editor": "textfield",
       "prefill": "ноутбук",
-      "title": "Search query (mode=search)",
+      "title": "Search query (mode = Search)",
       "type": "string"
     },
     "sortBy": {
       "default": "",
-      "description": "How to sort results. Only applies to search and category browsing.",
+      "description": "How to order results. Only applies to keyword search and category browsing.",
       "editor": "select",
       "enum": [
         "",
         "popular",
         "priceAsc",
         "priceDesc",
-        "rating",
-        "new"
+        "newest",
+        "nameAsc",
+        "nameDesc",
+        "mostReviewed",
+        "leastReviewed",
+        "biggestDiscount"
       ],
       "enumTitles": [
         "(default — site relevance)",
         "Popularity",
         "Price: low to high",
         "Price: high to low",
-        "Rating",
-        "Newest"
+        "Newest first",
+        "Name: A–Z",
+        "Name: Z–A",
+        "Most reviewed",
+        "Least reviewed",
+        "Biggest discount"
       ],
       "prefill": "",
-      "title": "Sort order (mode=search / byCategory)",
+      "title": "Sort order (Search / Browse category)",
       "type": "string"
     }
   },
   "required": [
-    "mode",
-    "proxyConfiguration"
+    "mode"
   ],
   "schemaVersion": 1,
   "title": "Onlinetrade.ru Scraper Input",

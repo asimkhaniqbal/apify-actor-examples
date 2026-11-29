@@ -4,137 +4,178 @@
 
 # Petrovich Building Materials Scraper
 
-Scrape **Petrovich** (petrovich.ru) — a major Russian building-materials and DIY retailer. Search products, browse any catalog category, or fetch full product detail pages with price, brand, specs/characteristics tables, images, and availability. Uses a residential proxy to reliably load pages.
+Collect structured product data from **Petrovich** (petrovich.ru), one of Russia's
+largest building-materials and DIY retailers. Search the catalogue, browse a category,
+fetch full product pages, collect reviews, or inspect a category's filters before you
+scrape it. Records include prices, club and old prices, specifications, dimensions,
+images, videos, certificates, availability and per-store stock.
 
-## What this actor does
+The actor starts an anonymous Petrovich API session automatically. No login, cookie,
+API key, or proxy setup is required.
 
-- **Search** — run a free-text search (e.g. `кабель`, `цемент`, `дрель`) and collect matching products.
-- **Browse a category** — give one or more `petrovich.ru/catalog/<id>/...` URLs and collect every product listed in that category, with sort order control.
-- **Fetch product pages** — give one or more `petrovich.ru/product/<id>/` URLs (or bare numeric IDs) and get the full detail record for each, including specs, gallery, and category-tree links.
-- **Merged extraction** — combines each page's structured `Product`/`BreadcrumbList` data with DOM fallbacks, so records stay populated even on pages missing structured data.
-- **Empty fields are omitted** — a field only appears on a record when Petrovich actually exposes that data for the product.
+## Modes
 
-## Output per product
-
-Each item in the output dataset is a single product.
-
-- `productUrl` — canonical product page URL; always present.
-- `sku` — product SKU / item code; always present.
-- `title`, `description`, `brand` — product name, description, and brand, when exposed.
-- `price`, `currency` — current price and currency (always `RUB`), when available.
-- `oldPrice` — the crossed-out "was" price, present only when the product is discounted and the old price is genuinely higher than the current price.
-- `discountPercent` — derived from `price`/`oldPrice` when both are present.
-- `clubPrice` — the "Клуб Петрович" loyalty-member price, present only when the page shows one and it's at or below the listed price.
-- `availability` — stock status label (e.g. `In stock`, `Out of stock`), when exposed.
-- `unit` — unit of measure / package label (e.g. `шт`, `уп`, `м2`), product-detail mode only.
-- `city` — the region/city the session's price and stock are resolved for, product-detail mode only.
-- `promotions[]` — marketing badges shown on the product page (e.g. "Акция", "Хит продаж"), product-detail mode only.
-- `images[]` — the product image gallery; on product pages this is a de-duplicated merge of the structured data and the on-page thumbnail strip, while search/category listing records carry whatever image the listing card exposes.
-- `breadcrumbs[]` — the full breadcrumb trail text (including the current product/page), when exposed, product-detail mode only.
-- `category`, `categoryPath[]` — the immediate category name and full ancestor category path, derived from the breadcrumb trail, product-detail mode only.
-- `categoryPathUrls[]` — the catalog URL for each ancestor category in `categoryPath`, letting you re-crawl the category tree from a product page, product-detail mode only.
-- `offerUrl` — the canonical offer URL reported by the page's own structured data, when present, product-detail mode only.
-- `specifications[]` — array of `{name, value}` pairs from the product's characteristics table, product-detail mode only.
-- `ratingValue`, `reviewCount` — average rating and number of reviews, when the product has reviews.
-- `recordType` — always `"product"`.
-- `scrapedAt` — UTC timestamp the record was written.
-
-`oldPrice`, `discountPercent`, `clubPrice`, `unit`, `city`, `promotions`, `breadcrumbs`, `category`, `categoryPath`, `categoryPathUrls`, `offerUrl`, and `specifications` are only populated in `mode=productDetails`; `search`/`byCategory` listing records carry a lighter subset (`productUrl`, `sku`, `title`, `price`, `currency`, `brand`, `images`, `availability`, `ratingValue`, `reviewCount` when available).
-
-## Why is residential proxy required?
-
-petrovich.ru is protected by the **QRATOR** WAF, which blocks every request from a datacenter IP with a persistent "access temporarily restricted" page, regardless of cookies or challenge state. Residential IPs load the site transparently. The actor fails fast if no residential proxy is configured, so `proxyConfiguration` is a required input.
+| Mode | What it returns |
+|---|---|
+| `search` | Products matching a free-text query (`кабель`, `цемент`, `дрель`, …). |
+| `byCategory` | Products from one or more catalogue categories, with sort and server-side filters. |
+| `productDetails` | Full detail records for specific product URLs or numeric IDs. |
+| `reviews` | Product reviews with rating, author, location, pros/cons, images, comments and recommendations. |
+| `categoryInfo` | Category metadata: product count, breadcrumbs, subcategories, filter values and sort options. |
 
 ## Input
 
-| Field | Type | Default | Description |
+| Field | Type | Default | Notes |
 |---|---|---|---|
-| `mode` | string | `search` | `search` / `byCategory` / `productDetails` |
-| `searchQuery` | string | – | Free-text query (required for `mode=search`) |
-| `categoryUrls` | array | `[]` | One or more full catalog URLs (required for `mode=byCategory`) |
-| `productUrls` | array | `[]` | One or more product URLs or bare numeric IDs (required for `mode=productDetails`) |
-| `sortBy` | string | `popular` | `popular` / `price_asc` / `price_desc` / `new` — applies to `mode=byCategory` only; ignored in `mode=search`, which is always served in the site's default relevance order |
-| `maxItems` | integer | `30` | Hard cap on emitted records (1–500) |
-| `proxyConfiguration` | object | Residential | Apify proxy configuration; a **residential** proxy is required |
+| `mode` | select | `search` | `search`, `byCategory`, `productDetails`, `reviews`, `categoryInfo`. |
+| `searchQuery` | text | — | Required for `search`. |
+| `categoryUrls` | list | `[]` | Category URLs, paths, or bare codes. Required for `byCategory` and `categoryInfo`. |
+| `productUrls` | list | `[]` | Product URLs, paths, or numeric IDs. Required for `productDetails` and `reviews`. |
+| `city` | select | `spb` | `spb` (Санкт-Петербург), `msk` (Москва), `ekb` (Екатеринбург). Prices and stock are city-specific. |
+| `sortBy` | select | `popular` | `popular`, `price_asc`, `price_desc`, `rating`, `reviews`, `new` (new arrivals only). |
+| `brand` | text | — | Category mode only. Accepts a brand slug or the brand title from the category filters. |
+| `onSale` | boolean | `false` | Only discounted products. |
+| `onlyNew` | boolean | `false` | Only new arrivals. |
+| `onlyPromo` | boolean | `false` | Only products in a promotion. |
+| `inStockOnly` | boolean | `false` | Keep products currently available in the selected city. |
+| `deliveryType` | select | `any` | `any`, `today`, `tomorrow`, `five_days`, `whenever`. |
+| `minRating` | select | `any` | `any`, `4`, `3`. |
+| `minPrice` / `maxPrice` | integer | — | Category mode only. Applied by the actor after fetching (Petrovich has no price-range API). |
+| `reviewSort` | select | `date_desc` | `date_desc` or `date_asc`. |
+| `maxReviewsPerProduct` | integer | `20` | 1–100. |
+| `maxItems` | integer | `30` | 1–10,000. Global cap on emitted records. |
+| `proxyConfiguration` | object | — | Optional. Normal runs need no proxy; a residential browser session is used only as a fallback. |
 
-### Example: search for products
+## Examples
+
+Search for cable products in St Petersburg:
 
 ```json
 {
   "mode": "search",
   "searchQuery": "кабель",
-  "maxItems": 50,
-  "proxyConfiguration": { "useApifyProxy": true, "apifyProxyGroups": ["RESIDENTIAL"] }
+  "maxItems": 50
 }
 ```
 
-### Example: browse a category, cheapest first
+Browse ceramic tiles, cheapest first, only items in stock:
 
 ```json
 {
   "mode": "byCategory",
-  "categoryUrls": ["https://petrovich.ru/catalog/100131139/"],
+  "categoryUrls": ["https://petrovich.ru/catalog/10042/"],
   "sortBy": "price_asc",
-  "maxItems": 100,
-  "proxyConfiguration": { "useApifyProxy": true, "apifyProxyGroups": ["RESIDENTIAL"] }
+  "inStockOnly": true,
+  "maxItems": 100
 }
 ```
 
-### Example: fetch specific product pages
+Fetch specific products in Moscow:
 
 ```json
 {
   "mode": "productDetails",
-  "productUrls": ["https://petrovich.ru/product/1181179/", "1181180"],
-  "proxyConfiguration": { "useApifyProxy": true, "apifyProxyGroups": ["RESIDENTIAL"] }
+  "productUrls": ["https://petrovich.ru/product/970548/", "1181179"],
+  "city": "msk"
 }
 ```
 
-### Example: newest items in a category
+Collect the newest reviews for a product:
 
 ```json
 {
-  "mode": "byCategory",
-  "categoryUrls": ["https://petrovich.ru/catalog/100131139/", "https://petrovich.ru/catalog/100131200/"],
-  "sortBy": "new",
-  "maxItems": 200,
-  "proxyConfiguration": { "useApifyProxy": true, "apifyProxyGroups": ["RESIDENTIAL"] }
+  "mode": "reviews",
+  "productUrls": ["970548"],
+  "reviewSort": "date_desc",
+  "maxReviewsPerProduct": 20,
+  "maxItems": 20
 }
 ```
 
-## Use cases
+Inspect a category before browsing it:
 
-- **Price monitoring** — track price, old price, discount %, and loyalty price for building-materials SKUs over time.
-- **Assortment research** — pull every product in a Petrovich catalog category to analyze range and coverage.
-- **Procurement & sourcing** — bulk-fetch product specs and availability for construction/DIY purchasing decisions.
-- **Competitive benchmarking** — compare Petrovich pricing and promotions against other Russian building-materials retailers.
-- **Catalog enrichment** — feed specs, images, and category trees into a downstream product catalog or PIM.
+```json
+{
+  "mode": "categoryInfo",
+  "categoryUrls": ["10042"]
+}
+```
+
+## What is in a product record
+
+- `productUrl`, `sku`, `title`, `description`, `descriptionHtml`, `brand`, `article`.
+- `price`, `currency`, `clubPrice`, `oldPrice`, `discountPercent`, `bonusPoints`.
+- `availability`, `availabilityCode`, `isInStock`, `supplyDays`.
+- `storeAvailability[]` — per-store stock (`storeCode`, `storeName`, `amount`, supply type).
+- `deliveryOptions[]` — pickup/delivery options and dates.
+- `specifications[]` — every characteristic Petrovich publishes (`name`, `value`, optional `unit`).
+- `unit`, `unitFull`, `weightKg`, `dimensions` (`lengthMm`, `widthMm`, `heightMm`), `barcode`.
+- `images[]`, `coverImage`, `videos[]` (preview + MP4/WebM/OGG URLs).
+- `certificates[]` (type, code, registry link, PDF files), `instructions[]`.
+- `promotions[]`, `badges[]`, `promoDetails[]`.
+- `ratingValue`, `reviewCount`, `supplier`, `externalId`, `guid`, `isRent`.
+- `breadcrumbs[]`, `category`, `categoryPath[]`, `categoryPathUrls[]`.
+- `sectionCode`, `sectionTitle`, `sectionUrl`, `city`, `cityCode`, `lastPriceDate`.
+- `recordType` (`product`, `review`, or `category`) and `scrapedAt`.
+
+Empty fields are omitted — a field appears only when Petrovich actually publishes it
+for that product. No nulls, placeholders, or invented values are emitted.
+
+## Review records
+
+Each review includes `reviewId`, `productCode`, `productUrl`, `productTitle`, `rating`,
+`authorName`, `locationName`, `body`, `pros`, `cons`, `likes`, `dislikes`, `usefulness`,
+`createdAt`, `isRecommend`, `images`, `videos`, and nested supplier/customer `comments`.
+
+## Category records
+
+Each `categoryInfo` record includes `categoryCode`, `categoryUrl`, `title`,
+`productCount`, `breadcrumbs`, `categoryPath`, `subcategories[]`, `filters[]` (every
+filter value with its product count) and `sortOptions[]`.
+
+## Data source and reliability
+
+Petrovich protects its storefront with QRATOR, which blocks datacenter IPs. The actor
+does not fight that wall: it reads Petrovich's own anonymous JSON API, which is the
+same API the website uses. The anonymous session is started from a nonce found on a
+public page served through a Google Translate mirror. Once the session exists, data
+requests go directly to Petrovich's API — no user cookies, no login, no proxy.
+
+If the API path is unavailable, `search`, `byCategory`, and `productDetails` fall back
+to a browser session (Camoufox) with a residential proxy, so the actor still returns
+data. The `reviews` and `categoryInfo` modes need the API and say so clearly if it is
+temporarily unavailable.
+
+## Limitations
+
+- **Search order:** Petrovich's search page has no sort control; search results are
+  always in the site's default relevance order. Use `byCategory` if you need sorting.
+- **"Newest":** the API has no newest-first sort. `sortBy: "new"` means only new
+  arrivals (the `Новинки` filter), not a date ordering.
+- **Price range:** Petrovich's API ignores price-range parameters. `minPrice` and
+  `maxPrice` are applied by the actor after paging through a category, so they are
+  available in `byCategory` mode only.
+- **Cities:** the actor exposes the three city codes verified against the API:
+  St Petersburg, Moscow, and Yekaterinburg. Other regions may appear without notice.
+- **Catalogue page size:** the API returns at most 50 products per request; the actor
+  pages through the rest with offsets. A category with tens of thousands of products
+  can take a while at large `maxItems` values.
+- **Search suggestions:** Petrovich's autocomplete service requires a private key, so
+  it is not exposed as a mode.
 
 ## FAQ
 
-**What is the data source?**
-All data comes directly from petrovich.ru's own product, category, and search pages — the same pages a shopper would see in a browser.
+**Do I need a proxy?**
+No. The actor starts an anonymous API session and works without a proxy. A residential
+proxy is used only if the browser fallback is needed.
+
+**Can I use bare IDs?**
+Yes. `productUrls` accepts numeric product IDs and `categoryUrls` accepts bare category
+codes, in addition to full URLs.
+
+**Why are some fields missing on some products?**
+Petrovich does not publish every attribute for every product. The actor omits fields the
+source does not have rather than filling them with empty values.
 
 **Is this affiliated with Petrovich?**
-No. This is an independent, third-party actor that reads publicly visible pages on petrovich.ru; it is not affiliated with or endorsed by Petrovich.
-
-**Why do I need a residential proxy?**
-petrovich.ru blocks datacenter IPs outright at the network/WAF level. A residential proxy is the only way to reliably load any page on the site, which is why `proxyConfiguration` is a required input.
-
-**Why does `sortBy` have no effect in `mode=search`?**
-petrovich.ru's own search endpoint doesn't support sort parameters reliably — applying one silently discards the search query and returns unrelated results. To avoid returning wrong data, the actor always uses the site's default relevance order for search and only honors `sortBy` when browsing a category.
-
-**Why are some fields missing from certain products?**
-Petrovich doesn't expose every field (e.g. specs table, promotions, club price, rating) for every product. Fields are only included on a record when the source page actually has that data — nothing is invented or filled with placeholders.
-
-**Why do listing records (search/category) have fewer fields than product-detail records?**
-Search and category pages show a lighter card view, while product detail pages expose the full page (specs, breadcrumbs, gallery, promotions, etc.). Use `mode=productDetails` on the `productUrl` from a listing record to get the full set of fields.
-
-**How fresh is the data?**
-Every run fetches pages live from petrovich.ru at request time — there is no caching, so prices and availability reflect what the site shows at the moment of the run.
-
-**Can I look up a product by just its numeric ID?**
-Yes — in `mode=productDetails`, `productUrls` accepts bare numeric IDs (e.g. `1181179`) in addition to full product URLs.
-
-**What happens if a product no longer exists?**
-If a `productUrls` entry resolves to Petrovich's own "page not found" page, the actor skips it rather than emitting fabricated data for a nonexistent product.
+No. It is an independent third-party tool that reads publicly visible product data.

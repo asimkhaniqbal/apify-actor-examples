@@ -1,11 +1,23 @@
 {
   "actorOutputSchemaVersion": 1,
-  "description": "Products scraped from Petrovich (petrovich.ru) — title, price (plus old/club price and discount), brand, SKU, availability, unit, city, promotions, full image gallery, breadcrumb category with category-tree URLs, and specs/characteristics.",
+  "description": "Records scraped from Petrovich (petrovich.ru): products (price, club price, old price, specs, dimensions, images, videos, certificates, availability and per-store stock), product reviews, and category metadata with filters.",
   "properties": {
+    "categories": {
+      "description": "Same default dataset, filtered conceptually to records with recordType = category (mode=categoryInfo).",
+      "template": "{{links.apiDefaultDatasetUrl}}/items?filter=recordType%3Dcategory",
+      "title": "Petrovich categories",
+      "type": "string"
+    },
     "products": {
-      "description": "Dataset containing all scraped Petrovich products.",
+      "description": "Dataset containing product records (recordType = product), plus review records (recordType = review) and category records (recordType = category) when those modes are used.",
       "template": "{{links.apiDefaultDatasetUrl}}/items",
       "title": "Petrovich products",
+      "type": "string"
+    },
+    "reviews": {
+      "description": "Same default dataset, filtered conceptually to records with recordType = review (mode=reviews).",
+      "template": "{{links.apiDefaultDatasetUrl}}/items?filter=recordType%3Dreview",
+      "title": "Petrovich product reviews",
       "type": "string"
     }
   },

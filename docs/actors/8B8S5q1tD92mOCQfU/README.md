@@ -4,85 +4,75 @@
 
 # Onlinetrade.ru Electronics Catalog Scraper
 
-Extract product data from [onlinetrade.ru](https://www.onlinetrade.ru) (Онлайн Трейд) — a
-long-running Moscow electronics and home-appliances retailer — without writing a single
-line of code. Search by keyword, browse any category page, or pull full product details
-from a list of URLs. Get clean, structured data on price, discounts, ratings, reviews,
-brand, specifications, and images, ready for spreadsheets, price-monitoring dashboards,
-or market research.
+Extract structured product data from [onlinetrade.ru](https://www.onlinetrade.ru) (Онлайн Трейд), one of Russia's longest-running electronics and home-appliance retailers. Search by keyword, walk an entire category, or pull complete product records from product URLs or numeric IDs — without cookies, accounts, API keys, or proxy setup.
+
+Every record is built from the storefront's own public product data. Fields the site does not expose for a product are omitted, never filled with `null`, guesses, or placeholders.
 
 ## What this actor does
 
-- **Search onlinetrade.ru by keyword** — the same search box you'd use on the site
-  (`ноутбук`, `холодильник`, `наушники`), returned as structured JSON instead of a web
-  page.
-- **Browse any category page** — pass an onlinetrade.ru catalog/category URL and get
-  every product listed on it, paginated automatically up to your item limit.
-- **Fetch full product details** — give it product URLs (or bare numeric product IDs)
-  and get back the complete product record: brand, specifications, gallery images,
-  breadcrumbs, stock status, and more.
-- **Filter and sort results** by price range, minimum rating, discount status, and stock
-  status, and sort by popularity, price, rating, or newest — no need to post-process the
-  output yourself.
-- **Empty fields are omitted** — a record only ever contains the fields onlinetrade.ru
-  actually exposed for that product; there are no `null` or empty placeholders to filter
-  out.
+- **Search by keyword** — Russian queries such as `ноутбук`, `холодильник`, or `наушники`, plus Latin model/brand queries such as `iphone` or `Samsung Galaxy A57`.
+- **Browse a category to exhaustion** — pass any category URL, a legacy category ID, or the `.html` category form. The actor paginates automatically (45 products per page) until `maxItems` or the category ends.
+- **Fetch complete product details** — canonical product URLs, legacy `/item123456.html` links, or bare numeric IDs all work. Records include specifications, reviews, variants, warranty, delivery/pickup information, and the full image gallery.
+- **Filter server-side where the site supports it** — price range and minimum rating are applied by the catalogue itself when browsing categories, so you get the requested products instead of a post-filtered sample.
+- **Sort like the site** — popularity, price, novelty, name, review count, or discount size.
+- **Add detail on demand** — `includeDetails` opens each result's product page for specifications, reviews, variants, and delivery; turn it off for the fastest card-level run.
 
 ## Output per product
 
-Every record includes as many of the following fields as onlinetrade.ru exposes for that
-product:
+Each record contains as many of these fields as onlinetrade.ru exposes for that product:
 
 | Field | Description |
 |---|---|
 | `title` | Product name |
-| `brand` | Brand/manufacturer name |
+| `brand` | Manufacturer/brand |
+| `productId` | onlinetrade.ru numeric product ID |
+| `productUrl` | Canonical product page URL |
 | `price` | Current price in Russian rubles (RUB) |
-| `originalPrice` | Pre-discount price, if the product is on sale |
-| `discountPercent` | Discount percentage, derived from price vs. original price |
-| `currency` | Price currency (normally `RUB`) |
+| `originalPrice` | Pre-discount price, when the product is discounted |
+| `discountPercent` | Discount percentage disclosed by the site (or derived from the two prices) |
+| `currency` | Price currency (`RUB`) |
 | `rating` | Average customer rating (1–5) |
 | `reviewCount` | Number of customer reviews |
-| `reviews` | Array of individual reviews (`author`, `rating`, `text`, `date`), where the product page exposes structured review data (product detail pages) |
-| `sellerName` | Name of the merchant/seller fulfilling the listing |
-| `sellerUrl` | Seller's storefront/profile URL, where exposed (product detail pages) |
-| `availability` | Stock status (`in stock` / `out of stock`) |
-| `images` | Array of product image URLs |
-| `category` | Product category |
-| `breadcrumbs` | Full category breadcrumb trail (product detail pages) |
-| `specifications` | Key/value map of technical specifications (product detail pages) |
-| `description` | Product description |
+| `reviews` | Review objects: `author`, `rating`, `date`, `text`, `title`, `pros`, `cons`, `comment`, `recommended` |
+| `availability` | `in stock`, `out of stock`, or `preorder` |
+| `images` | Full-size gallery image URLs |
+| `category` | Category name |
+| `categoryId` | onlinetrade.ru category ID |
+| `breadcrumbs` | Full category/brand breadcrumb trail |
+| `specifications` | Technical specification key/value map |
+| `description` | Marketing description from the product page |
+| `variants` | Sibling colour/storage options: `productId`, `productUrl`, `label`, `selected` |
+| `warranty` | Warranty term, e.g. `12 мес.` |
+| `deliveryOptions` | Delivery methods with `method`, `date`, `price` (0 + `free` when free) |
+| `pickupAvailable` | Whether pickup points are listed |
+| `pickupCount` | Number of pickup points shown for the selected city |
+| `priceCity` | City used for delivery/pickup information |
+| `bonusAmount` | ON-bonus amount in rubles, when the site shows one |
 | `sku` | Seller/manufacturer SKU |
-| `mpn` | Manufacturer part number, where distinct from `sku` (product detail pages) |
-| `ean` | EAN/GTIN barcode identifier, where exposed (product detail pages) |
-| `videoUrl` | Product video URL, where the product page embeds one (product detail pages) |
-| `productId` | onlinetrade.ru's numeric product ID |
-| `productUrl` | Canonical product page URL |
+| `mpn` | Manufacturer part number, when distinct from `sku` |
+| `ean` | EAN/GTIN barcode, when the page exposes one |
+| `videoUrl` | Product video URL, when embedded |
 | `recordType` | Always `"product"` |
-| `scrapedAt` | UTC timestamp of when the record was scraped |
-
-On the rare run where onlinetrade.ru's anti-bot check blocks every attempt, the actor
-falls back to Google's own index of the storefront. Fallback records only ever contain
-`title`, `productId`, `productUrl`, and — where Google's own rich result surfaced them —
-`price`, `currency`, `availability`, and `description`; all other fields are simply
-omitted rather than guessed.
+| `scrapedAt` | UTC timestamp of the scrape |
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search`, `byCategory`, or `productDetails` |
-| `searchQuery` | string | – | Keyword to search for (mode=`search`), e.g. `ноутбук` |
-| `categoryUrls` | array | `[]` | Full onlinetrade.ru catalog/category URLs to browse (mode=`byCategory`) |
-| `productUrls` | array | `[]` | Product page URLs or bare numeric IDs (mode=`productDetails`) |
-| `sortBy` | string | – (site relevance) | `popular`, `priceAsc`, `priceDesc`, `rating`, `new` (mode=`search`/`byCategory`) |
-| `minPrice` | integer | – | Drop products cheaper than this, in RUB |
-| `maxPrice` | integer | – | Drop products more expensive than this, in RUB |
-| `minRating` | integer | – | Minimum rating filter (1–5) |
-| `onSaleOnly` | boolean | `false` | Only return products currently discounted |
-| `inStockOnly` | boolean | `false` | Only return products currently marked in stock |
-| `maxItems` | integer | `20` | Maximum number of products to return (1–500) |
-| `proxyConfiguration` | object | Russian residential | Apify proxy configuration — required; see FAQ |
+| `mode` | select | `search` | `search`, `byCategory`, or `productDetails` |
+| `searchQuery` | string | — | Keyword for search mode |
+| `categoryUrls` | array | `[]` | Category URLs or IDs for category mode |
+| `productUrls` | array | `[]` | Product URLs or IDs for detail mode |
+| `sortBy` | select | `""` (site relevance) | `popular`, `priceAsc`, `priceDesc`, `newest`, `nameAsc`, `nameDesc`, `mostReviewed`, `leastReviewed`, `biggestDiscount` |
+| `minPrice` / `maxPrice` | integer | — | RUB price range |
+| `minRating` | integer | — | Minimum rating (1–5) |
+| `onSaleOnly` | boolean | `false` | Keep only discounted products |
+| `inStockOnly` | boolean | `false` | Keep only in-stock products |
+| `includeDetails` | boolean | `true` | Open each result's product page for full details (set `false` for fast card-level listings) |
+| `maxReviews` | integer | `50` | Cap on reviews embedded per record (1–200) |
+| `city` | select | `Москва` | City used for delivery and pickup information |
+| `maxItems` | integer | `20` | Hard cap on emitted records (1–1000) |
+| `mode` is the only required field. No cookies, tokens, or proxy configuration are needed. |
 
 ### Example: search for laptops
 
@@ -95,30 +85,33 @@ omitted rather than guessed.
 }
 ```
 
-### Example: browse a category, on-sale items only
+### Example: walk a category, on-sale and in-stock only
 
 ```json
 {
   "mode": "byCategory",
-  "categoryUrls": ["https://www.onlinetrade.ru/catalogue/noutbuki-c9.html"],
+  "categoryUrls": ["https://www.onlinetrade.ru/catalogue/smartfony-c13/"],
   "onSaleOnly": true,
-  "maxItems": 50
+  "inStockOnly": true,
+  "sortBy": "biggestDiscount",
+  "maxItems": 100
 }
 ```
 
-### Example: fetch product details
+### Example: full product records from URLs and IDs
 
 ```json
 {
   "mode": "productDetails",
   "productUrls": [
-    "https://www.onlinetrade.ru/item/apple-macbook-air-13-m2-512345/",
-    "654321"
-  ]
+    "https://www.onlinetrade.ru/catalogue/smartfony-c13/samsung/smartfon_samsung_galaxy_a57_5g_12_512gb_siniy_sm_a576bdbkcau-5260197.html",
+    "5260145"
+  ],
+  "maxReviews": 20
 }
 ```
 
-### Example: in-stock fridges under a price cap, sorted by rating
+### Example: fridges under a price cap in St Petersburg
 
 ```json
 {
@@ -126,60 +119,45 @@ omitted rather than guessed.
   "searchQuery": "холодильник",
   "maxPrice": 60000,
   "inStockOnly": true,
-  "sortBy": "rating",
+  "city": "Санкт-Петербург",
   "maxItems": 30
 }
 ```
 
 ## Use cases
 
-- **Price monitoring** — track prices and discounts for specific products or an entire
-  category over time.
-- **Competitive research** — compare assortments, pricing, and ratings against other
-  Russian electronics retailers.
-- **Catalog enrichment** — pull structured product data (brand, specifications, images)
-  for a known list of product URLs.
-- **Market research** — analyze rating/review distributions across a product category.
-- **Stock tracking** — monitor which products go in and out of stock.
+- **Price and discount monitoring** — track a product list or a whole category over time.
+- **Assortment and competitor research** — compare ranges, pricing, ratings, and review volume.
+- **Catalogue enrichment** — add specifications, variants, warranty, and images to an existing product database.
+- **Stock and delivery tracking** — see what is in stock and which delivery/pickup options the selected city offers.
+- **Review analysis** — export review text, pros/cons, ratings, and dates for sentiment work.
 
-## FAQ
+## How the data is read
 
-**Do I need to configure the proxy myself?**
-No — the default proxy configuration (Russian residential) is already set up and
-required for this actor to return data. You can leave it as-is.
+onlinetrade.ru serves its catalogue as server-rendered pages, but its edge protection challenges direct datacenter requests. The actor reads the same public pages through a search-engine mirror, then falls back to a real browser and to a search index when a mirror request is temporarily unavailable. No login, cookie, API key, or proxy setting is required from you; the actor chooses its access path automatically.
 
-**Why is residential proxy required?**
-onlinetrade.ru's pages are protected by a WAF that blocks non-Russian and datacenter
-IPs with a persistent CAPTCHA challenge. Russian residential IPs pass through normally.
-The actor is pre-configured with the required residential proxy setting.
+## Limits and FAQ
 
-**Why did my run return 0 results?**
-onlinetrade.ru's anti-bot protection is session-based and can occasionally block an
-individual run. Simply run the actor again — each run opens a fresh proxy session. If a
-specific search or category consistently returns nothing, double-check that the
-query/URL is correct on onlinetrade.ru itself.
+**Do I need to configure a proxy?**
+No. Proxy configuration is not part of the input and is never required.
 
-**Why do some records have far fewer fields than others?**
-On a run where onlinetrade.ru's anti-bot check blocks every direct attempt, the actor
-falls back to Google's own index of the site to still return real products. Those
-fallback records only carry the fields Google itself surfaced (title, URL, and
-sometimes price/availability/description) — never fabricated values.
+**How does Russian keyword search work?**
+The site's legacy search handler only accepts windows-1251-encoded queries, which the mirror cannot forward. Common category words (`ноутбук`, `холодильник`, `телевизор`, `стиральная машина`, `наушники`, `пылесос`, `смартфон`, `монитор`, `планшет`, …) are mapped directly to their catalogue categories, so they return real products. Other Russian phrases use the search index to find the matching category; if the index is temporarily unavailable, the run returns 0 rather than unrelated products. Use Browse category for guaranteed coverage.
 
-**What currency are prices in?**
-Russian rubles (RUB), as displayed on the site.
+**How many products can I get from a category?**
+The actor paginates at 45 products per page until `maxItems` or the category is exhausted. There is no artificial row ceiling below `maxItems` (maximum 1000 per run); very large catalogues may need several runs split by category or price range.
 
-**Can I look up a product by its numeric ID instead of a URL?**
-Yes — `productUrls` accepts bare numeric IDs as well as full product URLs.
+**Why do some records lack ratings, reviews, specs, or variants?**
+Those fields are conditional on the source. A product with no reviews has no rating/review fields; a product without a variant selector has no `variants`; a page without a specification table has no `specifications`. Nothing is fabricated.
 
-**Does `categoryUrls` accept any onlinetrade.ru catalog page?**
-Yes — any full category/catalog listing URL from the site works; the actor appends
-sorting and pagination parameters automatically.
+**Are prices city-specific?**
+Prices are national in the data this actor reads. The `city` input changes delivery and pickup information and is echoed in `priceCity`.
 
-**Does this scraper work for other Онлайн Трейд regional domains?**
-This actor targets `onlinetrade.ru`, the primary retailer domain.
+**Does search support Cyrillic?**
+Yes for common category words via direct category mapping; other Russian phrases use the indexed fallback. Latin and model-code queries use the catalogue mirror directly. For a guaranteed full category walk, use Browse category.
 
-**Does search work correctly with Cyrillic (Russian) queries?**
-Yes — `searchQuery` fully supports Cyrillic terms like `ноутбук` or `холодильник`.
+**Can I use any category URL?**
+The canonical `https://www.onlinetrade.ru/catalogue/<slug>-c<id>/` form, the `.html` form, `?cat_id=<id>`, and a bare numeric category ID are all accepted.
 
 **Is this actor affiliated with onlinetrade.ru?**
-No, this is a third-party actor that reads onlinetrade.ru's own public storefront pages.
+No. It reads only public storefront data and is not endorsed by or connected to the retailer.

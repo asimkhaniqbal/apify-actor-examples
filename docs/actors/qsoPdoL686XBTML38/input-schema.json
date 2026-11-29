@@ -1,69 +1,196 @@
 {
-  "description": "Search Petrovich (petrovich.ru), browse a category, or fetch full product detail pages.",
+  "description": "Search Petrovich (petrovich.ru), browse a category, fetch product details, collect reviews, or inspect a category's filters.",
   "properties": {
+    "brand": {
+      "description": "Optional brand filter. Accepts a Petrovich brand slug (`makita`, `pdidtd`, `kitfort`) or the brand title shown in the category filters (`Makita`). Ignored in other modes.",
+      "editor": "textfield",
+      "title": "Brand (mode=byCategory only)",
+      "type": "string"
+    },
     "categoryUrls": {
       "default": [],
-      "description": "Full Petrovich catalog URLs, e.g. `https://petrovich.ru/catalog/100131139/`.",
+      "description": "Petrovich catalog URLs, paths, or bare category codes, e.g. `https://petrovich.ru/catalog/100131139/` or `100131139`.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Category URLs (mode=byCategory)",
+      "title": "Category URLs or codes (mode=byCategory, categoryInfo)",
       "type": "array"
+    },
+    "city": {
+      "default": "spb",
+      "description": "Petrovich shows city-specific prices and stock. Choose the city whose data you want.",
+      "editor": "select",
+      "enum": [
+        "spb",
+        "msk",
+        "ekb"
+      ],
+      "enumTitles": [
+        "Санкт-Петербург",
+        "Москва",
+        "Екатеринбург"
+      ],
+      "prefill": "spb",
+      "title": "City / region",
+      "type": "string"
+    },
+    "deliveryType": {
+      "default": "any",
+      "description": "Server-side availability filter for category listings.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "today",
+        "tomorrow",
+        "five_days",
+        "whenever"
+      ],
+      "enumTitles": [
+        "Any availability",
+        "Available today",
+        "Available tomorrow",
+        "Available within five days",
+        "Available for order"
+      ],
+      "prefill": "any",
+      "title": "Delivery / pickup availability",
+      "type": "string"
+    },
+    "inStockOnly": {
+      "default": false,
+      "description": "Keep only products the site marks as currently available in the selected city. Applied after fetching, so the actor may read extra pages.",
+      "prefill": false,
+      "title": "Only in-stock products",
+      "type": "boolean"
     },
     "maxItems": {
       "default": 30,
-      "description": "Hard cap on emitted records.",
-      "maximum": 500,
+      "description": "Hard cap on emitted records (products, reviews, or category records, depending on the mode).",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 30,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
+    "maxPrice": {
+      "description": "Optional upper price bound in RUB. Applied together with `minPrice` after fetching.",
+      "minimum": 0,
+      "title": "Maximum price (mode=byCategory only)",
+      "type": "integer"
+    },
+    "maxReviewsPerProduct": {
+      "default": 20,
+      "description": "Cap on reviews collected for each product. The overall `maxItems` cap still applies.",
+      "maximum": 100,
+      "minimum": 1,
+      "prefill": 3,
+      "title": "Max reviews per product (mode=reviews)",
+      "type": "integer"
+    },
+    "minPrice": {
+      "description": "Optional lower price bound in RUB. Petrovich's API has no price-range parameter, so the actor pages through the listing and filters the results itself. Ignored in other modes.",
+      "minimum": 0,
+      "title": "Minimum price (mode=byCategory only)",
+      "type": "integer"
+    },
+    "minRating": {
+      "default": "any",
+      "description": "Server-side rating filter for category listings.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "4",
+        "3"
+      ],
+      "enumTitles": [
+        "Any rating",
+        "4 stars and up",
+        "3 stars and up"
+      ],
+      "prefill": "any",
+      "title": "Minimum rating",
+      "type": "string"
+    },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to collect. Search products, browse a category, fetch specific product pages, collect product reviews, or inspect a category (filters, subcategories, sort options).",
       "editor": "select",
       "enum": [
         "search",
         "byCategory",
-        "productDetails"
+        "productDetails",
+        "reviews",
+        "categoryInfo"
       ],
       "enumTitles": [
         "Search products",
         "Browse a category",
-        "Fetch product detail pages"
+        "Fetch product detail pages",
+        "Collect product reviews",
+        "Inspect a category (filters and subcategories)"
       ],
       "prefill": "search",
       "title": "Mode",
       "type": "string"
     },
+    "onSale": {
+      "default": false,
+      "description": "Apply Petrovich's `Распродажа` (sale) filter in category listings.",
+      "prefill": false,
+      "title": "Only discounted products",
+      "type": "boolean"
+    },
+    "onlyNew": {
+      "default": false,
+      "description": "Apply Petrovich's `Новинки` (new arrivals) filter in category listings.",
+      "prefill": false,
+      "title": "Only new arrivals",
+      "type": "boolean"
+    },
+    "onlyPromo": {
+      "default": false,
+      "description": "Apply Petrovich's `Акции` (promotions) filter in category listings.",
+      "prefill": false,
+      "title": "Only promotional products",
+      "type": "boolean"
+    },
     "productUrls": {
       "default": [],
-      "description": "Full Petrovich product URLs, e.g. `https://petrovich.ru/product/1181179/`.",
+      "description": "Petrovich product URLs, paths, or bare numeric product IDs, e.g. `https://petrovich.ru/product/1181179/` or `1181179`.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Product URLs (mode=productDetails)",
+      "title": "Product URLs or IDs (mode=productDetails, reviews)",
       "type": "array"
     },
     "proxyConfiguration": {
       "default": {
-        "apifyProxyGroups": [
-          "RESIDENTIAL"
-        ],
-        "useApifyProxy": true
+        "useApifyProxy": false
       },
-      "description": "Apify residential proxy is required — petrovich.ru is protected by QRATOR, which blocks all Apify datacenter IPs (verified: 401 on every plain/TLS-fingerprinted/JS-challenge-cookie request from datacenter IPs). Residential IPs are required to load any page.",
+      "description": "Optional custom proxy for the browser fallback. No proxy is needed for normal runs: the actor uses Petrovich's anonymous API and only falls back to a residential browser session if the API path is unavailable.",
       "editor": "proxy",
       "prefill": {
-        "apifyProxyGroups": [
-          "RESIDENTIAL"
-        ],
-        "useApifyProxy": true
+        "useApifyProxy": false
       },
-      "title": "Proxy configuration",
+      "title": "Proxy configuration (optional)",
       "type": "object"
     },
+    "reviewSort": {
+      "default": "date_desc",
+      "description": "Order in which reviews are collected.",
+      "editor": "select",
+      "enum": [
+        "date_desc",
+        "date_asc"
+      ],
+      "enumTitles": [
+        "Newest first",
+        "Oldest first"
+      ],
+      "prefill": "date_desc",
+      "title": "Review sort (mode=reviews)",
+      "type": "string"
+    },
     "searchQuery": {
-      "description": "Free-text query, e.g. `кабель`, `цемент`, `дрель`.",
+      "description": "Free-text query, e.g. `кабель`, `цемент`, `дрель`. Search results are always in Petrovich's default relevance order; `sortBy` has no effect in this mode.",
       "editor": "textfield",
       "prefill": "кабель",
       "title": "Search query (mode=search)",
@@ -71,19 +198,23 @@
     },
     "sortBy": {
       "default": "popular",
-      "description": "Sort order for category listings (mode=byCategory only). petrovich.ru's search endpoint does not support sorting reliably, so this is ignored in mode=search (results are always in the site's default relevance order).",
+      "description": "Sort order for category listings. `new` means only new arrivals (the site has no newest-first sort). Search results are always in the site's default relevance order.",
       "editor": "select",
       "enum": [
         "popular",
         "price_asc",
         "price_desc",
+        "rating",
+        "reviews",
         "new"
       ],
       "enumTitles": [
         "Popularity (default)",
         "Price: low to high",
         "Price: high to low",
-        "Newest"
+        "Rating: high to low",
+        "Most reviewed",
+        "New arrivals only"
       ],
       "prefill": "popular",
       "title": "Sort order",
@@ -91,8 +222,7 @@
     }
   },
   "required": [
-    "mode",
-    "proxyConfiguration"
+    "mode"
   ],
   "schemaVersion": 1,
   "title": "Petrovich Building Materials Scraper Input",
