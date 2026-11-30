@@ -4,123 +4,158 @@
 
 # X-Com Shop Electronics Price Scraper
 
-Scrape [XCOM-SHOP](https://www.xcom-shop.ru) (xcom-shop.ru) — one of Russia's largest electronics and computer retailers, selling laptops, PCs, components, networking gear, office equipment, security systems, and more. Search for products, browse any catalog category, or fetch complete product details including price, stock status, images, ratings, and customer reviews. No login, no cookies, no paid proxy required.
+Scrape [XCOM-SHOP](https://www.xcom-shop.ru) (xcom-shop.ru) — a Russian electronics and computer retailer selling laptops, PCs, components, networking gear, office equipment, security systems and more. Search products, browse catalog categories (including server-side filter URLs), fetch complete product details, or collect customer reviews. Prices are RUB. No login, no cookies, no API key, no paid proxy.
 
 ## What this actor does
 
-- **Search** — free-text product search (matches the site's own search box), returns up to 100 relevant results per run
-- **Browse by category** — walk any of the 16 top-level catalog sections (or a specific sub-category URL/slug) with full pagination
-- **Product details** — fetch full specs, pricing, availability, images, rating, and customer reviews for one or more product URLs
-- **Filters** — price range, brand, in-stock only, sort order (price/name/popularity/availability)
-- Prices are always in Russian rubles (RUB)
-- Empty fields are omitted from every record — no `null`, no placeholder values
+- **Search** — one or more free-text queries using the same search engine as the site; up to 100 relevance-ranked products per query, de-duplicated across queries
+- **Browse categories** — top-level sections, exact sub-categories, or filtered listing URLs (`/filter/price=30000-40000/`, `/filter/podsvetka-klavish=est/`), with full pagination and sorting
+- **Product details** — full specs, description, price, stock, warranty, vendor code, breadcrumb, images and reviews for any product URL
+- **Reviews** — dedicated review mode: author, rating, pros/cons, comment, photos, videos, replies, helpful votes and source
+- **Filters** — price range, minimum rating, brand, in-stock only, sort order
+- **Review depth** — `maxReviewsPerProduct` fetches past the 10 reviews rendered on the page via the site's own cookieless review-pagination endpoint
+- Full-size product images (the site's detail thumbnails are dead links; the actor returns the original CDN file)
+- Empty fields are omitted from every record — no `null`, no placeholders
 
 ## Output per product
 
 **Search & category listing records:**
 
-- `productId` — numeric XCOM-SHOP product ID
-- `name`, `brand`
-- `price`, `currency` (`RUB`)
-- `available` — in-stock flag (when known)
-- `productUrl`, `sourceUrl`
-- `imageUrl`, `imageUrls[]`
-- `categoryName`, `categoryUrl`, `categoryId` — numeric Bitrix catalog section ID
+- `productId`, `name`, `brand`, `productType`
+- `price`, `currency` (`RUB`), `available`, `stockQuantity`, `stockText`
+- `productUrl`, `sourceUrl`, `thumbnailUrl`, `imageUrl`, `imageUrls[]`
+- `categoryName`, `categoryUrl`, `categoryId`
 - `rating`, `reviewsCount`
-- `relevanceScore` — the search engine's own relevance ranking score for this result (`search` mode only)
-- `listPosition` — the product's rank/position on its category listing page (`byCategory` mode only)
-- `shortDescription` — key spec bullets (screen, CPU, RAM, storage, etc.)
-- `oldPrice`, `discountPercent` — when the product is on sale (category listing only)
-- `loyaltyPoints` — bonus/cashback points earned on purchase (category listing only)
-- `deliveryEstimate`, `pickupEstimate` — courier delivery / in-store pickup date estimate (a date like `25.07.2026` or a relative label like `Завтра`/`Послезавтра`)
-- `carrierTransferEstimate` — date the item ships to the carrier network (`search` mode only)
-- `recordType: "product"`, `scrapedAt`
+- `warranty`, `warrantyMonths`
+- `shortDescription` — key spec bullets
+- `oldPrice`, `discountPercent`, `loyaltyPoints`
+- `deliveryEstimate`, `pickupEstimate`, `carrierTransferEstimate`
+- `relevanceScore` (search) / `listPosition` (category)
+- `recordType`, `scrapedAt`
 
 **Product detail records** (mode=`productDetails`) additionally include:
 
 - `availability` — raw stock status
+- `description` — full marketing description
+- `vendorCode` — manufacturer article/MPN
 - `images[]` — full-resolution gallery
 - `categoryPath[]` — full breadcrumb trail
-- `ratingValue`, `ratingCount`, `reviewCount`
-- `reviews[]` — one entry per published review, with:
-  - `author`, `rating`, `datePublished`
-  - `body` — the review's raw `schema.org` text
-  - `pros`, `cons` — the reviewer's separately-submitted "Достоинства" (pros) / "Недостатки" (cons) fields, when the reviewer filled them in
-  - `comment` — the reviewer's free-text comment, when given
-  - `helpfulVotes`, `unhelpfulVotes` — other shoppers' 👍/👎 vote counts on the review
-- `specifications[]` — full grouped spec table: `[{ "group": "Экран", "specs": { "Диагональ экрана": "15.6 \"", ... } }, ...]` covering every characteristic section the product page publishes (screen, CPU, RAM, storage, ports, dimensions, power, etc.)
-- `deliveryEstimate`, `pickupEstimate`, `carrierTransferEstimate` — same delivery estimates as listing records
+- `ratingValue`, `ratingCount`, `reviewCount`, `ratingDistribution` (`{"1":0,"2":0,"3":5,"4":120,"5":896}`)
+- `reviews[]` — up to `maxReviewsPerProduct`, each with:
+  - `reviewId`, `author`, `rating`, `datePublished`, `headline`
+  - `body`, `pros`, `cons`, `comment`, `recommended`
+  - `helpfulVotes`, `unhelpfulVotes`, `photos[]`, `videos[]`, `replies[]`, `source`
+- `specifications[]` — grouped spec table: `[{"group":"Экран","specs":{"Диагональ экрана":"15.6 \""}}]`
+- `deliveryEstimate`, `pickupEstimate`, `carrierTransferEstimate`
 - `recordType: "productDetail"`
+
+**Review records** (mode=`reviews`) contain the review fields above plus product context:
+`productId`, `productName`, `productBrand`, `productUrl`, `productPrice`, `productCurrency`,
+`productRating`, `recordType: "review"`.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search` / `byCategory` / `productDetails` |
-| `searchQuery` | string | `ноутбук` | Free-text query (mode=search) |
-| `category` | string (select) | – | Top-level catalog category (mode=byCategory) |
-| `categoryUrl` | string | – | Exact sub-category slug or URL, overrides `category` |
-| `productUrls` | array | – | Product page URLs (mode=productDetails) |
-| `sortBy` | string (select) | `popularity` | `popularity` / `priceAsc` / `priceDesc` / `name` / `availability` (mode=byCategory) |
+| `mode` | string | `search` | `search` / `byCategory` / `productDetails` / `reviews` |
+| `searchQueries` | array | `["ноутбук"]` | Queries for mode=search |
+| `category` | string (select) | – | Top-level catalog section for mode=byCategory |
+| `categoryUrls` | array | – | Sub-category slugs/URLs or filter URLs; overrides `category` |
+| `productUrls` | array | – | Product URLs for productDetails / reviews |
+| `sortBy` | string (select) | `popularity` | `popularity` / `priceAsc` / `priceDesc` / `name` / `availability` |
 | `minPrice` / `maxPrice` | int | – | Price range filter in RUB |
+| `minRating` | number | – | Drop products below this 0-5 rating (unrated products are kept) |
 | `brand` | string | – | Case-insensitive brand filter |
 | `inStockOnly` | bool | `false` | Only emit in-stock products |
-| `maxItems` | int | `20` | Hard cap on emitted records (1–2000) |
-| `proxyConfiguration` | object | AUTO | Apify proxy (free datacenter group); not required for this site |
+| `includeImages` | bool | `true` | Include product image URLs |
+| `maxReviewsPerProduct` | int | `10` | Reviews per product; 0 = inline page reviews only |
+| `maxItems` | int | `20` | Hard cap on emitted records (1–5000) |
 
-### Example: browse laptops sorted by price, in stock only
+### Examples
+
+Browse laptop listings sorted by price, in stock only:
 
 ```json
 {
   "mode": "byCategory",
-  "categoryUrl": "kompyutery_i_noytbyki/noytbyki",
+  "categoryUrls": ["kompyutery_i_noytbyki/noytbyki"],
   "sortBy": "priceAsc",
   "inStockOnly": true,
   "maxItems": 50
 }
 ```
 
-### Example: search for a brand with a price ceiling
+Browse a server-side filtered listing (laptops priced 30,000–40,000 RUB):
+
+```json
+{
+  "mode": "byCategory",
+  "categoryUrls": ["kompyutery_i_noytbyki/noytbyki/filter/price=30000-40000/"],
+  "maxItems": 100
+}
+```
+
+Search several queries with a brand and price ceiling:
 
 ```json
 {
   "mode": "search",
-  "searchQuery": "ноутбук",
+  "searchQueries": ["ноутбук", "SSD Samsung"],
   "brand": "Lenovo",
   "maxPrice": 100000,
-  "maxItems": 30
+  "minRating": 4.5,
+  "maxItems": 50
 }
 ```
 
-### Example: fetch full details for specific products
+Fetch full details including 50 reviews per product:
 
 ```json
 {
   "mode": "productDetails",
   "productUrls": [
-    "https://www.xcom-shop.ru/huawei_mitchellg-w5611d_1106075.html",
-    "https://www.xcom-shop.ru/lenovo_ideapad_1_15iru7_1298430.html"
-  ]
+    "https://www.xcom-shop.ru/filum_fl-kb25-bk_1092759.html"
+  ],
+  "maxReviewsPerProduct": 50
+}
+```
+
+Collect 200 reviews per product without the full detail payload:
+
+```json
+{
+  "mode": "reviews",
+  "productUrls": [
+    "https://www.xcom-shop.ru/apple_iphone_15_128gb_1052132.html"
+  ],
+  "maxReviewsPerProduct": 200,
+  "maxItems": 200
 }
 ```
 
 ## Use cases
 
-- **Price monitoring** — track price changes for specific products or an entire category over time
-- **Competitor research** — compare brand assortment, pricing, and stock levels across Russian electronics retailers
-- **Market research** — analyze rating and review data for popular laptop/PC brands
-- **Catalog enrichment** — pull product images, specs, and descriptions for a comparison dataset
+- **Price monitoring** — track price and stock changes for products or whole categories
+- **Competitor research** — compare brand assortment, pricing, warranty terms and stock
+- **Review analytics** — collect ratings, pros/cons and rating distributions for product research
+- **Catalog enrichment** — pull specs, descriptions and full-size images for a comparison dataset
+
+## Limits
+
+- **Search returns at most 100 products per query** — an upstream cap of XCOM-SHOP's search API (page/offset parameters are ignored). Use `byCategory` for deeper coverage, and split by brand or price range when needed. The actor says so in the run status when the cap is hit.
+- **Reviews** — `maxReviewsPerProduct` caps collection at 1,000 per product; `reviewCount` always reports the site's true total. Each extra page is one request to the site's review endpoint.
+- **Category pagination** — safety cap of 200 pages per listing path (the site's largest section is well below this).
+- **Currency** — always RUB, matching the site's default display.
+- **Region** — the actor uses the site's default (Moscow) region; regional selection changes delivery estimates only, not prices.
 
 ## FAQ
 
-**Do I need a proxy or login?** No. XCOM-SHOP serves full product data without authentication, and the default Apify AUTO (datacenter) proxy group is sufficient — most requests work without any proxy at all.
+**Do I need a proxy or login?** No. Full product and review data is served without authentication, and the actor talks to the site directly.
 
-**What currency are prices in?** Always Russian rubles (RUB), matching the site's default display.
+**Why do some search results look loosely related?** XCOM-SHOP's search falls back to popular/related suggestions when a query has no close match, just like the site's own search box. Every returned item is a real catalog product.
 
-**How many products can I get from `search`?** The search endpoint returns up to 100 relevant matches per query (matching the site's own search relevance ranking). For larger volumes, use `byCategory` instead, which paginates through the full catalog section.
+**How do I get more than 100 search results?** Use `mode=byCategory` on the relevant section, optionally with a filtered category URL, or run several narrower `searchQueries`.
 
-**Why did my search for a very unusual term return unrelated products?** XCOM-SHOP's own search falls back to related/popular suggestions when a query has no close match, rather than returning nothing — the same behavior you'd see typing the query into the site's search box. All returned products are real, current catalog items.
+**Why does a product have `reviewCount: 1021` but fewer `reviews` entries?** The site reports the total review count, while `maxReviewsPerProduct` controls how many are fetched (default 10, matching the page). Raise it to collect more.
 
-**Can I browse a specific sub-category, not just a top-level one?** Yes — set `categoryUrl` to the sub-category's slug (e.g. `kompyutery_i_noytbyki/noytbyki`) or its full URL; it takes priority over `category`.
-
-**Why does `category` (a top-level section) also work even though those pages show sub-category tiles, not products?** Several top-level sections (e.g. "Компьютеры и ноутбуки") are landing/hub pages with no product cards of their own — the actor detects this automatically and crawls all of that section's sub-categories for you, so you still get products without needing to know the exact sub-category slug up front. Use `categoryUrl` instead when you want only one specific sub-category.
+**Why do top-level categories sometimes take longer?** Some top-level sections are hub pages with no products of their own; the actor detects that and crawls their sub-categories automatically.

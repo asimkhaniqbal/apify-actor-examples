@@ -1,27 +1,46 @@
 {
-  "description": "Scrape stockanalysis.com for stock overviews, financial statements, ETF data, IPO calendar, and stock lists.",
+  "description": "Pick a mode, then pass tickers (plain, EXCHANGE:TICKER, or stockanalysis.com URLs), a screener filter, a stock list, or an IPO calendar. No login, cookies, API key, or proxy setup is required.",
   "properties": {
-    "financialType": {
-      "default": "income-statement",
-      "description": "Which financial statement to fetch (financials mode).",
-      "editor": "select",
-      "enum": [
-        "income-statement",
-        "balance-sheet",
-        "cash-flow-statement"
-      ],
-      "enumTitles": [
-        "Income Statement — revenue, earnings, margins",
-        "Balance Sheet — assets, liabilities, equity",
-        "Cash Flow Statement — operating, investing, financing"
-      ],
-      "prefill": "income-statement",
-      "title": "Financial statement type",
+    "columns": {
+      "default": [],
+      "description": "Optional stockanalysis.com data-point ids to add to every screener/stock-list record, e.g. revenueGrowth, shortFloat, roic. The scraper already adds a broad default set.",
+      "editor": "stringList",
+      "title": "Extra screener columns",
+      "type": "array"
+    },
+    "country": {
+      "description": "Exact country name, e.g. United States or Ireland.",
+      "editor": "textfield",
+      "title": "Country",
       "type": "string"
     },
-    "ipoStatus": {
-      "default": "all",
-      "description": "Filter IPOs by status (ipoCalendar mode).",
+    "customList": {
+      "description": "Any stockanalysis.com list, e.g. dividend-aristocrats, ai-stocks, canadian-stocks-us, or https://stockanalysis.com/list/dividend-aristocrats/. Overrides the preset list.",
+      "editor": "textfield",
+      "title": "Custom list slug or URL",
+      "type": "string"
+    },
+    "dividendYieldMax": {
+      "description": "Only keep companies at or below this dividend yield, in percent.",
+      "minimum": 0,
+      "title": "Dividend yield max (%)",
+      "type": "number"
+    },
+    "dividendYieldMin": {
+      "description": "Only keep companies at or above this dividend yield, in percent.",
+      "minimum": 0,
+      "title": "Dividend yield min (%)",
+      "type": "number"
+    },
+    "earningsFrom": {
+      "description": "Earliest report date, YYYY-MM-DD. Leave empty for the default window.",
+      "editor": "textfield",
+      "title": "Earnings from date",
+      "type": "string"
+    },
+    "earningsStatus": {
+      "default": "upcoming",
+      "description": "Upcoming reports, recent reports, or both. Used by earningsCalendar mode.",
       "editor": "select",
       "enum": [
         "upcoming",
@@ -29,48 +48,187 @@
         "all"
       ],
       "enumTitles": [
-        "Upcoming IPOs",
-        "Recent IPOs",
-        "All IPOs"
+        "Upcoming",
+        "Recent",
+        "Both"
       ],
-      "prefill": "all",
+      "sectionCaption": "Earnings calendar (earningsCalendar mode)",
+      "title": "Earnings status",
+      "type": "string"
+    },
+    "earningsTo": {
+      "description": "Latest report date, YYYY-MM-DD. Leave empty for the default window.",
+      "editor": "textfield",
+      "title": "Earnings to date",
+      "type": "string"
+    },
+    "exchange": {
+      "default": "",
+      "description": "Filter the stock universe by exchange.",
+      "editor": "select",
+      "enum": [
+        "",
+        "NASDAQ",
+        "NYSE",
+        "NYSEAMERICAN",
+        "NYSEARCA",
+        "BATS",
+        "TXSE"
+      ],
+      "enumTitles": [
+        "Any exchange",
+        "NASDAQ",
+        "NYSE",
+        "NYSE American",
+        "NYSE Arca",
+        "BATS",
+        "TXSE"
+      ],
+      "title": "Exchange",
+      "type": "string"
+    },
+    "financialType": {
+      "default": "income-statement",
+      "description": "Which statement to collect in financials mode.",
+      "editor": "select",
+      "enum": [
+        "income-statement",
+        "balance-sheet",
+        "cash-flow-statement",
+        "ratios"
+      ],
+      "enumTitles": [
+        "Income statement",
+        "Balance sheet",
+        "Cash flow statement",
+        "Financial ratios"
+      ],
+      "sectionCaption": "Financial statements (financials mode)",
+      "title": "Statement type",
+      "type": "string"
+    },
+    "historyRange": {
+      "default": "6M",
+      "description": "How far back to collect daily prices. Five years is the largest range the public page exposes.",
+      "editor": "select",
+      "enum": [
+        "6M",
+        "YTD",
+        "1Y",
+        "5Y"
+      ],
+      "enumTitles": [
+        "6 months",
+        "Year to date",
+        "1 year",
+        "5 years"
+      ],
+      "sectionCaption": "Price history (priceHistory mode)",
+      "title": "Price history range",
+      "type": "string"
+    },
+    "includeTTM": {
+      "default": true,
+      "description": "Include the trailing-twelve-month column in annual statements when the site publishes it.",
+      "prefill": true,
+      "title": "Include TTM row",
+      "type": "boolean"
+    },
+    "industry": {
+      "description": "Exact industry name, e.g. Semiconductors or Software - Infrastructure.",
+      "editor": "textfield",
+      "title": "Industry",
+      "type": "string"
+    },
+    "ipoStatus": {
+      "default": "all",
+      "description": "Recent, upcoming, or both. Upcoming deals may not have a scheduled date yet.",
+      "editor": "select",
+      "enum": [
+        "upcoming",
+        "recent",
+        "all"
+      ],
+      "enumTitles": [
+        "Upcoming",
+        "Recent",
+        "Both"
+      ],
+      "sectionCaption": "IPO calendar (ipoCalendar mode)",
       "title": "IPO status",
       "type": "string"
     },
+    "marketCapMax": {
+      "description": "Only keep companies at or below this market capitalisation.",
+      "minimum": 0,
+      "title": "Market cap max (USD)",
+      "type": "number"
+    },
+    "marketCapMin": {
+      "description": "Only keep companies at or above this market capitalisation.",
+      "minimum": 0,
+      "title": "Market cap min (USD)",
+      "type": "number"
+    },
     "maxItems": {
       "default": 50,
-      "description": "Maximum number of records to return.",
-      "maximum": 1000,
+      "description": "Stop after this many dataset records. Price history rows, statement periods, screener rows and IPO rows each count as one record.",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 50,
-      "title": "Max items",
+      "prefill": 1,
+      "title": "Max records",
       "type": "integer"
     },
     "mode": {
       "default": "stockOverview",
-      "description": "What to scrape.",
+      "description": "What to collect. Each mode writes its own record type to the dataset.",
       "editor": "select",
       "enum": [
         "stockOverview",
         "financials",
+        "statistics",
+        "forecast",
+        "dividends",
+        "priceHistory",
         "etfOverview",
         "ipoCalendar",
-        "stockList"
+        "earningsCalendar",
+        "stockList",
+        "screener",
+        "search"
       ],
       "enumTitles": [
-        "Stock Overview — financial overview for a stock",
-        "Financials — income statement / balance sheet / cash flow",
-        "ETF Overview — ETF details and holdings",
-        "IPO Calendar — upcoming and recent IPOs",
-        "Stock List — browse stocks by exchange or market cap"
+        "Stock overview — quote, profile, valuation, analysts, news",
+        "Financial statements — income, balance sheet, cash flow, ratios",
+        "Key statistics — 90+ valuation, margin, debt, short-interest metrics",
+        "Forecast — analyst estimates, ratings, price targets",
+        "Dividends — summary and recent payment history",
+        "Price history — daily OHLCV for 6M, YTD, 1Y or 5Y",
+        "ETF overview — AUM, expense ratio, allocations, top 25 holdings",
+        "IPO calendar — recent and upcoming IPOs",
+        "Earnings calendar — upcoming and recent reports",
+        "Stock list — market-cap tiers, exchanges, or any stockanalysis.com list",
+        "Screener — filter and sort the full US stock or ETF universe",
+        "Search — find stocks, ETFs and international symbols by name"
       ],
       "prefill": "stockOverview",
+      "sectionCaption": "What to scrape",
       "title": "Mode",
       "type": "string"
     },
+    "peRatioMax": {
+      "description": "Only keep companies at or below this trailing P/E ratio.",
+      "title": "P/E max",
+      "type": "number"
+    },
+    "peRatioMin": {
+      "description": "Only keep companies at or above this trailing P/E ratio.",
+      "title": "P/E min",
+      "type": "number"
+    },
     "period": {
       "default": "annual",
-      "description": "Annual or quarterly reporting period.",
+      "description": "Annual rows include TTM plus five fiscal years; quarterly rows cover up to 20 quarters.",
       "editor": "select",
       "enum": [
         "annual",
@@ -80,51 +238,182 @@
         "Annual",
         "Quarterly"
       ],
-      "prefill": "annual",
       "title": "Reporting period",
+      "type": "string"
+    },
+    "revenueMax": {
+      "description": "Only keep companies at or below this trailing revenue.",
+      "minimum": 0,
+      "title": "Revenue max (USD)",
+      "type": "number"
+    },
+    "revenueMin": {
+      "description": "Only keep companies at or above this trailing revenue.",
+      "minimum": 0,
+      "title": "Revenue min (USD)",
+      "type": "number"
+    },
+    "screenerType": {
+      "default": "stocks",
+      "description": "Screen US stocks or US ETFs.",
+      "editor": "select",
+      "enum": [
+        "stocks",
+        "etfs"
+      ],
+      "enumTitles": [
+        "Stocks",
+        "ETFs"
+      ],
+      "sectionCaption": "Screener and search",
+      "title": "Universe",
+      "type": "string"
+    },
+    "search": {
+      "description": "In screener mode: filter by ticker, company name, industry or sector. In search mode: the name or symbol to look up across US and international listings.",
+      "editor": "textfield",
+      "title": "Search text",
+      "type": "string"
+    },
+    "sector": {
+      "default": "",
+      "description": "Filter the stock universe by sector.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Technology",
+        "Financials",
+        "Healthcare",
+        "Consumer Discretionary",
+        "Communication Services",
+        "Industrials",
+        "Consumer Staples",
+        "Energy",
+        "Utilities",
+        "Real Estate",
+        "Materials"
+      ],
+      "enumTitles": [
+        "Any sector",
+        "Technology",
+        "Financials",
+        "Healthcare",
+        "Consumer Discretionary",
+        "Communication Services",
+        "Industrials",
+        "Consumer Staples",
+        "Energy",
+        "Utilities",
+        "Real Estate",
+        "Materials"
+      ],
+      "title": "Sector",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "marketCap",
+      "description": "Screener sort column. Use any stockanalysis.com data-point id; these are the most common.",
+      "editor": "select",
+      "enum": [
+        "marketCap",
+        "price",
+        "change",
+        "volume",
+        "peRatio",
+        "revenue",
+        "netIncome",
+        "employees",
+        "dividendYield",
+        "eps",
+        "beta",
+        "priceTarget",
+        "grossMargin",
+        "profitMargin",
+        "roe",
+        "aum",
+        "expenseRatio",
+        "holdings"
+      ],
+      "enumTitles": [
+        "Market cap",
+        "Price",
+        "Day change",
+        "Volume",
+        "P/E ratio",
+        "Revenue",
+        "Net income",
+        "Employees",
+        "Dividend yield",
+        "EPS",
+        "Beta",
+        "Price target",
+        "Gross margin",
+        "Profit margin",
+        "ROE",
+        "AUM (ETFs)",
+        "Expense ratio (ETFs)",
+        "Holdings count (ETFs)"
+      ],
+      "title": "Sort by",
+      "type": "string"
+    },
+    "sortDirection": {
+      "default": "desc",
+      "description": "Descending puts the largest values first.",
+      "editor": "select",
+      "enum": [
+        "desc",
+        "asc"
+      ],
+      "enumTitles": [
+        "Descending",
+        "Ascending"
+      ],
+      "title": "Sort direction",
       "type": "string"
     },
     "stockListType": {
       "default": "large-cap",
-      "description": "Which stock list to browse (stockList mode).",
+      "description": "A preset market-cap tier or exchange list. Ignored when Custom list is set.",
       "editor": "select",
       "enum": [
         "all-stocks",
+        "mega-cap",
         "large-cap",
         "mid-cap",
         "small-cap",
         "micro-cap",
+        "nano-cap",
         "nasdaq",
         "nyse",
-        "amex"
+        "amex",
+        "all-etfs"
       ],
       "enumTitles": [
-        "All Stocks",
-        "Large Cap (>$10B)",
-        "Mid Cap ($2B-$10B)",
-        "Small Cap ($300M-$2B)",
-        "Micro Cap (<$300M)",
+        "All US stocks",
+        "Mega cap (> $200B)",
+        "Large cap ($10B-$200B)",
+        "Mid cap ($2B-$10B)",
+        "Small cap ($300M-$2B)",
+        "Micro cap ($50M-$300M)",
+        "Nano cap (< $50M)",
         "NASDAQ",
         "NYSE",
-        "AMEX"
+        "NYSE American / AMEX",
+        "All US ETFs"
       ],
-      "prefill": "large-cap",
-      "title": "Stock list type",
-      "type": "string"
-    },
-    "ticker": {
-      "description": "Stock or ETF ticker symbol (e.g. AAPL, SPY). Required for stockOverview, financials, and etfOverview modes.",
-      "editor": "textfield",
-      "prefill": "AAPL",
-      "title": "Ticker symbol",
+      "sectionCaption": "Stock lists (stockList mode)",
+      "title": "Stock list",
       "type": "string"
     },
     "tickers": {
       "default": [],
-      "description": "List of stock/ETF ticker symbols to process in batch (for stockOverview and financials modes).",
+      "description": "Symbols for the per-ticker modes. Use AAPL or BRK.B for US listings, TSX:RY or LON:SHEL for other exchanges, or paste stockanalysis.com URLs. Ignored by ipoCalendar, stockList, screener and search.",
       "editor": "stringList",
-      "prefill": [],
-      "title": "Multiple tickers",
+      "prefill": [
+        "AAPL"
+      ],
+      "title": "Tickers, exchange pairs, or URLs",
       "type": "array"
     }
   },
@@ -132,6 +421,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Stock Analysis Scraper Input",
+  "title": "StockAnalysis.com Scraper Input",
   "type": "object"
 }

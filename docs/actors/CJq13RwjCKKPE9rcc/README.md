@@ -24,13 +24,16 @@ Find Facebook Pages and public profiles by keyword, or read a list of Facebook U
 | `pageId` / `facebookId` | Facebook identifier (numeric or `pfbid…` for some profiles). |
 | `title` | Page title. |
 | `verified` | `true`/`false` when Facebook exposes the badge. |
-| `entityType` | `page` or `profile` when search identifies it. |
+| `entityType` | `page` or `profile` when the actor can identify the entity. |
+| `isPerson` | `true` for a person profile, `false` for a Page; omitted when the evidence is ambiguous. |
+| `work` / `education` | Public About work and education lines for person profiles. |
+| `currentCity` / `hometown` | Public About current-city and hometown lines for person profiles. |
 | `searchQuery` / `searchRank` | Keyword that found the row and its 1-based position (reset per UID slice). |
 | `searchLocationUid` | The location UID slice that produced the row, when `locationUids` is used. |
 | `category` / `categories` | Primary category and full list. |
 | `intro` / `info` | Page introduction and up to 5 description lines. |
 | `likes` | Likes count (exact when Facebook exposes it). |
-| `followers` / `followings` | Follower and following counts (exact when `og:description` carries them, otherwise Facebook's rounded number). |
+| `followers` / `followings` | Follower and following counts. For person profiles in URL mode the public header counts are used when Facebook shows them; Page counts come from `og:description` or the page payload. |
 | `talkingAboutCount` / `checkins` | "Talking about this" and "were here" counts. |
 | `phone` / `email` / `messenger` | Contact details when published. |
 | `address` / `addressUrl` | Address text and a Google Maps link. |
@@ -68,6 +71,8 @@ Find Facebook Pages and public profiles by keyword, or read a list of Facebook U
 | `maxPosts` | integer | `5` | 1–20; only used with `includePosts`. |
 | `verifiedOnly` | boolean | `false` | Keep only verified results. |
 | `rehostImages` | boolean | `false` | Copy profile/cover images to Apify storage; signed Facebook CDN links expire in about five days. |
+
+Saved tasks and competitor-style inputs that still send the aliases `query`, `searchTerms`, `maxItems`, `directUrls`, `pageUrls`, `profiles` or `maxProfiles` keep working: they are mapped onto the fields above in code, not shown in the input schema.
 
 ### Example: search Pages and profiles
 
@@ -114,7 +119,8 @@ Find Facebook Pages and public profiles by keyword, or read a list of Facebook U
 
 - `maxResults` is a ceiling. A single keyword query has its own finite index; add keywords, or use `locationUids` to partition a pages search across several Place IDs and merge the slices.
 - Facebook does not expose a server-side category filter to logged-out search. `categoryFilter` filters the enriched rows locally and requires `fetchPageDetails`.
-- Profile follower counts are returned only when Facebook shows them publicly; hidden/zero counts are omitted rather than guessed.
+- Profile follower/following counts and About work, education, city and hometown are returned only when Facebook shows them publicly; hidden/zero counts and empty sections are omitted rather than guessed. URL mode reads them with the default `fetchPageDetails=true`.
+- Person-vs-Page detection uses the search role, the profile URL shape (`/people/`, `/profile.php`) and the About field evidence. `isPerson` is omitted when those signals disagree.
 - Exact likes in URL mode are filled when the page matches Meta's Ad Library typeahead; otherwise Facebook does not expose the count and it is omitted.
 - Facebook image URLs are signed and expire after about five days. Turn on `rehostImages` for durable profile/cover images; the original URLs are kept in `profilePictureUrlOriginal` and `coverPhotoUrlOriginal`.
 - `locationUids` partitions page searches by Facebook Place IDs; each row records its slice in `searchLocationUid`. Results can include nearby businesses, not only a strict city boundary.

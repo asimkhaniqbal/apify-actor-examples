@@ -13,6 +13,7 @@ Look up any public TikTok account and export its stats, its public video history
 - **Reposts** — the videos an account re-shared from other creators, with the original author preserved.
 - **Playlists** — playlist names, covers, video counts and links; add individual playlist URLs to collect the videos inside them.
 - **Live status** — whether the account is streaming right now, with the live room title, start time and viewer count when TikTok reports them.
+- **Ranking and filtering** — order videos newest-first, by engagement (popular) or oldest-first, keep only the top N per account, and skip videos below a view threshold.
 - **Filters and limits** — a date window, a global row cap, a per-account row cap and optional derived statistics (average plays, median plays, posts per week).
 - **New-video monitoring** — an `onlyNewVideos` mode schedules the actor as a change feed: it remembers each account's newest video between runs and emits only the videos posted since.
 - **Pinned posts** — pinned videos carry `isPinned: true` and, with `pinnedFirst`, are emitted before the rest of the collected posts.
@@ -44,6 +45,9 @@ Post rows have `rowType: "video"` for the account's own posts and `rowType: "rep
 - `postId`, `postUrl`, `embedUrl` (permanent cookieless player link), `postType` (`video` or `slideshow`), `caption`, `textLanguage`, `locationCreated`
 - `createTime`, `createdAt`
 - `playCount`, `likeCount`, `commentCount`, `shareCount`, `collectCount`, `repostCount`
+- `engagementScore` — likes + 2 × comments + 3 × shares, the signal used by the popular order
+- `engagementRate` — interactions divided by plays, when both are reported
+- `videoRank` — position after the selected video order and top-N cut, when either is used
 - `isPinned` — present when the account pinned this video to the top of its profile
 - `stitchEnabled`, `shareEnabled`, `duetEnabled`, `commentStatus`
 - `isAd`, `isAigc`, `isECVideo`, `privateItem`, `forFriend`, `originalItem`, `adLabelVersion`, `AIGCDescription`
@@ -74,6 +78,9 @@ Playlist rows have `rowType: "playlist"`:
 | `playlistUrls` | array | – | Playlist URLs to collect the videos inside them |
 | `maxPostsPerProfile` | integer | `30` | Max post rows per account, combined across videos and reposts (0 skips posts) |
 | `maxItems` | integer | `0` | Global cap on post rows for the whole run (0 = no cap) |
+| `videoSort` | string | `latest` | Video order: `latest` (TikTok order), `popular` (engagement-ranked) or `oldest` |
+| `topN` | integer | `0` | Keep only the top N videos per account after ordering and the view filter (0 = all, capped by Max Post Rows per Profile) |
+| `minViews` | integer | `0` | Skip videos with fewer than this many views (0 = keep all) |
 | `includeProfileInfo` | boolean | `true` | Set to false to emit post rows only |
 | `oldestPostDate` | string | – | Only posts published on or after this date (`YYYY-MM-DD`, UTC) |
 | `newestPostDate` | string | – | Only posts published on or before this date (`YYYY-MM-DD`, UTC) |
@@ -134,6 +141,21 @@ Playlist rows have `rowType: "playlist"`:
 }
 ```
 
+### Example: top-performing videos
+
+```json
+{
+  "usernames": ["nasa"],
+  "contentTypes": ["videos"],
+  "maxPostsPerProfile": 100,
+  "videoSort": "popular",
+  "topN": 10,
+  "minViews": 100000
+}
+```
+
+Videos are ranked over the collected window (up to Max Post Rows per Profile), the view filter removes weaker posts, and only the top 10 are emitted.
+
 ### Example: new-video monitoring
 
 ```json
@@ -173,6 +195,18 @@ Either the account posted nothing since the previous run, or the checkpoint alre
 ### How far back does the video history go?
 
 As far as you ask it to. `maxPostsPerProfile` caps the rows per account, and date filters let you stop at a chosen day. Large accounts can be paged to hundreds of videos; very large request sizes simply take longer.
+
+### How does the popular video order work?
+
+TikTok's public web endpoint only returns videos newest-first and ignores sort parameters, so `popular` is an honest client-side ranking of the videos collected for that account: likes + 2 × comments + 3 × shares, with views and then publish time as tie-breakers. Raise Max Post Rows per Profile to rank over a wider window. `oldest` sorts the same collected window from oldest to newest. Reposts always keep TikTok's order.
+
+### What do topN and minViews apply to?
+
+Both apply to an account's own videos, after `videoSort` is applied. `minViews` drops videos below the threshold (and videos with no reported view count when the threshold is above 0); `topN` keeps the first N remaining videos. Reposts are unaffected and still count toward Max Post Rows per Profile. A `topN` larger than Max Post Rows per Profile cannot return more rows than that cap.
+
+### Can existing data-slayer API clients keep sending their input keys?
+
+Yes. `profile`, `username` and `profileUrl` are accepted as aliases for the username/profile URL lists, and a legacy `secUid` returns post rows for that account (a handle or profile URL is needed for profile stats). `maxPages` limits how many pages are fetched. These compatibility keys are read in code and are intentionally not shown as separate form fields.
 
 ### Why does an account show no reposts?
 

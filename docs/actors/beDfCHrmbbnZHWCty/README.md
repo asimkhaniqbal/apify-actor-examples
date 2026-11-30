@@ -4,25 +4,27 @@
 
 # VseInstrumenti.ru Product & Price Scraper
 
-Scrape **VseInstrumenti.ru** — Russia's largest online tools and equipment retailer.
-Discover product, category, and brand URLs for free, search by keyword, browse any
-category or brand page, or pull full product details from a list of URLs. Get clean,
-structured data on price, discounts, ratings, reviews, images, and technical
-specifications, ready for spreadsheets, price-monitoring dashboards, or market research.
+Scrape **VseInstrumenti.ru** — one of Russia's largest online tools and equipment
+retailers. Discover product, category, and brand URLs, search by keyword,
+browse any category or brand page, or pull full product details from a list of URLs.
+Get clean, structured data on price, discounts, ratings, reviews, stock, images,
+specifications, Q&A and manuals, ready for spreadsheets, price-monitoring dashboards,
+or market research.
 
 ## What this actor does
 
-- **Four modes:** `discoverUrls` (free URL discovery), `search`, `byCategory`, `productDetails`
-- **Discover URLs for free** — lists thousands of product, category, or brand URLs,
-  optionally filtered by keyword, without a proxy
-- **Full product details** — brand, gallery images, breadcrumbs, stock status, technical
-  specifications, GTIN/manufacturer part number, downloadable manuals/spec sheets,
-  similar/related products, original (pre-discount) price, sale/promo badge text, and
-  pickup/delivery info
-- **Optional customer reviews** — attach each product's review text, rating, author,
-  and date with `includeReviews`
-- **Filters and sorting** — filter by price range, minimum rating, and discount status;
-  sort by popularity, price, rating, discount, or newest
+- **Four modes:** `discoverUrls` (URL discovery), `search`, `byCategory`, `productDetails`
+- **Discover URLs** — lists product, category, or brand URLs, optionally filtered
+  by keyword, without any proxy setup
+- **Full product details** — brand, model, gallery images, breadcrumbs, stock status,
+  technical specifications, weight, product code, GTIN/manufacturer part number,
+  downloadable manuals/spec sheets, FAQ/Q&A, similar/related products, original
+  (pre-discount) price, sale/promo labels, price per unit, and pickup/delivery info
+- **Optional customer reviews** — attach review text, author, date, rating, pros, and
+  cons with `includeReviews`
+- **Filters and sorting** — filter by price range, minimum rating, discount status,
+  stock availability, and minimum review count; sort by popularity, reviews, rating,
+  or price
 - **Empty fields are omitted** — a field that VseInstrumenti.ru doesn't expose for a
   given record is left out entirely, never sent as `null` or an empty placeholder
 
@@ -30,28 +32,38 @@ specifications, ready for spreadsheets, price-monitoring dashboards, or market r
 
 - `title` — product name
 - `brand` — brand/manufacturer name
+- `model` — model designation, when published
 - `price` — current price in Russian rubles (RUB)
 - `originalPrice` — pre-discount price, if the product is on sale
 - `discountPercent` — discount percentage, derived from price vs. original price
+- `discountAmount` — discount amount in RUB, derived from price vs. original price
 - `currency` — price currency (normally `RUB`)
+- `pricePerUnit` — price per unit of measure (e.g. 7.34 for tape sold by the metre)
+- `priceUnit` — unit for `pricePerUnit` (e.g. `м`, `шт`)
 - `rating` — average customer rating (1–5)
 - `reviewCount` — number of customer reviews
-- `sellerName` — name of the merchant fulfilling the listing
+- `sellerName` — name of the merchant fulfilling the listing, when published
 - `availability` — stock status (`in stock` / `out of stock`)
 - `images` — array of product image URLs
 - `category` — product category
 - `breadcrumbs` — full category breadcrumb trail (product detail pages)
 - `description` — product description
-- `sku` — manufacturer/seller SKU
+- `sku` — manufacturer/seller SKU, when published
 - `mpn` — manufacturer part number, when published
 - `gtin` — GTIN/EAN barcode, when published
-- `specifications` — key/value map of technical characteristics (product detail pages)
-- `promoLabel` — sale/promo badge text (e.g. "Распродажа остатков!"), when the product carries one
-- `deliveryInfo` — pickup/delivery text as shown on the page (e.g. "Самовывоз: сегодня, бесплатно")
+- `productCode` — VseInstrumenti's product code ("Код товара")
+- `specifications` — key/value map of technical characteristics
+- `weight` — product weight, when published
+- `weightUnit` — unit for `weight` (e.g. `kg`)
+- `promoLabel` — first sale/promo badge shown on the product
+- `promoLabels` — all promo badges, when there is more than one
+- `deliveryInfo` — pickup/delivery text as shown on the page
 - `videoUrls` — array of product video URLs, when the page has a video
-- `documents` — array of `{url, title}` for downloadable manuals/spec sheets/certificates (product detail pages)
-- `relatedProducts` — array of `{productId, title, productUrl, price}` for similar/related products shown on the page (product detail pages)
-- `reviews` — array of `{author, rating, date, text}`, only present when `includeReviews` is enabled (mode=`productDetails`)
+- `documents` — array of `{url, title}` for downloadable manuals/spec sheets/certificates
+- `faq` — array of `{question, answer}` from the product's public Q&A
+- `relatedProducts` — array of `{productId, title, productUrl, price}` for similar products
+- `reviews` — array of `{author, rating, date, text, pros, cons}`, only present when
+  `includeReviews` is enabled (mode=`productDetails`)
 - `productId` — VseInstrumenti's numeric product ID
 - `productUrl` — canonical product page URL
 - `recordType` — always `"product"`
@@ -62,7 +74,6 @@ specifications, ready for spreadsheets, price-monitoring dashboards, or market r
 - `url` — the discovered URL
 - `urlType` — `product`, `category`, or `brand`
 - `productId` — numeric product ID (product URLs only)
-- `lastmod` — sitemap's last-modified date for the URL, if present
 - `recordType` — always `"discoveredUrl"`
 - `scrapedAt` — UTC timestamp of when the record was scraped
 
@@ -70,23 +81,24 @@ specifications, ready for spreadsheets, price-monitoring dashboards, or market r
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `discoverUrls` | `discoverUrls` (free), `search`, `byCategory`, or `productDetails` |
+| `mode` | string | `discoverUrls` | `discoverUrls`, `search`, `byCategory`, or `productDetails` |
 | `discoverUrlType` | string | `product` | `product`, `category`, or `brand` (mode=`discoverUrls`) |
 | `discoverKeyword` | string | – | Only keep discovered URLs containing this text (mode=`discoverUrls`) |
 | `searchQuery` | string | – | Keyword to search for (mode=`search`) |
 | `categoryUrls` | array | `[]` | Full category or brand URLs to browse (mode=`byCategory`) |
 | `productUrls` | array | `[]` | Full product page URLs (mode=`productDetails`) |
-| `sortBy` | string | – (site relevance) | `popular`, `priceAsc`, `priceDesc`, `rating`, `discount`, `new` (search/category only) |
+| `sortBy` | string | – (site relevance) | `popular`, `reviews`, `rating`, `priceAsc`, `priceDesc`, `discount`, `new` (search/category only) |
 | `minPrice` | integer | – | Minimum price filter in RUB |
 | `maxPrice` | integer | – | Maximum price filter in RUB |
 | `minRating` | integer | – | Minimum rating filter (1–5) |
 | `onSaleOnly` | boolean | `false` | Only return discounted products |
-| `includeReviews` | boolean | `false` | Also fetch and attach each product's `reviews` array (mode=`productDetails` only; one extra page load per product) |
+| `inStockOnly` | boolean | `false` | Only return products marked in stock |
+| `minReviewCount` | integer | – | Only return products with at least this many reviews |
+| `includeReviews` | boolean | `false` | Attach each product's `reviews` array (mode=`productDetails` only) |
 | `maxReviews` | integer | `10` | Cap reviews per product when `includeReviews` is enabled (1–50) |
 | `maxItems` | integer | `20` | Maximum number of records to return (1–1000) |
-| `proxyConfiguration` | object | Residential (RU) | Apify proxy configuration — required for `search`/`byCategory`/`productDetails`; only used as a fallback for `discoverUrls` |
 
-### Example: free URL discovery
+### Example: URL discovery
 
 ```json
 {
@@ -97,19 +109,19 @@ specifications, ready for spreadsheets, price-monitoring dashboards, or market r
 }
 ```
 
-### Example: keyword search sorted by discount
+### Example: keyword search sorted by price
 
 ```json
 {
   "mode": "search",
   "searchQuery": "шуруповерт",
-  "sortBy": "discount",
+  "sortBy": "priceAsc",
   "onSaleOnly": true,
   "maxItems": 50
 }
 ```
 
-### Example: browse a category with price and rating filters
+### Example: browse a category with price, stock and review filters
 
 ```json
 {
@@ -118,17 +130,19 @@ specifications, ready for spreadsheets, price-monitoring dashboards, or market r
   "minPrice": 500,
   "maxPrice": 5000,
   "minRating": 4,
+  "inStockOnly": true,
+  "minReviewCount": 5,
   "maxItems": 60
 }
 ```
 
-### Example: full product details with reviews
+### Example: full product details with reviews and FAQ
 
 ```json
 {
   "mode": "productDetails",
   "productUrls": [
-    "https://www.vseinstrumenti.ru/product/drel-udarnaya-bosch-gsb-13-re-0601217100-2162387/"
+    "https://www.vseinstrumenti.ru/product/udarnaya-drel-makita-hp1640-60650/"
   ],
   "includeReviews": true,
   "maxReviews": 20
@@ -137,55 +151,56 @@ specifications, ready for spreadsheets, price-monitoring dashboards, or market r
 
 ## Use cases
 
-- **Bulk URL discovery** — collect thousands of product or category URLs for free
-  before running a targeted scrape, or to feed into other tooling
-- **Price monitoring** — track prices and discounts for specific products or an entire
-  category over time
-- **Competitive research** — compare assortments, pricing, and ratings across a tools
-  and hardware category
-- **Catalog enrichment** — pull structured product data (brand, images, specifications)
-  for a known list of product URLs
-- **Market research** — analyze rating/review distributions or technical specifications
-  across a product category
+- **Bulk URL discovery** — collect product or category URLs before running a
+  targeted scrape, or to feed into other tooling
+- **Price monitoring** — track prices, discounts and stock for specific products or an
+  entire category over time
+- **Competitive research** — compare assortments, pricing, ratings and stock across a
+  tools and hardware category
+- **Catalog enrichment** — pull structured product data (brand, images, specifications,
+  FAQ, manuals) for a known list of product URLs
+- **Market research** — analyze rating/review distributions, Q&A topics, or technical
+  specifications across a product category
+
+## Limits and workarounds
+
+- **Category rows:** category browsing is capped at 1,000 records per run. For a very
+  large category, split it by sub-category, price range, rating, or brand and combine
+  the results.
+- **Search results:** the site's free-text search results are single-page for queries
+  that do not redirect to a category. When a query matches a category, the actor
+  paginates that category automatically.
+- **Reviews:** up to 50 reviews per product, newest first. The site's review API serves
+  20 per page.
+- **Q&A:** up to 20 questions per product, as published on the product page.
 
 ## FAQ
 
-**Do I need to configure the proxy myself?**
-No — the default proxy configuration (Russian residential) is already set up. For
-`search`, `byCategory`, and `productDetails` it's required for real data. For
-`mode=discoverUrls` it's normally unused (that mode is free); it only kicks in
-automatically as a fallback if the free sitemap path gets blocked for your run.
-
-**Why is residential proxy required?**
-VseInstrumenti.ru's storefront pages (search, category, and product pages) are
-protected by an anti-bot system that blocks non-Russian and datacenter IPs with a
-CAPTCHA challenge. A Russian residential IP passes the challenge; the sitemap used by
-`discoverUrls`, however, is generally open and needs no proxy in the common case.
+**Do I need to configure a proxy myself?**
+No. The actor chooses its proxy automatically. There is no proxy input to fill in.
 
 **Why did my `search`/`byCategory`/`productDetails` run return 0 results?**
-VseInstrumenti.ru's anti-bot protection is session-based and can occasionally block an
-individual run. Simply run the actor again — each run opens a fresh residential proxy
-session. If a specific search or URL consistently returns nothing, double-check that
-it's correct on vseinstrumenti.ru itself.
+The site protects its storefront with a session-based anti-bot system. The actor retries
+with fresh sessions, but an occasional run can still be challenged. Run it again first.
+If a specific search or URL consistently returns nothing, double-check that it is
+correct on vseinstrumenti.ru itself.
 
 **How do I find category or product URLs to use as input?**
-Run `mode=discoverUrls` first (it's free and fast) with `discoverUrlType=category` or
-`product`, optionally with a `discoverKeyword` filter — then feed the resulting URLs
-into `categoryUrls` or `productUrls`.
+Run `mode=discoverUrls` first with `discoverUrlType=category` or `product`, optionally
+with a `discoverKeyword` filter — then feed the resulting URLs into `categoryUrls` or
+`productUrls`.
 
 **What currency are prices in?**
 Russian rubles (RUB), as displayed on the site.
 
 **How do I get customer reviews?**
 Set `includeReviews` to `true` with `mode=productDetails`. Each product record gets a
-`reviews` array with up to `maxReviews` reviews (author, rating, date, text). This adds
-one extra page load per product, so runs take a bit longer. Not every product has
-reviews — those simply omit the field.
+`reviews` array with up to `maxReviews` reviews (author, rating, date, text, pros,
+cons). Not every product has reviews — those simply omit the field.
 
 **Can I use a bare numeric product ID instead of a full URL?**
-No — unlike some other Russian marketplaces, VseInstrumenti.ru's product URLs require
-the full SEO slug and cannot be resolved from the numeric ID alone. Use
-`mode=discoverUrls` to collect full product URLs first.
+No — VseInstrumenti.ru's product URLs require the full SEO slug and cannot be resolved
+from the numeric ID alone. Use `mode=discoverUrls` to collect full product URLs first.
 
 **Is this actor affiliated with VseInstrumenti.ru?**
 No, this is an independent third-party actor that reads publicly available data from

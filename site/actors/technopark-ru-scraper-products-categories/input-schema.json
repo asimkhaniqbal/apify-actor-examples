@@ -1,38 +1,73 @@
 {
-  "description": "Search Technopark.ru, browse a category, or fetch full product details.",
+  "description": "Search Technopark.ru, browse categories or brands, or fetch full product details.",
   "properties": {
-    "categoryUrl": {
-      "description": "A full Technopark.ru category URL (e.g. `https://www.technopark.ru/noutbuki/`) or a bare slug (e.g. `noutbuki`). Find category slugs by browsing the site's catalog menu.",
-      "editor": "textfield",
-      "prefill": "noutbuki",
-      "title": "Category URL or slug (mode=byCategory)",
-      "type": "string"
+    "brandFilter": {
+      "default": [],
+      "description": "Optional brand slugs/names to keep, e.g. `apple`, `samsung`. Applied to all modes; records whose brand cannot be confirmed are excluded. Leave empty to keep every brand.",
+      "editor": "stringList",
+      "title": "Brand filter",
+      "type": "array"
+    },
+    "brands": {
+      "default": [],
+      "description": "Brand slugs to browse, e.g. `apple`, `samsung`, `lenovo`. Find a brand's slug on its Technopark brand page (`/brand/<slug>/`).",
+      "editor": "stringList",
+      "title": "Brands",
+      "type": "array"
+    },
+    "categoryUrls": {
+      "default": [],
+      "description": "Technopark category URLs or bare slugs, e.g. `noutbuki`, `televizory`, `smartfony`. Find slugs in the site's catalog menu.",
+      "editor": "stringList",
+      "title": "Category URLs or slugs",
+      "type": "array"
+    },
+    "cityId": {
+      "default": 36966,
+      "description": "Technopark location ID used for city-specific price and stock. The default `36966` is Moscow; leave it unchanged unless you know your city's Technopark ID.",
+      "maximum": 10000000,
+      "minimum": 1,
+      "title": "City ID (advanced)",
+      "type": "integer"
     },
     "inStockOnly": {
       "default": false,
-      "description": "Only emit products currently marked \"В наличии\" (in stock). Products with unknown stock status are kept.",
-      "prefill": false,
+      "description": "Only emit products confirmed as available. Products with unknown stock status are excluded.",
       "title": "In stock only",
+      "type": "boolean"
+    },
+    "includeDetails": {
+      "default": false,
+      "description": "For search/category/brand results, fetch each product's full record (specs, gallery, description, reviews). Slower and uses more requests; off by default.",
+      "title": "Fetch full details for listing results",
       "type": "boolean"
     },
     "maxItems": {
       "default": 20,
-      "description": "Hard cap on emitted records.",
-      "maximum": 500,
+      "description": "Hard cap on emitted records across all queries/categories/brands in this run.",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 10,
+      "prefill": 5,
       "title": "Max items",
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Drop products more expensive than this (Russian rubles).",
+      "description": "Drop products more expensive than this, in Russian rubles.",
       "maximum": 10000000,
       "minimum": 0,
       "title": "Max price (RUB)",
       "type": "integer"
     },
+    "maxReviews": {
+      "default": 10,
+      "description": "How many recent reviews to include on full-detail records. Set 0 to skip reviews.",
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Max reviews per product",
+      "type": "integer"
+    },
     "minPrice": {
-      "description": "Drop products cheaper than this (Russian rubles).",
+      "description": "Drop products cheaper than this, in Russian rubles.",
       "maximum": 10000000,
       "minimum": 0,
       "title": "Min price (RUB)",
@@ -58,12 +93,11 @@
         "4+",
         "5"
       ],
-      "prefill": "",
       "title": "Min rating",
       "type": "string"
     },
     "minReviewCount": {
-      "description": "Drop products with fewer reviews than this. Only populated on mode=productDetails records (review counts aren't shown on listing cards); products without a known review count are kept.",
+      "description": "Drop products with fewer reviews than this. Products without a known review count are kept.",
       "maximum": 100000,
       "minimum": 0,
       "title": "Min review count",
@@ -71,64 +105,72 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "Search products by keyword, browse a category, browse a brand, or fetch specific product URLs/IDs.",
       "editor": "select",
       "enum": [
         "search",
         "byCategory",
+        "byBrand",
         "productDetails"
       ],
       "enumTitles": [
-        "Search products",
-        "Browse a category",
-        "Fetch product details by URL"
+        "Search products by keyword",
+        "Browse categories",
+        "Browse brands",
+        "Fetch product details by URL or ID"
       ],
       "prefill": "search",
-      "title": "Mode",
+      "title": "What to scrape",
       "type": "string"
+    },
+    "productIds": {
+      "default": [],
+      "description": "Numeric Technopark product IDs (the number at the end of a product URL). IDs are resolved by the actor.",
+      "editor": "stringList",
+      "title": "Product IDs",
+      "type": "array"
     },
     "productUrls": {
       "default": [],
-      "description": "Full Technopark.ru product page URLs to fetch full details for.",
+      "description": "Full Technopark product page URLs. Each URL returns one full-detail record.",
       "editor": "stringList",
-      "prefill": [
-        "https://www.technopark.ru/noutbuk-lenovo-ideapad-slim-3-15amn8-82xq00maps-782156/"
-      ],
-      "title": "Product URLs (mode=productDetails)",
+      "title": "Product URLs",
       "type": "array"
     },
-    "proxyConfiguration": {
-      "default": {
-        "apifyProxyCountry": "RU",
-        "apifyProxyGroups": [
-          "RESIDENTIAL"
-        ],
-        "useApifyProxy": true
-      },
-      "description": "Apify residential proxy restricted to Russia — required to bypass Technopark's QRATOR WAF and IP-geography gate (see README \"Data Source\").",
-      "editor": "proxy",
-      "prefill": {
-        "apifyProxyCountry": "RU",
-        "apifyProxyGroups": [
-          "RESIDENTIAL"
-        ],
-        "useApifyProxy": true
-      },
-      "title": "Proxy configuration",
-      "type": "object"
+    "searchQueries": {
+      "default": [],
+      "description": "One or more free-text queries, e.g. `ноутбук`, `iPhone 16`, `телевизор Samsung`. Each query is scraped up to the item limit.",
+      "editor": "stringList",
+      "prefill": [
+        "ноутбук"
+      ],
+      "title": "Search queries",
+      "type": "array"
     },
-    "searchQuery": {
-      "default": "ноутбук",
-      "description": "Free-text search query, e.g. `ноутбук` (notebook) or a brand/model name.",
-      "editor": "textfield",
-      "prefill": "ноутбук",
-      "title": "Search query (mode=search)",
+    "sortBy": {
+      "default": "popularity",
+      "description": "How to order results. `Newest` applies to category browsing; search supports popularity, price, and rating.",
+      "editor": "select",
+      "enum": [
+        "popularity",
+        "priceAsc",
+        "priceDesc",
+        "ratingDesc",
+        "new"
+      ],
+      "enumTitles": [
+        "Most popular first",
+        "Price: low to high",
+        "Price: high to low",
+        "Highest rated first",
+        "Newest first (categories)"
+      ],
+      "title": "Sort order",
       "type": "string"
     }
   },
   "required": [
-    "mode",
-    "proxyConfiguration"
+    "mode"
   ],
   "schemaVersion": 1,
   "title": "Technopark.ru Scraper Input",

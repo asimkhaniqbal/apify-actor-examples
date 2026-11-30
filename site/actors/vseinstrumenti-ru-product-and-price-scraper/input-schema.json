@@ -1,5 +1,5 @@
 {
-  "description": "Discover product/category/brand URLs for free via the sitemap, search VseInstrumenti.ru, browse a category, or fetch full product details by URL.",
+  "description": "Discover product/category/brand URLs from the catalog and search pages, search VseInstrumenti.ru, browse a category or brand, or fetch full product details by URL. The actor picks its proxy automatically — no proxy setup is needed.",
   "properties": {
     "categoryUrls": {
       "default": [],
@@ -19,7 +19,7 @@
     },
     "discoverUrlType": {
       "default": "product",
-      "description": "Which kind of URL to pull from the sitemap.",
+      "description": "Which kind of URL to discover.",
       "editor": "select",
       "enum": [
         "product",
@@ -35,16 +35,23 @@
       "title": "URL type to discover (mode=discoverUrls)",
       "type": "string"
     },
+    "inStockOnly": {
+      "default": false,
+      "description": "Only emit products the page marks as in stock. Products with no stock signal are excluded while this filter is on.",
+      "prefill": false,
+      "title": "In stock only",
+      "type": "boolean"
+    },
     "includeReviews": {
       "default": false,
-      "description": "When enabled, also visits each product's review page and attaches a `reviews` array (author, rating, date, text) to the record. Adds one extra page load per product.",
+      "description": "When enabled, attaches a `reviews` array (author, rating, date, text, pros, cons) to each product. Uses the site's public review API; adds a few small JSON requests per product.",
       "prefill": false,
       "title": "Include customer reviews (mode=productDetails)",
       "type": "boolean"
     },
     "maxItems": {
       "default": 20,
-      "description": "Hard cap on emitted records.",
+      "description": "Hard cap on emitted records. Category browsing returns about 40 products per page and is capped at 1,000 rows per run; split a very large category by price, rating or sub-category to collect more.",
       "maximum": 1000,
       "minimum": 1,
       "prefill": 20,
@@ -60,7 +67,7 @@
     },
     "maxReviews": {
       "default": 10,
-      "description": "Only used when `includeReviews` is enabled. Caps how many reviews are attached per product.",
+      "description": "Only used when `includeReviews` is enabled. Caps how many reviews are attached per product (newest first).",
       "maximum": 50,
       "minimum": 1,
       "prefill": 10,
@@ -81,9 +88,16 @@
       "title": "Min rating",
       "type": "integer"
     },
+    "minReviewCount": {
+      "description": "Only emit products with at least this many customer reviews. Leave empty for no minimum.",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Min review count",
+      "type": "integer"
+    },
     "mode": {
       "default": "discoverUrls",
-      "description": "What to fetch. `discoverUrls` scans the site's sitemap for product/category/brand URLs and needs no proxy in the common case (it automatically falls back to the residential proxy only if the free sitemap path gets blocked). The other three modes need the Russian residential proxy to bypass the site's anti-bot protection.",
+      "description": "What to fetch. `discoverUrls` discovers product/category/brand URLs from the site's search and catalog pages. The other modes fetch live storefront pages through the actor's automatic proxy.",
       "editor": "select",
       "enum": [
         "discoverUrls",
@@ -92,7 +106,7 @@
         "productDetails"
       ],
       "enumTitles": [
-        "Discover URLs from sitemap (free, no proxy)",
+        "Discover URLs",
         "Search products by keyword",
         "Browse a category or brand page",
         "Fetch product details by URL"
@@ -116,28 +130,8 @@
       "title": "Product URLs (mode=productDetails)",
       "type": "array"
     },
-    "proxyConfiguration": {
-      "default": {
-        "apifyProxyCountry": "RU",
-        "apifyProxyGroups": [
-          "RESIDENTIAL"
-        ],
-        "useApifyProxy": true
-      },
-      "description": "Used by search / byCategory / productDetails modes (VseInstrumenti.ru blocks non-Russian IPs at the WAF with a ServicePipe rotate-image CAPTCHA — a Russian residential proxy is required for those). For mode=discoverUrls this is only used as an automatic fallback if the free sitemap path gets blocked.",
-      "editor": "proxy",
-      "prefill": {
-        "apifyProxyCountry": "RU",
-        "apifyProxyGroups": [
-          "RESIDENTIAL"
-        ],
-        "useApifyProxy": true
-      },
-      "title": "Proxy configuration",
-      "type": "object"
-    },
     "searchQuery": {
-      "description": "Free-text keyword search, e.g. `дрель`, `bosch`.",
+      "description": "Free-text keyword search, e.g. `дрель`, `bosch`. A query that matches a category redirects to that category and is paginated there; other search result sets are single-page.",
       "editor": "textfield",
       "prefill": "дрель",
       "title": "Search query (mode=search)",
@@ -145,25 +139,27 @@
     },
     "sortBy": {
       "default": "",
-      "description": "How to sort results. Only applies to search and category browsing.",
+      "description": "How to sort results. Uses the site's own sort parameters where available; `discount` and `new` are applied client-side (newest is approximated by catalog ID). Only applies to search and category browsing.",
       "editor": "select",
       "enum": [
         "",
         "popular",
+        "reviews",
+        "rating",
         "priceAsc",
         "priceDesc",
-        "rating",
         "discount",
         "new"
       ],
       "enumTitles": [
         "(default — site relevance)",
         "Popularity",
+        "Number of reviews",
+        "Rating",
         "Price: low to high",
         "Price: high to low",
-        "Rating",
-        "Discount",
-        "Newest"
+        "Discount: largest first (client-side)",
+        "Newest: approximate by catalog ID"
       ],
       "prefill": "",
       "title": "Sort order (mode=search / byCategory)",

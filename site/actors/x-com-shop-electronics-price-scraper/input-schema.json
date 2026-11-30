@@ -1,5 +1,5 @@
 {
-  "description": "Search XCOM-SHOP (xcom-shop.ru), browse a category, or fetch full details for specific product URLs.",
+  "description": "Search XCOM-SHOP (xcom-shop.ru), browse catalog categories, fetch full product details, or collect customer reviews.",
   "properties": {
     "brand": {
       "description": "Only keep products whose brand matches this text (case-insensitive), e.g. `Huawei`.",
@@ -9,7 +9,7 @@
     },
     "category": {
       "default": "",
-      "description": "Top-level catalog category to browse. Leave as \"(none)\" and use \"Category URL / slug\" below for a specific sub-category instead.",
+      "description": "Browse a whole catalog section. Leave as \"(none)\" and use \"Category URLs / slugs\" below for specific sub-categories or filtered listings.",
       "editor": "select",
       "enum": [
         "",
@@ -31,7 +31,7 @@
         "ytsenennye_tovary"
       ],
       "enumTitles": [
-        "(none — use Category URL / slug instead)",
+        "(none — use Category URLs / slugs instead)",
         "Компьютеры и ноутбуки (Computers & laptops)",
         "Комплектующие для ПК и ноутбуков (PC & laptop components)",
         "Периферия и аксессуары (Peripherals & accessories)",
@@ -50,14 +50,16 @@
         "Распродажа (Clearance)"
       ],
       "prefill": "kompyutery_i_noytbyki",
-      "title": "Category (mode=byCategory)",
+      "title": "Top-level category (mode=byCategory)",
       "type": "string"
     },
-    "categoryUrl": {
-      "description": "Exact sub-category path, slug, or full URL for deeper browsing, e.g. `kompyutery_i_noytbyki/noytbyki` or `https://www.xcom-shop.ru/catalog/kompyutery_i_noytbyki/noytbyki/`. Overrides \"Category\" above if set.",
-      "editor": "textfield",
-      "title": "Category URL / slug (mode=byCategory)",
-      "type": "string"
+    "categoryUrls": {
+      "default": [],
+      "description": "One or more exact sub-category paths, slugs or full URLs, e.g. `kompyutery_i_noytbyki/noytbyki` or `https://www.xcom-shop.ru/catalog/kompyutery_i_noytbyki/noytbyki/`. Server-side filter paths work too, e.g. `.../filter/price=30000-40000/`. Overrides \"Category\" above when set.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Category URLs / slugs (mode=byCategory)",
+      "type": "array"
     },
     "inStockOnly": {
       "default": false,
@@ -66,12 +68,19 @@
       "title": "In stock only",
       "type": "boolean"
     },
+    "includeImages": {
+      "default": true,
+      "description": "Add product image URLs (full-size plus a thumbnail on listing records). Turn off for a leaner dataset.",
+      "prefill": true,
+      "title": "Include product images",
+      "type": "boolean"
+    },
     "maxItems": {
       "default": 20,
-      "description": "Hard cap on emitted records.",
-      "maximum": 2000,
+      "description": "Hard cap on emitted records (products in search/category/detail modes, review rows in reviews mode).",
+      "maximum": 5000,
       "minimum": 1,
-      "prefill": 20,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
@@ -82,6 +91,15 @@
       "title": "Max price (RUB)",
       "type": "integer"
     },
+    "maxReviewsPerProduct": {
+      "default": 10,
+      "description": "Cap on reviews returned for each product in productDetails and reviews modes. 0 = keep only the reviews embedded in the product page (usually 10).",
+      "maximum": 1000,
+      "minimum": 0,
+      "prefill": 10,
+      "title": "Max reviews per product",
+      "type": "integer"
+    },
     "minPrice": {
       "description": "Drop products cheaper than this price, in Russian rubles.",
       "maximum": 100000000,
@@ -89,19 +107,29 @@
       "title": "Min price (RUB)",
       "type": "integer"
     },
+    "minRating": {
+      "description": "Drop products rated below this value on the 0-5 scale. Products without a rating are kept.",
+      "editor": "number",
+      "maximum": 5,
+      "minimum": 0,
+      "title": "Minimum rating",
+      "type": "number"
+    },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to fetch: product search, a catalog category, full product details, or product reviews.",
       "editor": "select",
       "enum": [
         "search",
         "byCategory",
-        "productDetails"
+        "productDetails",
+        "reviews"
       ],
       "enumTitles": [
         "Search products",
-        "Browse a category",
-        "Fetch product details by URL"
+        "Browse categories",
+        "Fetch product details by URL",
+        "Collect product reviews"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -109,31 +137,23 @@
     },
     "productUrls": {
       "default": [],
-      "description": "Full XCOM-SHOP product page URLs to fetch details for, e.g. `https://www.xcom-shop.ru/huawei_mitchellg-w5611d_1106075.html`.",
+      "description": "XCOM-SHOP product page URLs, e.g. `https://www.xcom-shop.ru/huawei_mitchellg-w5611d_1106075.html`. Required for productDetails and reviews modes.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Product URLs (mode=productDetails)",
+      "title": "Product URLs (productDetails / reviews modes)",
       "type": "array"
     },
-    "proxyConfiguration": {
-      "default": {
-        "useApifyProxy": true
-      },
-      "description": "Not required for this site but kept available in case of future rate limiting. Defaults to Apify's free datacenter (AUTO) proxy group.",
-      "editor": "proxy",
-      "prefill": {
-        "useApifyProxy": true
-      },
-      "title": "Proxy configuration",
-      "type": "object"
-    },
-    "searchQuery": {
-      "default": "ноутбук",
-      "description": "Free-text search query (mode=search), e.g. product name, brand, or model.",
-      "editor": "textfield",
-      "prefill": "ноутбук",
-      "title": "Search query",
-      "type": "string"
+    "searchQueries": {
+      "default": [
+        "ноутбук"
+      ],
+      "description": "One or more free-text queries, e.g. `ноутбук`, `SSD Samsung`, `принтер HP`. Each query returns up to 100 results, collected in order and de-duplicated.",
+      "editor": "stringList",
+      "prefill": [
+        "ноутбук"
+      ],
+      "title": "Search queries (mode=search)",
+      "type": "array"
     },
     "sortBy": {
       "default": "popularity",

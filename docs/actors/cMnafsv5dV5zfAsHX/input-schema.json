@@ -1,6 +1,53 @@
 {
   "description": "Paste X post links, post IDs or profile handles. Choose whether to include replies, quote posts and author details.",
   "properties": {
+    "engagementTypes": {
+      "default": [
+        "reply",
+        "quote",
+        "retweet"
+      ],
+      "description": "Which public engagement types feed the audience rows when the audience export is on.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "reply",
+          "quote",
+          "retweet"
+        ],
+        "enumTitles": [
+          "Replies",
+          "Quote posts",
+          "Reposts"
+        ],
+        "type": "string"
+      },
+      "minItems": 1,
+      "prefill": [
+        "reply",
+        "quote",
+        "retweet"
+      ],
+      "title": "Engagement types in the audience",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "includeAudience": {
+      "default": false,
+      "description": "Add one row per unique account that replied to, quoted or reposted any requested post, plus optional person-to-post rows. Followers, following and list members are not available to logged-out visitors.",
+      "prefill": false,
+      "sectionCaption": "Audience export",
+      "sectionDescription": "Deduplicate people across all requested posts and engagement types. Regular post, reply and quote rows are still returned unless you turn them off.",
+      "title": "Build a deduplicated engaged audience",
+      "type": "boolean"
+    },
+    "includeAudienceEdges": {
+      "default": true,
+      "description": "Add one engagement row per person, post and engagement type, with reply or quote text and timestamps. Turn off for a compact people-only table.",
+      "prefill": true,
+      "title": "Include person-to-post rows",
+      "type": "boolean"
+    },
     "includeAuthorProfile": {
       "default": true,
       "description": "Attach the author's public profile details (followers, bio, verification) to every post, reply and quote row under author and authorProfile.",
@@ -20,6 +67,13 @@
       "description": "When a collected post is a reply, attach the post it answers under parentTweet.",
       "prefill": true,
       "title": "Include the post being replied to",
+      "type": "boolean"
+    },
+    "includeProfileDetails": {
+      "default": false,
+      "description": "Attach a bounded public profile snapshot (bio, followers, verification) to audience person rows using X's public profile lookup.",
+      "prefill": false,
+      "title": "Enrich audience profiles",
       "type": "boolean"
     },
     "includeQuotedTweet": {
@@ -57,6 +111,24 @@
       "title": "Include the full thread above a reply",
       "type": "boolean"
     },
+    "maxPeoplePerTweet": {
+      "default": 250,
+      "description": "Stop collecting each selected engagement type after this many unique people for a post (1-1000).",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 250,
+      "title": "Maximum people per engagement type per post",
+      "type": "integer"
+    },
+    "maxProfileLookups": {
+      "default": 100,
+      "description": "Maximum unique people to enrich when profile enrichment is on (1-500).",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 100,
+      "title": "Maximum profile enrichments",
+      "type": "integer"
+    },
     "maxQuotes": {
       "default": 50,
       "description": "How many quote posts to collect for each requested post (0-500).",
@@ -80,6 +152,15 @@
       "maximum": 500,
       "minimum": 0,
       "title": "Maximum retweeters per post",
+      "type": "integer"
+    },
+    "maxUniquePeople": {
+      "default": 1000,
+      "description": "Global cap after merging the same account across posts and engagement types (1-5000).",
+      "maximum": 5000,
+      "minimum": 1,
+      "prefill": 1000,
+      "title": "Maximum unique people in the audience",
       "type": "integer"
     },
     "tweetUrls": {
