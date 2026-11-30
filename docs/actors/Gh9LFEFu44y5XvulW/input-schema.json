@@ -1,0 +1,137 @@
+{
+  "description": "Scrape stockanalysis.com for stock overviews, financial statements, ETF data, IPO calendar, and stock lists.",
+  "properties": {
+    "financialType": {
+      "default": "income-statement",
+      "description": "Which financial statement to fetch (financials mode).",
+      "editor": "select",
+      "enum": [
+        "income-statement",
+        "balance-sheet",
+        "cash-flow-statement"
+      ],
+      "enumTitles": [
+        "Income Statement — revenue, earnings, margins",
+        "Balance Sheet — assets, liabilities, equity",
+        "Cash Flow Statement — operating, investing, financing"
+      ],
+      "prefill": "income-statement",
+      "title": "Financial statement type",
+      "type": "string"
+    },
+    "ipoStatus": {
+      "default": "all",
+      "description": "Filter IPOs by status (ipoCalendar mode).",
+      "editor": "select",
+      "enum": [
+        "upcoming",
+        "recent",
+        "all"
+      ],
+      "enumTitles": [
+        "Upcoming IPOs",
+        "Recent IPOs",
+        "All IPOs"
+      ],
+      "prefill": "all",
+      "title": "IPO status",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Maximum number of records to return.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "stockOverview",
+      "description": "What to scrape.",
+      "editor": "select",
+      "enum": [
+        "stockOverview",
+        "financials",
+        "etfOverview",
+        "ipoCalendar",
+        "stockList"
+      ],
+      "enumTitles": [
+        "Stock Overview — financial overview for a stock",
+        "Financials — income statement / balance sheet / cash flow",
+        "ETF Overview — ETF details and holdings",
+        "IPO Calendar — upcoming and recent IPOs",
+        "Stock List — browse stocks by exchange or market cap"
+      ],
+      "prefill": "stockOverview",
+      "title": "Mode",
+      "type": "string"
+    },
+    "period": {
+      "default": "annual",
+      "description": "Annual or quarterly reporting period.",
+      "editor": "select",
+      "enum": [
+        "annual",
+        "quarterly"
+      ],
+      "enumTitles": [
+        "Annual",
+        "Quarterly"
+      ],
+      "prefill": "annual",
+      "title": "Reporting period",
+      "type": "string"
+    },
+    "stockListType": {
+      "default": "large-cap",
+      "description": "Which stock list to browse (stockList mode).",
+      "editor": "select",
+      "enum": [
+        "all-stocks",
+        "large-cap",
+        "mid-cap",
+        "small-cap",
+        "micro-cap",
+        "nasdaq",
+        "nyse",
+        "amex"
+      ],
+      "enumTitles": [
+        "All Stocks",
+        "Large Cap (>$10B)",
+        "Mid Cap ($2B-$10B)",
+        "Small Cap ($300M-$2B)",
+        "Micro Cap (<$300M)",
+        "NASDAQ",
+        "NYSE",
+        "AMEX"
+      ],
+      "prefill": "large-cap",
+      "title": "Stock list type",
+      "type": "string"
+    },
+    "ticker": {
+      "description": "Stock or ETF ticker symbol (e.g. AAPL, SPY). Required for stockOverview, financials, and etfOverview modes.",
+      "editor": "textfield",
+      "prefill": "AAPL",
+      "title": "Ticker symbol",
+      "type": "string"
+    },
+    "tickers": {
+      "default": [],
+      "description": "List of stock/ETF ticker symbols to process in batch (for stockOverview and financials modes).",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Multiple tickers",
+      "type": "array"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Stock Analysis Scraper Input",
+  "type": "object"
+}

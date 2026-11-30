@@ -1,0 +1,136 @@
+{
+  "description": "Search Technopark.ru, browse a category, or fetch full product details.",
+  "properties": {
+    "categoryUrl": {
+      "description": "A full Technopark.ru category URL (e.g. `https://www.technopark.ru/noutbuki/`) or a bare slug (e.g. `noutbuki`). Find category slugs by browsing the site's catalog menu.",
+      "editor": "textfield",
+      "prefill": "noutbuki",
+      "title": "Category URL or slug (mode=byCategory)",
+      "type": "string"
+    },
+    "inStockOnly": {
+      "default": false,
+      "description": "Only emit products currently marked \"В наличии\" (in stock). Products with unknown stock status are kept.",
+      "prefill": false,
+      "title": "In stock only",
+      "type": "boolean"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Hard cap on emitted records.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 10,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Drop products more expensive than this (Russian rubles).",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Max price (RUB)",
+      "type": "integer"
+    },
+    "minPrice": {
+      "description": "Drop products cheaper than this (Russian rubles).",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Min price (RUB)",
+      "type": "integer"
+    },
+    "minRating": {
+      "default": "",
+      "description": "Drop products rated below this (1-5). Products without a visible rating are kept.",
+      "editor": "select",
+      "enum": [
+        "",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "enumTitles": [
+        "(no minimum)",
+        "1+",
+        "2+",
+        "3+",
+        "4+",
+        "5"
+      ],
+      "prefill": "",
+      "title": "Min rating",
+      "type": "string"
+    },
+    "minReviewCount": {
+      "description": "Drop products with fewer reviews than this. Only populated on mode=productDetails records (review counts aren't shown on listing cards); products without a known review count are kept.",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Min review count",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byCategory",
+        "productDetails"
+      ],
+      "enumTitles": [
+        "Search products",
+        "Browse a category",
+        "Fetch product details by URL"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "productUrls": {
+      "default": [],
+      "description": "Full Technopark.ru product page URLs to fetch full details for.",
+      "editor": "stringList",
+      "prefill": [
+        "https://www.technopark.ru/noutbuk-lenovo-ideapad-slim-3-15amn8-82xq00maps-782156/"
+      ],
+      "title": "Product URLs (mode=productDetails)",
+      "type": "array"
+    },
+    "proxyConfiguration": {
+      "default": {
+        "apifyProxyCountry": "RU",
+        "apifyProxyGroups": [
+          "RESIDENTIAL"
+        ],
+        "useApifyProxy": true
+      },
+      "description": "Apify residential proxy restricted to Russia — required to bypass Technopark's QRATOR WAF and IP-geography gate (see README \"Data Source\").",
+      "editor": "proxy",
+      "prefill": {
+        "apifyProxyCountry": "RU",
+        "apifyProxyGroups": [
+          "RESIDENTIAL"
+        ],
+        "useApifyProxy": true
+      },
+      "title": "Proxy configuration",
+      "type": "object"
+    },
+    "searchQuery": {
+      "default": "ноутбук",
+      "description": "Free-text search query, e.g. `ноутбук` (notebook) or a brand/model name.",
+      "editor": "textfield",
+      "prefill": "ноутбук",
+      "title": "Search query (mode=search)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode",
+    "proxyConfiguration"
+  ],
+  "schemaVersion": 1,
+  "title": "Technopark.ru Scraper Input",
+  "type": "object"
+}

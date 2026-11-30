@@ -1,0 +1,167 @@
+{
+  "description": "Search XCOM-SHOP (xcom-shop.ru), browse a category, or fetch full details for specific product URLs.",
+  "properties": {
+    "brand": {
+      "description": "Only keep products whose brand matches this text (case-insensitive), e.g. `Huawei`.",
+      "editor": "textfield",
+      "title": "Filter by brand",
+      "type": "string"
+    },
+    "category": {
+      "default": "",
+      "description": "Top-level catalog category to browse. Leave as \"(none)\" and use \"Category URL / slug\" below for a specific sub-category instead.",
+      "editor": "select",
+      "enum": [
+        "",
+        "kompyutery_i_noytbyki",
+        "komplektyyuschie_dlya_pk_i_noytbykov",
+        "periferiya_i_aksessyary",
+        "ofisnaya_tehnika_i_mebel",
+        "servery_i_shd",
+        "setevoe_oborydovanie",
+        "sistemy_bespereboynogo_pitaniya",
+        "portativnaya_tehnika_i_bytovaya_elektronika",
+        "programmnoe_obespechenie",
+        "sredstva_i_sistemy_bezopasnosti",
+        "elektrika_i_sistemy_elektropitaniya",
+        "stryktyrirovannaya_kabelnaya_sistema_sks",
+        "professionalnoe_aydiovideo_oborydovanie",
+        "klimaticheskie_i_inzhenernye_sistemy",
+        "instryment_izmeritelnoe_oborydovanie_i_tehnika",
+        "ytsenennye_tovary"
+      ],
+      "enumTitles": [
+        "(none — use Category URL / slug instead)",
+        "Компьютеры и ноутбуки (Computers & laptops)",
+        "Комплектующие для ПК и ноутбуков (PC & laptop components)",
+        "Периферия и аксессуары (Peripherals & accessories)",
+        "Офисная техника и мебель (Office equipment & furniture)",
+        "Серверы и СХД (Servers & storage)",
+        "Сетевое оборудование (Networking equipment)",
+        "Системы бесперебойного питания (UPS systems)",
+        "Портативная техника и бытовая электроника (Portable & consumer electronics)",
+        "Программное обеспечение (Software)",
+        "Средства и системы безопасности (Security systems)",
+        "Электрика и системы электропитания (Electrical & power systems)",
+        "Структурированная кабельная система, СКС (Structured cabling)",
+        "Профессиональное аудио/видео оборудование (Pro audio/video)",
+        "Климатические и инженерные системы (Climate & engineering systems)",
+        "Инструмент, измерительное оборудование и техника (Tools & measuring equipment)",
+        "Распродажа (Clearance)"
+      ],
+      "prefill": "kompyutery_i_noytbyki",
+      "title": "Category (mode=byCategory)",
+      "type": "string"
+    },
+    "categoryUrl": {
+      "description": "Exact sub-category path, slug, or full URL for deeper browsing, e.g. `kompyutery_i_noytbyki/noytbyki` or `https://www.xcom-shop.ru/catalog/kompyutery_i_noytbyki/noytbyki/`. Overrides \"Category\" above if set.",
+      "editor": "textfield",
+      "title": "Category URL / slug (mode=byCategory)",
+      "type": "string"
+    },
+    "inStockOnly": {
+      "default": false,
+      "description": "Only emit products currently marked as available/in stock.",
+      "prefill": false,
+      "title": "In stock only",
+      "type": "boolean"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Hard cap on emitted records.",
+      "maximum": 2000,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Drop products more expensive than this price, in Russian rubles.",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "Max price (RUB)",
+      "type": "integer"
+    },
+    "minPrice": {
+      "description": "Drop products cheaper than this price, in Russian rubles.",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "Min price (RUB)",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byCategory",
+        "productDetails"
+      ],
+      "enumTitles": [
+        "Search products",
+        "Browse a category",
+        "Fetch product details by URL"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "productUrls": {
+      "default": [],
+      "description": "Full XCOM-SHOP product page URLs to fetch details for, e.g. `https://www.xcom-shop.ru/huawei_mitchellg-w5611d_1106075.html`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Product URLs (mode=productDetails)",
+      "type": "array"
+    },
+    "proxyConfiguration": {
+      "default": {
+        "useApifyProxy": true
+      },
+      "description": "Not required for this site but kept available in case of future rate limiting. Defaults to Apify's free datacenter (AUTO) proxy group.",
+      "editor": "proxy",
+      "prefill": {
+        "useApifyProxy": true
+      },
+      "title": "Proxy configuration",
+      "type": "object"
+    },
+    "searchQuery": {
+      "default": "ноутбук",
+      "description": "Free-text search query (mode=search), e.g. product name, brand, or model.",
+      "editor": "textfield",
+      "prefill": "ноутбук",
+      "title": "Search query",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "popularity",
+      "description": "Sort order for category listings. Ignored in other modes.",
+      "editor": "select",
+      "enum": [
+        "popularity",
+        "priceAsc",
+        "priceDesc",
+        "name",
+        "availability"
+      ],
+      "enumTitles": [
+        "Most popular",
+        "Price: low to high",
+        "Price: high to low",
+        "Name (A-Z)",
+        "Availability"
+      ],
+      "prefill": "popularity",
+      "title": "Sort order (mode=byCategory)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "X-Com Shop Scraper Input",
+  "type": "object"
+}

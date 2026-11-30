@@ -1,0 +1,179 @@
+{
+  "description": "Discover product/category/brand URLs for free via the sitemap, search VseInstrumenti.ru, browse a category, or fetch full product details by URL.",
+  "properties": {
+    "categoryUrls": {
+      "default": [],
+      "description": "Full VseInstrumenti.ru category or brand URLs to browse, e.g. `https://www.vseinstrumenti.ru/category/klejkaya-lenta-6535/` or `https://www.vseinstrumenti.ru/brand/makita-1/`. Use mode=discoverUrls to find more.",
+      "editor": "stringList",
+      "prefill": [
+        "https://www.vseinstrumenti.ru/category/klejkaya-lenta-6535/"
+      ],
+      "title": "Category or brand URLs (mode=byCategory)",
+      "type": "array"
+    },
+    "discoverKeyword": {
+      "description": "Only keep discovered URLs containing this text (case-insensitive), e.g. `makita` or `drel`. Leave empty for no filter.",
+      "editor": "textfield",
+      "title": "URL keyword filter (mode=discoverUrls)",
+      "type": "string"
+    },
+    "discoverUrlType": {
+      "default": "product",
+      "description": "Which kind of URL to pull from the sitemap.",
+      "editor": "select",
+      "enum": [
+        "product",
+        "category",
+        "brand"
+      ],
+      "enumTitles": [
+        "Product pages (/product/...)",
+        "Category listing pages (/category/...)",
+        "Brand pages (/brand/...)"
+      ],
+      "prefill": "product",
+      "title": "URL type to discover (mode=discoverUrls)",
+      "type": "string"
+    },
+    "includeReviews": {
+      "default": false,
+      "description": "When enabled, also visits each product's review page and attaches a `reviews` array (author, rating, date, text) to the record. Adds one extra page load per product.",
+      "prefill": false,
+      "title": "Include customer reviews (mode=productDetails)",
+      "type": "boolean"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Hard cap on emitted records.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Drop products more expensive than this (in Russian rubles).",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "Max price (RUB)",
+      "type": "integer"
+    },
+    "maxReviews": {
+      "default": 10,
+      "description": "Only used when `includeReviews` is enabled. Caps how many reviews are attached per product.",
+      "maximum": 50,
+      "minimum": 1,
+      "prefill": 10,
+      "title": "Max reviews per product (mode=productDetails)",
+      "type": "integer"
+    },
+    "minPrice": {
+      "description": "Drop products cheaper than this (in Russian rubles).",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "Min price (RUB)",
+      "type": "integer"
+    },
+    "minRating": {
+      "description": "Drop products rated below this (1-5 scale).",
+      "maximum": 5,
+      "minimum": 1,
+      "title": "Min rating",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "discoverUrls",
+      "description": "What to fetch. `discoverUrls` scans the site's sitemap for product/category/brand URLs and needs no proxy in the common case (it automatically falls back to the residential proxy only if the free sitemap path gets blocked). The other three modes need the Russian residential proxy to bypass the site's anti-bot protection.",
+      "editor": "select",
+      "enum": [
+        "discoverUrls",
+        "search",
+        "byCategory",
+        "productDetails"
+      ],
+      "enumTitles": [
+        "Discover URLs from sitemap (free, no proxy)",
+        "Search products by keyword",
+        "Browse a category or brand page",
+        "Fetch product details by URL"
+      ],
+      "prefill": "discoverUrls",
+      "title": "Mode",
+      "type": "string"
+    },
+    "onSaleOnly": {
+      "default": false,
+      "description": "Only emit products that currently have a discount applied.",
+      "prefill": false,
+      "title": "On sale only",
+      "type": "boolean"
+    },
+    "productUrls": {
+      "default": [],
+      "description": "Full product page URLs (`https://www.vseinstrumenti.ru/product/...`). Bare numeric IDs are not supported for this site — use mode=discoverUrls to collect full URLs first.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Product URLs (mode=productDetails)",
+      "type": "array"
+    },
+    "proxyConfiguration": {
+      "default": {
+        "apifyProxyCountry": "RU",
+        "apifyProxyGroups": [
+          "RESIDENTIAL"
+        ],
+        "useApifyProxy": true
+      },
+      "description": "Used by search / byCategory / productDetails modes (VseInstrumenti.ru blocks non-Russian IPs at the WAF with a ServicePipe rotate-image CAPTCHA — a Russian residential proxy is required for those). For mode=discoverUrls this is only used as an automatic fallback if the free sitemap path gets blocked.",
+      "editor": "proxy",
+      "prefill": {
+        "apifyProxyCountry": "RU",
+        "apifyProxyGroups": [
+          "RESIDENTIAL"
+        ],
+        "useApifyProxy": true
+      },
+      "title": "Proxy configuration",
+      "type": "object"
+    },
+    "searchQuery": {
+      "description": "Free-text keyword search, e.g. `дрель`, `bosch`.",
+      "editor": "textfield",
+      "prefill": "дрель",
+      "title": "Search query (mode=search)",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "",
+      "description": "How to sort results. Only applies to search and category browsing.",
+      "editor": "select",
+      "enum": [
+        "",
+        "popular",
+        "priceAsc",
+        "priceDesc",
+        "rating",
+        "discount",
+        "new"
+      ],
+      "enumTitles": [
+        "(default — site relevance)",
+        "Popularity",
+        "Price: low to high",
+        "Price: high to low",
+        "Rating",
+        "Discount",
+        "Newest"
+      ],
+      "prefill": "",
+      "title": "Sort order (mode=search / byCategory)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "VseInstrumenti.ru Scraper Input",
+  "type": "object"
+}

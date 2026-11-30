@@ -1,0 +1,209 @@
+{
+  "description": "Search rs24.ru, browse a category or brand, fetch full product cards, or map a category's facets. No proxy or account setup is needed.",
+  "properties": {
+    "availability": {
+      "default": "any",
+      "description": "Keep only products with the selected stock status.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "in_stock",
+        "on_another_wh",
+        "on_order"
+      ],
+      "enumTitles": [
+        "Any availability",
+        "In stock",
+        "Available at other warehouses",
+        "On order"
+      ],
+      "prefill": "any",
+      "title": "Availability",
+      "type": "string"
+    },
+    "brand": {
+      "default": "",
+      "description": "A brand name used as a filter (e.g. IEK), or a brand slug/URL for byBrand (e.g. iek or https://rs24.ru/brands/iek). Get slugs from the Category & brand breakdown mode.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Brand (filter for search / byCategory; required for byBrand)",
+      "type": "string"
+    },
+    "categoryUrls": {
+      "default": [],
+      "description": "rs24.ru catalog URLs, category slugs, or numeric category ids. Examples: https://rs24.ru/catalog/rozetki-22, rozetki-22, 398. Broad categories return all products underneath them.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Categories (mode=byCategory / categoryFacets)",
+      "type": "array"
+    },
+    "hasImage": {
+      "default": false,
+      "description": "Use rs24.ru's with-photo filter.",
+      "prefill": false,
+      "title": "Only products with a photo",
+      "type": "boolean"
+    },
+    "includeDetails": {
+      "default": false,
+      "description": "Fetch each listed product's page for its long description, full image gallery, certificates, characteristics and analog/related products. Adds one request per product.",
+      "prefill": false,
+      "sectionCaption": "Details and stock",
+      "title": "Enrich search/category rows with full product details",
+      "type": "boolean"
+    },
+    "includeStockByBranch": {
+      "default": true,
+      "description": "Fetch rs24.ru's per-branch and supplier stock breakdown for product-detail rows (and enriched rows). Adds one request per product.",
+      "prefill": true,
+      "title": "Include per-branch stock",
+      "type": "boolean"
+    },
+    "madeInRussia": {
+      "default": false,
+      "description": "Use rs24.ru's made-in-Russia filter.",
+      "prefill": false,
+      "title": "Only made in Russia",
+      "type": "boolean"
+    },
+    "maxItems": {
+      "default": 10,
+      "description": "Hard cap on emitted records for the whole run. rs24.ru caps one query at 1,000 rows; use filters or several categories/queries to collect more.",
+      "maximum": 10000,
+      "minimum": 1,
+      "prefill": 1,
+      "sectionCaption": "Output",
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "default": 0,
+      "description": "Highest price in rubles. 0 means no maximum.",
+      "maximum": 100000000,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Maximum price (RUB)",
+      "type": "integer"
+    },
+    "minPrice": {
+      "default": 0,
+      "description": "Lowest price in rubles. 0 means no minimum.",
+      "maximum": 100000000,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Minimum price (RUB)",
+      "type": "integer"
+    },
+    "minpromtorgRegistry": {
+      "default": false,
+      "description": "Use rs24.ru's registry filter.",
+      "prefill": false,
+      "title": "Only products in the MINPROMTORG registry",
+      "type": "boolean"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to collect from rs24.ru. Search finds products by keyword; Browse a category or brand pages through the catalog; Product details returns full cards; Category & brand breakdown maps the assortment.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byCategory",
+        "byBrand",
+        "productDetails",
+        "categoryFacets"
+      ],
+      "enumTitles": [
+        "Search by keyword",
+        "Browse a category",
+        "Browse a brand",
+        "Product details (URLs or IDs)",
+        "Category & brand breakdown"
+      ],
+      "prefill": "productDetails",
+      "sectionCaption": "What to scrape",
+      "title": "Mode",
+      "type": "string"
+    },
+    "onlyDiscounted": {
+      "default": false,
+      "description": "Use rs24.ru's sale filter.",
+      "prefill": false,
+      "title": "Only discounted products",
+      "type": "boolean"
+    },
+    "onlyNew": {
+      "default": false,
+      "description": "Use rs24.ru's new-items filter.",
+      "prefill": false,
+      "title": "Only new products",
+      "type": "boolean"
+    },
+    "productUrls": {
+      "default": [],
+      "description": "Product page URLs (https://rs24.ru/product/66065) or bare numeric product IDs (66065).",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [
+        "https://rs24.ru/product/66065"
+      ],
+      "sectionCaption": "Product details",
+      "title": "Product URLs or IDs (mode=productDetails)",
+      "type": "array"
+    },
+    "searchQueries": {
+      "description": "One or more keywords in Russian, e.g. розетка (socket), кабель (cable), автомат (circuit breaker). The legacy single-value field searchQuery is still accepted.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [
+        "розетка"
+      ],
+      "sectionCaption": "Search and browse",
+      "title": "Search queries (mode=search)",
+      "type": "array"
+    },
+    "sortBy": {
+      "default": "RELEVANCE",
+      "description": "Order used by rs24.ru for search and category results.",
+      "editor": "select",
+      "enum": [
+        "RELEVANCE",
+        "PRICE_ASC",
+        "PRICE_DESC",
+        "QUANTITY_ASC",
+        "QUANTITY_DESC",
+        "SALE_ASC",
+        "SALE_DESC",
+        "DESCRIPTION_ASC",
+        "DESCRIPTION_DESC"
+      ],
+      "enumTitles": [
+        "Relevance",
+        "Price: low to high",
+        "Price: high to low",
+        "Stock: low to high",
+        "Stock: high to low",
+        "Discount: low to high",
+        "Discount: high to low",
+        "Name: A to Z",
+        "Name: Z to A"
+      ],
+      "prefill": "RELEVANCE",
+      "sectionCaption": "Filters and sorting",
+      "title": "Sort results by",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Russkiy Svet (rs24.ru) Scraper Input",
+  "type": "object"
+}
