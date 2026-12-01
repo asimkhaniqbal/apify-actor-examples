@@ -1,52 +1,185 @@
 {
-  "description": "Search Takealot products, get daily deals, browse categories, or fetch product details.",
+  "description": "Search Takealot, browse a department or category, pull the featured deals, or open products by ID or URL. Prices are in South African Rand (ZAR).",
   "properties": {
-    "categorySlug": {
-      "description": "Category path from the Takealot URL, e.g. 'electronics/phones' or 'computers-and-tablets'.",
+    "brand": {
+      "description": "Only products from this brand, spelled as Takealot does (e.g. Samsung, Russell Hobbs).",
       "editor": "textfield",
-      "title": "Category slug (mode=categoryBrowse)",
+      "title": "Brand",
+      "type": "string"
+    },
+    "categorySlug": {
+      "description": "A Takealot category URL (https://www.takealot.com/computers/laptops-27404), a path (computers/laptops-27404), or a category slug (laptops-27404). Optional when a department is selected.",
+      "editor": "textfield",
+      "title": "Category URL or slug (mode=categoryBrowse)",
+      "type": "string"
+    },
+    "dealType": {
+      "default": "Featured Deals",
+      "description": "Which Takealot deal collection to read.",
+      "editor": "select",
+      "enum": [
+        "Featured Deals",
+        "Black Friday",
+        "Bundle Deals",
+        "TakealotMORE Deals"
+      ],
+      "enumTitles": [
+        "Featured Deals",
+        "Black Friday",
+        "Bundle Deals",
+        "TakealotMORE Deals"
+      ],
+      "prefill": "Featured Deals",
+      "title": "Deal type (mode=dailyDeals)",
+      "type": "string"
+    },
+    "dealsOnly": {
+      "default": false,
+      "description": "Only products in Takealot's Featured Deals (applies to search and category browsing).",
+      "prefill": false,
+      "title": "Featured deals only",
+      "type": "boolean"
+    },
+    "department": {
+      "default": "",
+      "description": "Limit search, category browsing or daily deals to one Takealot department.",
+      "editor": "select",
+      "enum": [
+        "",
+        "automotive",
+        "baby",
+        "beauty",
+        "books",
+        "cameras",
+        "camping-outdoor",
+        "cellular-gps",
+        "computers",
+        "diy-tools-machinery",
+        "fashion",
+        "gaming",
+        "pool-garden",
+        "health",
+        "home-kitchen",
+        "household-food-beverages",
+        "liquor",
+        "luggage-travel",
+        "movies",
+        "music",
+        "office-stationery",
+        "pets",
+        "sport",
+        "tv-audio-video",
+        "toys",
+        "vouchers"
+      ],
+      "enumTitles": [
+        "Any department",
+        "Automotive",
+        "Baby & Toddler",
+        "Beauty",
+        "Books",
+        "Cameras",
+        "Camping & Outdoors",
+        "Cellphones & Wearables",
+        "Computers & Tablets",
+        "DIY Tools & Machinery",
+        "Fashion",
+        "Gaming",
+        "Garden, Pool & Patio",
+        "Health",
+        "Home & Kitchen",
+        "Household, Food & Beverages",
+        "Liquor",
+        "Luggage & Travel",
+        "Movies & Series",
+        "Music",
+        "Office & Stationery",
+        "Pets",
+        "Sport",
+        "TV, Audio & Video",
+        "Toys",
+        "Vouchers"
+      ],
+      "sectionCaption": "Search filters",
+      "title": "Department (optional scope)",
       "type": "string"
     },
     "inStockOnly": {
       "default": false,
-      "description": "Only include products currently in stock.",
+      "description": "Only products Takealot shows as in stock now (excludes lead-time items).",
       "prefill": false,
       "title": "In stock only",
       "type": "boolean"
     },
-    "keyword": {
-      "description": "Keyword to search for (mode=search).",
-      "editor": "textfield",
-      "prefill": "samsung",
-      "title": "Search keyword",
-      "type": "string"
+    "includeDetails": {
+      "default": false,
+      "description": "Open each search/category/deal product page to add description, specifications, barcode, seller offers and category path. One extra request per product.",
+      "prefill": false,
+      "title": "Add product-page details",
+      "type": "boolean"
+    },
+    "includeReviews": {
+      "default": false,
+      "description": "Add actual customer reviews (rating, title, text, date, upvotes) for product details. Reviewer names and account IDs are never included.",
+      "prefill": false,
+      "title": "Include review text",
+      "type": "boolean"
     },
     "maxItems": {
       "default": 20,
-      "description": "Maximum number of products to return.",
-      "maximum": 500,
+      "description": "Hard cap on the number of product records returned across all queries.",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 20,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Filter products with price below this value (in South African Rand).",
+      "description": "Only products priced at or below this many rand.",
       "maximum": 1000000,
       "minimum": 0,
       "title": "Maximum price (ZAR)",
       "type": "integer"
     },
+    "maxReviewsPerProduct": {
+      "default": 10,
+      "description": "How many reviews to read per product when review text is enabled.",
+      "maximum": 50,
+      "minimum": 0,
+      "title": "Max reviews per product",
+      "type": "integer"
+    },
     "minPrice": {
-      "description": "Filter products with price above this value (in South African Rand).",
+      "description": "Only products priced at or above this many rand.",
       "maximum": 1000000,
       "minimum": 0,
       "title": "Minimum price (ZAR)",
       "type": "integer"
     },
+    "minRating": {
+      "default": "0",
+      "description": "Only products rated at least this many stars.",
+      "editor": "select",
+      "enum": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "enumTitles": [
+        "Any rating",
+        "1 star and up",
+        "2 stars and up",
+        "3 stars and up",
+        "4 stars and up"
+      ],
+      "title": "Minimum rating",
+      "type": "string"
+    },
     "mode": {
       "default": "search",
-      "description": "What to scrape from Takealot.",
+      "description": "What to collect from takealot.com.",
       "editor": "select",
       "enum": [
         "search",
@@ -56,41 +189,55 @@
       ],
       "enumTitles": [
         "Search products by keyword",
-        "Product details by product ID",
-        "Browse by category",
-        "Daily deals"
+        "Product details by ID or URL",
+        "Browse a department or category",
+        "Featured daily deals"
       ],
       "prefill": "search",
+      "sectionCaption": "What to scrape",
       "title": "Mode",
       "type": "string"
     },
     "productIds": {
       "default": [],
-      "description": "Takealot product IDs (numeric, e.g. 72830789).",
+      "description": "Numeric Takealot IDs (72830789), PLID codes (PLID72830789), or full product URLs.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Product IDs (mode=productDetails)",
+      "title": "Product IDs or URLs (mode=productDetails)",
+      "type": "array"
+    },
+    "searchQueries": {
+      "default": [
+        "samsung"
+      ],
+      "description": "One or more keywords to search for. Each query is paged until Max items is reached or Takealot runs out of results.",
+      "editor": "stringList",
+      "prefill": [
+        "samsung"
+      ],
+      "title": "Search queries (mode=search)",
       "type": "array"
     },
     "sortBy": {
       "default": "relevance",
-      "description": "How to sort search results.",
+      "description": "Order of results, using Takealot's own sort options.",
       "editor": "select",
       "enum": [
         "relevance",
         "price_asc",
         "price_desc",
         "rating_desc",
-        "new_arrivals"
+        "newest"
       ],
       "enumTitles": [
         "Relevance",
         "Price: Low to High",
         "Price: High to Low",
         "Top Rated",
-        "New Arrivals"
+        "Newest Arrivals"
       ],
       "prefill": "relevance",
+      "sectionCaption": "Output",
       "title": "Sort by",
       "type": "string"
     }
