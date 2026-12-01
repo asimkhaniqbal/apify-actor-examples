@@ -4,127 +4,148 @@
 
 # Understat League, Team & Player xG Extractor
 
-Understat tracks expected goals (xG) and related shot-quality metrics for six major football leagues, season by season. This actor pulls that data three ways: every player's season line for a league, every team's season aggregate, or one player's full match-by-match xG history.
+Understat publishes shot-quality football numbers for six European leagues: expected goals (xG), expected assists (xA), non-penalty xG, xGChain, xGBuildup, PPDA, deep completions and win probabilities. This actor turns those pages into clean JSON rows for a whole league, a team, a player, a match or a single shot.
 
-## What this actor does
+It reads Understat live when the site is reachable. Understat has been offline since 2 November 2026, so the actor also serves the same Understat figures from a public archive for the Big 5 leagues, 2017/18 through 2025/26. Every row says where it came from in `dataSource`.
 
-- **League stats** — every player's season totals (goals, assists, xG, xA, xGChain, xGBuildup, cards, shots, minutes) for a league and season
-- **Team stats** — season aggregates per team (games, xG, xGA, goals for/against, wins/draws/losses)
-- **Player stats** — match-by-match history for one player, found by ID or by name lookup
-- **Six leagues** — Premier League, La Liga, Bundesliga, Serie A, Ligue 1, and the Russian Premier League
-- **Season-scoped** — pick any season by its start year (e.g. `2024` for the 2024/25 season)
-- Fields Understat doesn't report for a given player or team are left out of the record rather than sent as `null`
+## Seven ways to extract
 
-## Output per player (`mode: leagueStats`)
+| Mode | One row per | Use it for |
+|---|---|---|
+| `leaguePlayers` | player-season | Full scoring and xG table for a league |
+| `leagueTeams` | team-season | Standings, xG/xGA, xPTS, PPDA, deep completions |
+| `leagueMatches` | match | Results, home/away xG, win/draw/loss probabilities |
+| `playerMatches` | player-match | A player's game log with minutes, goals, xG, xA and cards |
+| `playerSeasons` | player-season | A player's season-by-season history |
+| `playerShots` | shot | Every shot a player took, with pitch coordinates |
+| `matchShots` | shot | Every shot in one match, both teams |
 
-- `playerId`, `playerName`
-- `team`, `position`
-- `games`, `goals`, `assists`
-- `xG`, `xA` — expected goals / expected assists
-- `xGChain` — total xG from every action in a possession chain that led to a shot, credited to everyone involved
-- `xGBuildup` — same as `xGChain` but excluding the shot and the final (key) pass
-- `yellowCards`, `redCards`, `shots`, `minutesPlayed`
-- `season`, `league`
-- `playerUrl` — link to the player's Understat page
-- `scrapedAt`
+`maxItems` stops the run at any number from 1 to 10,000. Natural-key deduplication means you never get the same player-season, match or shot twice.
 
-## Output per team (`mode: teamStats`)
+## Inputs
 
-- `teamId`, `teamName`
-- `games` — matches played so far in the season
-- `xG`, `xGA` — total expected goals for and against
-- `goalsFor`, `goalsAgainst`
-- `wins`, `draws`, `losses`
-- `season`, `league`
-- `teamUrl`
-- `scrapedAt`
-
-## Output per match (`mode: playerStats`)
-
-- `playerId`, `playerName`
-- `matchId`, `matchDate`, `season`
-- `team` — the player's club in that match
-- `xG`, `xA`
-- `goals`, `assists`, `shots`, `keyPasses`, `minutesPlayed`, `position`
-- `yellowCard`, `redCard` — boolean flags
-- `scrapedAt`
-
-## Input
-
-| Field | Type | Default | Description |
+| Field | Type | Default | Notes |
 |---|---|---|---|
-| `mode` | string | `leagueStats` | `leagueStats` / `teamStats` / `playerStats` |
-| `league` | string | `EPL` | `EPL` / `La_liga` / `Bundesliga` / `Serie_A` / `Ligue_1` / `RFPL` |
-| `season` | string | `2024` | Season start year, e.g. `2024` for 2024/25 |
-| `teamName` | string | – | Partial, case-insensitive team name filter (mode=`teamStats`) |
-| `playerId` | string | – | Understat player ID (mode=`playerStats`); find one via `leagueStats` output |
-| `playerName` | string | – | Partial name filter (`leagueStats`), or player lookup when `playerId` isn't set (`playerStats`) |
-| `maxItems` | integer | `10` | Maximum number of records to return (1–500) |
+| `mode` | select | `leaguePlayers` | One of the seven modes above |
+| `league` | select | `EPL` | EPL, La Liga, Bundesliga, Serie A, Ligue 1, RFPL |
+| `season` | text | `2024` | Season start year; `2024` and `2024/25` both mean 2024/25 |
+| `teamName` | text | – | Partial team filter for player, team and match rows |
+| `playerId` | text | – | Understat player ID or player-page URL |
+| `playerName` | text | – | Partial name filter, or player lookup when no ID is given. Accent-folded: `Ødegaard` matches `Odegaard` |
+| `matchId` | text | – | Understat match ID or match-page URL (required for `matchShots`) |
+| `maxItems` | integer | `10` | 1–10,000 |
+| `source` | select | `auto` | `auto` tries live first, then archive; `live` and `archive` force one path |
 
-### Example: full Premier League player table for a season
+Legacy tasks that still send `mode: leagueStats`, `teamStats` or `playerStats` keep working: they are mapped in code to `leaguePlayers`, `leagueTeams` and `playerMatches`.
+
+## Output
+
+Every row carries `recordType`, `dataSource` and `scrapedAt`. Empty values are omitted rather than sent as `null`. Player rows from the live player endpoint or a Wayback player page omit `league` when the source does not identify the competition; league-table and archive rows always include it.
+
+### Player-season rows (`leaguePlayers`, `playerSeasons`)
+
+`playerId`, `playerName`, `team`, `position`, `games`, `goals`, `assists`, `shots`, `keyPasses`, `xG`, `xA`, `npxG`, `nonPenaltyGoals`, `xGChain`, `xGBuildup`, `xGPer90`, `xAPer90`, `yellowCards`, `redCards`, `minutesPlayed`, `season`, `league`, `playerUrl`, `recordType`, `dataSource`.
+
+### Team-season rows (`leagueTeams`)
+
+`rank`, `teamId`, `teamName`, `games`, `wins`, `draws`, `losses`, `goalsFor`, `goalsAgainst`, `points`, `xG`, `xGA`, `npxG`, `npxGA`, `npxGD`, `xPTS`, `ppda`, `ppdaAllowed`, `deep`, `deepAllowed`, `xGPerGame`, `xGAPerGame`, `season`, `league`, `teamUrl`.
+
+### Match rows (`leagueMatches`)
+
+`matchId`, `matchDate`, `homeTeam`, `awayTeam`, `homeTeamId`, `awayTeamId`, `homeGoals`, `awayGoals`, `homeXG`, `awayXG`, `totalXG`, `result` (`homeWin` / `draw` / `awayWin`), `homeWinProbability`, `drawProbability`, `awayWinProbability`, `isPlayed`, `season`, `league`, `matchUrl`.
+
+### Player-match rows (`playerMatches`)
+
+`playerId`, `playerName`, `matchId`, `matchDate`, `team`, `opponent`, `homeAway`, `season`, `roster_id`, `xG`, `xA`, `npxG`, `nonPenaltyGoals`, `xGChain`, `xGBuildup`, `goals`, `assists`, `shots`, `keyPasses`, `minutesPlayed`, `position`, `yellowCard`, `redCard`, `league`, `matchUrl`.
+
+### Shot rows (`playerShots`, `matchShots`)
+
+`shotId`, `matchId`, `matchDate`, `playerId`, `playerName`, `team`, `opponent`, `homeAway`, `minute`, `x`, `y`, `xG`, `result`, `situation`, `shotType`, `assistedBy`, `lastAction`, `season`, `league`.
+
+`x` and `y` use Understat's 0–1 pitch coordinates. `x` runs toward the goal being attacked; `y` runs across the pitch.
+
+## Examples
+
+Full Premier League player table for 2024/25:
 
 ```json
-{
-  "mode": "leagueStats",
-  "league": "EPL",
-  "season": "2024",
-  "maxItems": 50
-}
+{ "mode": "leaguePlayers", "league": "EPL", "season": "2024", "maxItems": 600 }
 ```
 
-### Example: La Liga team season aggregates
+La Liga team table:
 
 ```json
-{
-  "mode": "teamStats",
-  "league": "La_liga",
-  "season": "2024",
-  "maxItems": 20
-}
+{ "mode": "leagueTeams", "league": "La_liga", "season": "2024", "maxItems": 20 }
 ```
 
-### Example: one player's match-by-match xG by name lookup
+Every Arsenal match in a season:
 
 ```json
-{
-  "mode": "playerStats",
-  "league": "EPL",
-  "season": "2024",
-  "playerName": "Salah",
-  "maxItems": 40
-}
+{ "mode": "leagueMatches", "league": "EPL", "season": "2024", "teamName": "Arsenal", "maxItems": 38 }
 ```
+
+One player's match log, found by name:
+
+```json
+{ "mode": "playerMatches", "league": "EPL", "season": "2024", "playerName": "Salah" }
+```
+
+Every shot in one match:
+
+```json
+{ "mode": "matchShots", "league": "EPL", "season": "2024", "matchId": "26602", "maxItems": 50 }
+```
+
+## Data source and the 2026 outage
+
+Understat went offline on 2 November 2026 and has not returned. The actor therefore works in two layers:
+
+1. Live Understat endpoints and pages, used automatically when they answer.
+2. An archived Understat dataset for the Big 5 leagues from 2017/18 to 2025/26, used when live Understat is unavailable. RFPL and 2014–2016 rows are included when a Wayback snapshot exists.
+
+The archived rows are Understat's own figures, not a different xG model. The `dataSource` field tells you which layer produced a row: `understat-live`, `understat-archive` or `wayback-archive`. The run status message names the source and, for Wayback, the snapshot timestamp.
+
+Two honest limits follow from the outage:
+
+- **Current 2026/27 season rows** need live Understat. No cookieless archive of that season exists, so the actor returns no current-season rows until the site is back. Use 2025 or earlier to keep working today.
+- **RFPL and pre-2017 seasons** have thinner archive coverage than the Big 5. The actor tries Wayback and returns a clear status message when no snapshot exists. Some early-season snapshots are truncated (for example Serie A 2016 player tables); team and match rows can still work from the same snapshot.
 
 ## Use cases
 
-- **Scouting reports** — rank a league's players by xG overperformance (goals minus xG) to spot finishing quality
-- **Team form tracking** — watch a team's xG/xGA trend across a season for over/under-performance signals
-- **Fantasy football research** — compare xA and shot volume across a league's attacking players
-- **Match-by-match analysis** — chart one player's xG contribution game by game for a season
-- **Historical comparisons** — pull the same league and mode across multiple seasons to compare year over year
+- Build a league xG table and rank teams by expected points versus actual points.
+- Compare a player's goals with xG and non-penalty xG across seasons.
+- Chart a player's shot locations and finishing over a season.
+- Pull every match in a league with win probabilities for a model.
+- Feed a scouting or fantasy model a clean player-match log without scraping HTML.
 
 ## FAQ
 
 **Is this affiliated with Understat?**
-No. This is an independent third-party actor that reads Understat's own publicly available data; it is not affiliated with, endorsed by, or sponsored by Understat.
+No. It is an independent reader of publicly available Understat data and is not endorsed by or affiliated with Understat.
 
 **What is xG?**
-Expected Goals: a probability-based estimate of how likely a shot was to result in a goal, based on factors like shot location, angle, and assist type.
+Expected Goals estimates the chance that a shot becomes a goal from its location, angle and other shot details. It is a probability, not a prediction of the final score.
 
-**What's the difference between `xGChain` and `xGBuildup`?**
-`xGChain` credits a player with the full xG of a shot if they touched the ball anywhere in the possession that led to it. `xGBuildup` is the same idea but excludes the shot itself and the pass directly before it, isolating earlier build-up contribution.
+**What is the difference between xGChain and xGBuildup?**
+xGChain credits every player who touched the ball in a possession that ended in a shot. xGBuildup is the same idea but removes the shot and the key pass, isolating earlier build-up.
 
-**Why does season `2024` mean the 2024/25 season, not the calendar year 2024?**
-Understat identifies a season by its start year, matching the European football calendar that runs across two calendar years.
+**Why does season 2024 mean 2024/25?**
+Understat labels a European season by its start year, so 2024 is the season that runs from summer 2024 to spring 2025.
 
-**How do I find a player's ID for `playerStats` mode?**
-Run `leagueStats` first and read the `playerId` field from the result, or just pass `playerName` directly in `playerStats` mode and the actor will look up the matching player for you.
+**How do I find a player ID?**
+Run `leaguePlayers` and read `playerId`, or pass `playerName` to a player mode and let the actor resolve it.
 
-**Why is a field like `xGChain` missing from some player records?**
-Understat doesn't publish every advanced metric for every player in every league; a metric only appears in the record when the source actually reports a value for that player.
+**Why is a field missing from a row?**
+Understat does not report every metric for every player, team or season. Missing values are omitted; they are never filled with zero or a placeholder.
 
-**Can I get historical seasons, not just the current one?**
-Yes — set `season` to any past season's start year that Understat has data for, going back to when Understat began tracking that league.
+**Can I get more than one league or season in one run?**
+Not in a single run. Run the actor once per league-season, or use a task with several runs; `maxItems` and the archive range keep each run small.
 
-**Does `maxItems` limit apply per mode the same way?**
-Yes — it caps the number of records returned regardless of mode: players in `leagueStats`, teams in `teamStats`, or matches in `playerStats`.
+**Why does a player career run only show one league?**
+Archived career rows are scoped to the selected league. If a player moved between competitions, run once per league; the live player endpoint returns the full career when Understat is reachable.
+
+**Why do I see `source: archive` rows when Understat is back?**
+Only if you force `source: archive`, or if live Understat fails during that run. Leave `source: auto` to prefer live data.
+
+**Does the actor need cookies or a proxy?**
+No. It uses public pages and endpoints, with no login and no proxy configuration.

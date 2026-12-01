@@ -4,114 +4,117 @@
 
 # Trailer Trader New & Used Listings Scraper
 
-Trailer Trader (trailertrader.com) is a free U.S. marketplace with hundreds of thousands of new and used trailer listings, from cargo/enclosed and utility trailers to horse trailers, dump trailers, and toy haulers. This actor browses the site by category and returns title, price, brand, condition, seller, and photos for every listing found. No login or API key required.
+TrailerTrader (trailertrader.com) is a North American marketplace for new and used trailers, from cargo/enclosed and utility trailers to horse trailers, dump trailers, toy haulers and semi-trailers. This actor returns the live listings as structured rows: price, year, manufacturer, model, condition, category, specs, photos, seller and location. No login, cookie, API key or proxy setup is required.
 
-## What this actor does
+## What it does
 
-- **22 curated categories** covering the site's full taxonomy (enclosed/cargo, utility, horse & livestock, dump, gooseneck variants, toy haulers, and more), or type a custom category slug
-- **Sort by** relevance (the site's own order), price low-to-high, or price high-to-low
-- **Condition filter** (any / new / used)
-- **Max price filter**
-- **Model year filter** (min/max, parsed from each listing's title)
-- **Every field the site publishes in its own structured listing data** — title, price, brand, category, condition, seller, description, and photo
-- **Empty fields are omitted**
+- **Browse every category** — all 30 live TrailerTrader categories plus five broad trailer types (General, Horse & Livestock, Travel, Semi, Truck Beds). The 22 category slugs from the previous version still work.
+- **Server-side filters** — keyword, manufacturer, condition, pull type, price, model year, length, GVWR, payload capacity, axles, construction, colour, availability, sale flag, country, US state, and city + radius.
+- **Three ways to start** — pick a category and filters, paste TrailerTrader search/category URLs, or open specific listing IDs/URLs.
+- **Optional full details** — add VIN, full description, the complete photo gallery, the spec sheet, dealer e-mail/phone/website/address and coordinates.
+- **Sorting** — newest, price low-to-high, price high-to-low, or most photos first.
+- **Duplicates removed** — an overlapping set of URLs or categories returns each listing once.
+- **Omit-empty output** — a field the seller did not publish is left out, never `null` or guessed.
 
 ## Output per listing
 
-- `listingId`, `title`, `sourceUrl` — canonical Trailer Trader listing URL
-- `category` — the specific trailer type/category
-- `brand` — manufacturer, when listed
-- `condition` — `New` or `Used`
-- `year` — model year, parsed from the listing title, when present
-- `price`, `currency`
-- `availability` — e.g. `InStock`, when Trailer Trader publishes it
-- `sellerName`
-- `description`
-- `imageUrl`
-- `searchCategory` — the category browsed to find this result
-- `country` (always `"United States"`)
-- `recordType: "listing"`, `scrapedAt`
+Core fields: `listingId`, `title`, `sourceUrl`, `category` (the site label), `categoryLabel`, `categorySlug`, `typeId`, `typeLabel`, `manufacturer`, `model`, `brand`, `condition`, `year`, `price`, `priceOriginal`, `priceLabel`, `currency`, `availability` (legacy-friendly status), `availabilityCode`, `availabilityLabel`, `description`, `images`, `imageCount`, `imageUrl`, `stockNumber`, `vin`.
+
+Seller and location: `sellerId`, `sellerName`, `sellerEmail`, `sellerPhone`, `sellerWebsite`, `sellerContact`, `sellerSubscription`, `address`, `city`, `region`, `postalCode`, `country`, `countryCode`, `latitude`, `longitude`.
+
+Trailer measurements and specs: `lengthFt`, `widthFt`, `heightFt`, `gvwrLbs`, `weightLbs`, `payloadCapacityLbs`, `axleCapacityLbs`, `axles`, `pullType`, `construction`, `color`, `tilt`, `bodyType`, `skirtedBed`, `livingQuarters`, `slideouts`, `stalls`, `sleepingCapacity`, `specs`, `features`.
+
+Dates and flags: `listedAt`, `updatedAt`, `expiresAt`, `onSale`, `isFeatured`, `isRental`, `isArchived`, `listingStatus`, `timesViewed`, `detailEnriched`, plus `searchCategory`, `recordType` and `scrapedAt`.
+
+With **Include full listing details** off, rows come from the inventory API — already including dealer name/e-mail/phone/website, address, coordinates, stock number and card photos. Turn it on for VIN, the full gallery, full description and spec sheet.
 
 ## Input
 
-| Field | Type | Default | Description |
-|---|---|---|---|
-| `category` | string | `enclosed-trailers-for-sale` | One of 22 curated categories |
-| `customCategory` | string | – | Exact category slug not in the curated list |
-| `sortBy` | string | `relevance` | `relevance` / `priceLowToHigh` / `priceHighToLow` |
-| `condition` | string | `any` | `any` / `new` / `used` |
-| `maxPrice` | number | – | Only return listings at or below this price |
-| `minYear` | integer | – | Only return listings with model year at or above this value |
-| `maxYear` | integer | – | Only return listings with model year at or below this value |
-| `maxItems` | int | `20` | Hard cap (1–1000) |
+| Field | Default | Description |
+|---|---|---|
+| `mode` | `browse` | Browse with filters, paste search URLs, or open listing IDs/URLs |
+| `category` | `enclosed-trailers-for-sale` | Any live category, broad type, or legacy slug |
+| `customCategory` | – | Exact category slug/label not in the list |
+| `searchUrls` | – | TrailerTrader search/category or listing URLs |
+| `listingIds` | – | Numeric listing IDs or full listing URLs |
+| `keyword` | – | Search words |
+| `manufacturer` | – | One or more makes, comma/semicolon separated |
+| `condition` | `any` | `any`, `new`, `used`, `remfg` |
+| `pullType` | `any` | `bumper`, `gooseneck`, `pintle`, `fifth_wheel`, `tractor_hookup` |
+| `minPrice` / `maxPrice` | – | Asking price range in USD |
+| `minYear` / `maxYear` | – | Model year range |
+| `minLength` / `maxLength` | – | Length range in feet |
+| `minGvwr` / `maxGvwr` | – | GVWR range in pounds |
+| `minPayloadCapacity` / `maxPayloadCapacity` | – | Payload range in pounds |
+| `axles` | `any` | `1`, `2`, `3+` |
+| `construction` | `any` | Steel, aluminium, galvanized, composite, fibreglass, wood, other |
+| `color` | `any` | Published trailer colour |
+| `availability` | `any` | Available, on order, special order, pending sale |
+| `onSale` | `false` | Only listings marked on sale |
+| `country` | `any` | `USA`, `CA` |
+| `state` | `any` | US state |
+| `city` | – | City or postal code, best with state (`Dallas, TX`) |
+| `distanceMiles` | `200` | Radius around City |
+| `includeDetails` | `false` | Add VIN, full gallery, spec sheet, full description |
+| `sort` | `newest` | Newest, price low→high, price high→low, most photos |
+| `maxItems` | `20` | 1–10,000 |
 
-### Example: browse a category
+### Examples
 
-```json
-{
-  "category": "utility-trailers-for-sale",
-  "maxItems": 30
-}
-```
-
-### Example: browse a category, cheapest first
-
-```json
-{
-  "category": "dump-trailers-for-sale",
-  "sortBy": "priceLowToHigh",
-  "maxItems": 20
-}
-```
-
-### Example: filter by condition
-
-```json
-{
-  "category": "enclosed-trailers-for-sale",
-  "condition": "used",
-  "maxItems": 20
-}
-```
-
-### Example: filter by max price
+Browse used enclosed trailers under $10,000:
 
 ```json
-{
-  "category": "enclosed-trailers-for-sale",
-  "maxPrice": 8000,
-  "maxItems": 20
-}
+{ "category": "enclosed-trailers-for-sale", "condition": "used", "maxPrice": 10000, "maxItems": 50 }
 ```
 
-### Example: filter by model year range
+Gooseneck horse trailers in Texas:
 
 ```json
-{
-  "category": "enclosed-trailers-for-sale",
-  "minYear": 2024,
-  "maxYear": 2026,
-  "maxItems": 20
-}
+{ "category": "gooseneck-horse-trailers-for-sale", "state": "Texas", "maxItems": 30 }
 ```
+
+Paste a filtered site search:
+
+```json
+{ "mode": "bySearchUrls", "searchUrls": ["https://trailertrader.com/trailers-for-sale/used-enclosed-trailers-for-sale?page=2"], "includeDetails": true }
+```
+
+Open two listings:
+
+```json
+{ "mode": "byListingIds", "listingIds": ["4547694", "https://trailertrader.com/2027-united-uxt-Udft.html"], "includeDetails": true }
+```
+
+## Daily test
+
+The daily prefill browses the enclosed-trailer category for 3 rows without detail enrichment — the smallest run that reliably returns data.
 
 ## Use cases
 
-- **Market research** — survey pricing and availability for a trailer type
-- **Price monitoring** — track listing prices over time
-- **Lead generation** — build a list of sellers/dealers active in a category
-- **Inventory comparison** — compare new vs. used pricing for the same trailer type
+- **Market research** — compare asking prices by category, year, condition and state.
+- **Dealer and fleet sourcing** — filter by manufacturer, pull type, length, GVWR and payload.
+- **Lead lists** — collect public dealer names, phones, e-mails, websites and locations.
+- **Inventory monitoring** — schedule runs and diff `listingId`, `price` and `availability` between datasets.
+- **Valuation** — pull VIN, stock number and the spec sheet for comparable trailers.
 
 ## FAQ
 
-**What's the data source?** Trailer Trader's own free public trailer marketplace at `trailertrader.com`. This actor is an independent third-party tool and is not affiliated with Trailer Trader.
+**Where does the data come from?** TrailerTrader's public marketplace and the same inventory JSON feed its own website uses. This is an independent third-party tool and is not affiliated with TrailerTrader.
 
-**Why did my run return 0 results?** The category genuinely has no listings (rare), or — if using `customCategory` — the slug you typed doesn't exist on the site. **Note:** an invalid category slug does not error; the site silently falls back to its generic "All Trailers" page instead. Stick to the curated `category` dropdown to avoid this, or double-check a custom slug against the site's own category menu first.
+**Do I need a proxy or login?** No. The actor works from a normal datacenter connection and only falls back to an Apify datacenter proxy if the site briefly blocks it.
 
-**How fresh is the data?** Real-time — the search reflects the marketplace's live listings as of the moment of the search.
+**Why is a field missing?** Sellers publish different fields. A trailer with no VIN, photo, price, year or GVWR simply omits those keys; the actor never invents values.
 
-**Why is `brand` missing on some listings?** Not every seller fills in a manufacturer/brand field when posting — when it's absent on the listing page, it's left out of the record rather than guessed.
+**Why do some listings have no price?** Some sellers publish "contact seller for price". Those rows carry `priceLabel` instead of a numeric `price`. A few source rows contain negative or zero prices; the actor ignores those as numeric prices.
 
-**Can I combine the condition and price filters?** Yes — `condition`, `maxPrice`, `minYear`, and `maxYear` all apply together on top of the chosen `category`.
+**How many rows can one query return?** TrailerTrader serves at most 10,000 rows per search. For more, narrow the filters or run categories/years separately — each run deduplicates by listing ID. The actor says so in the run status when it reaches the cap.
 
-**Does `sortBy` change what the site itself returns?** No — Trailer Trader's category pages only expose one listing order server-side. `priceLowToHigh`/`priceHighToLow` are applied locally across the listings already fetched for your run.
+**Why did a huge run return slightly fewer rows than Max items?** The marketplace is live: new listings can appear at the top while pages are being read, so the same row can occur on two pages. The actor deduplicates and reports how many were skipped. Use narrower filters or a category/year split for exhaustive pulls.
+
+**Does the tilt filter work?** TrailerTrader shows a tilt facet in its own UI but its API currently ignores the parameter. Tilt is still returned when a listing publishes it.
+
+**Can I search outside the US?** Yes, set `country` to Canada. The site's state/region facet is US-only, so use a Canadian city with a radius instead of a province.
+
+**Why does `includeDetails` cost more?** It makes one extra request per listing to fetch VIN, full description, gallery and spec sheet. Leave it off for large inventory pulls and turn it on for valuation work.
+
+**Can I monitor new listings?** Run the actor on a schedule and compare consecutive datasets by `listingId`; a row that appears only in the newer dataset is new, and a changed `price` is a price update. The actor does not keep state between runs.

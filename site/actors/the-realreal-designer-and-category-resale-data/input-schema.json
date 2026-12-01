@@ -35,6 +35,14 @@
       "title": "Case material (watches)",
       "type": "string"
     },
+    "categoryId": {
+      "default": "",
+      "description": "Optional numeric category ID to scope keyword search to one category. Get it from mode=discoverCategories (`categoryId`). Leave empty to search the whole catalogue.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Category ID (mode=searchByKeyword)",
+      "type": "string"
+    },
     "categoryPath": {
       "default": "",
       "description": "A curated common category path. Leave as `(department only)` to browse the whole department, or pick a subcategory. For a category not listed here, use `Custom category path` below instead (overrides this field).",
@@ -256,6 +264,14 @@
       "title": "Custom category path (mode=byCategory/discoverDesigners, overrides Category; mode=discoverCategories: prefix filter)",
       "type": "string"
     },
+    "designerCategoryPath": {
+      "default": "",
+      "description": "Optional category path to narrow the designer to one department/category, e.g. `handbags`, `shoes/sneakers`, `clothing/dresses`. Leave empty for the designer's whole department. Copy the path from a therealreal.com/shop/ URL.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Designer category (mode=byDesigner)",
+      "type": "string"
+    },
     "designerGender": {
       "default": "women",
       "description": "Restrict the designer's items to a department.",
@@ -276,6 +292,14 @@
       "title": "Designer department (mode=byDesigner)",
       "type": "string"
     },
+    "designerId": {
+      "default": "",
+      "description": "Optional numeric designer ID to scope keyword search to one designer. Get it from mode=discoverDesigners (`designerId`). Leave empty to search all designers.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Designer ID (mode=searchByKeyword)",
+      "type": "string"
+    },
     "designerSlug": {
       "default": "chanel",
       "description": "The RealReal designer slug, e.g. `chanel`, `gucci`, `hermes`, `louis-vuitton`, `cartier`, `christian-dior`. Find it in a therealreal.com/designers/<slug> URL.",
@@ -283,6 +307,13 @@
       "prefill": "chanel",
       "title": "Designer slug (mode=byDesigner)",
       "type": "string"
+    },
+    "editorsPickOnly": {
+      "default": false,
+      "description": "Only include items the site currently badges as Editors' Picks.",
+      "prefill": false,
+      "title": "Editors' picks only",
+      "type": "boolean"
     },
     "gender": {
       "default": "women",
@@ -312,6 +343,13 @@
       "title": "Department (mode=byCategory / discoverDesigners)",
       "type": "string"
     },
+    "includeDetails": {
+      "default": false,
+      "description": "For byCategory/byDesigner/searchByKeyword: also visit each item's detail page to add description, measurements, authentication notes, condition notes, style tags and breadcrumb. Slower and uses one extra request per item; the default (off) keeps listing runs fast.",
+      "prefill": false,
+      "title": "Include full product detail",
+      "type": "boolean"
+    },
     "material": {
       "default": "",
       "description": "Only include items whose material/fabric contains this text (case-insensitive substring match, e.g. `Gold` matches `Yellow Gold`/`White Gold`/`Rose Gold`, `Leather` matches `Leather Trim`). Free text because the material vocabulary is department-specific and wide -- metal type for jewelry (`Yellow Gold`, `White Gold`, `Rose Gold`, `Platinum`, `Silver`), fabric/material for apparel/handbags (`Leather`, `Silk`, `Cashmere`, `Cotton`, `Suede`, `Denim`, `Wool`). Not populated on every item/department -- leave empty for no filtering.",
@@ -322,8 +360,8 @@
     },
     "maxItems": {
       "default": 30,
-      "description": "Hard cap on emitted records.",
-      "maximum": 500,
+      "description": "Hard cap on emitted records. The source exposes at most about 2,000 matching rows per query; use narrower filters or split a large request into several runs to reach more.",
+      "maximum": 2000,
       "minimum": 1,
       "prefill": 20,
       "title": "Max items",
@@ -345,11 +383,12 @@
     },
     "mode": {
       "default": "byCategory",
-      "description": "What to fetch. `byCategory`/`byDesigner`/`byUrl` fetch real product listings/detail. `discoverCategories` (reliable, one cheap fetch) lists therealreal.com's own complete, real category taxonomy tree (department -> category -> subcategory) straight from the site's own \"Refine Results\" facet data, each with a live product count -- use it to find real `categoryPath`/`customCategoryPath` values beyond the curated dropdown. `discoverDesigners` (reliable, one cheap fetch) lists up to 200 real designer/brand names (with live product counts) for a department/category, straight from the same facet data -- use it to find real `designerSlug` values instead of guessing.",
+      "description": "What to fetch. `byCategory`/`byDesigner` browse live listings, `searchByKeyword` runs a real keyword search across the catalogue, and `byUrl` fetches complete detail for product URLs. `discoverCategories` and `discoverDesigners` return the site's live taxonomy/facet values and product counts so you can find real category paths and designer slugs instead of guessing.",
       "editor": "select",
       "enum": [
         "byCategory",
         "byDesigner",
+        "searchByKeyword",
         "byUrl",
         "discoverCategories",
         "discoverDesigners"
@@ -357,6 +396,7 @@
       "enumTitles": [
         "Browse by category",
         "Browse by designer/brand",
+        "Search by keyword",
         "Fetch product detail by URL",
         "Discover category taxonomy (reliable)",
         "Discover designers/brands (reliable)"
@@ -393,7 +433,7 @@
     },
     "onSaleOnly": {
       "default": false,
-      "description": "Only include items with a discount off the original price.",
+      "description": "Only include items currently marked down from their original price. Applied by the site's own on-sale filter.",
       "prefill": false,
       "title": "On sale only",
       "type": "boolean"
@@ -408,6 +448,16 @@
       "title": "Product URLs (mode=byUrl)",
       "type": "array"
     },
+    "searchQueries": {
+      "default": [],
+      "description": "One or more free-text keyword queries, e.g. `chanel flap bag`, `hermes birkin`, `cartier tank`. Each query is searched across the live catalogue and results are deduplicated. Plain keywords or a pasted therealreal.com `/products?keywords=...` URL are both accepted.",
+      "editor": "stringList",
+      "prefill": [
+        "chanel"
+      ],
+      "title": "Keywords to search (mode=searchByKeyword)",
+      "type": "array"
+    },
     "size": {
       "default": "",
       "description": "Only include items with exactly this size (case-insensitive). Free text because the size vocabulary is department-specific: clothing sizes (e.g. `S`, `M`, `FR38`), shoe sizes (e.g. `8.5`), ring sizes (e.g. `6`), art sizes (e.g. `Large`), watch case diameters (e.g. `36mm`). Leave empty for all sizes.",
@@ -418,23 +468,41 @@
     },
     "sortBy": {
       "default": "newest",
-      "description": "How to order emitted results (applied locally after fetching).",
+      "description": "How to order results. Applied by the site's own server-side sort; price sorts are also re-applied locally for deterministic ordering.",
       "editor": "select",
       "enum": [
+        "recommended",
         "newest",
         "priceAsc",
         "priceDesc",
-        "mostObsessed"
+        "mostObsessed",
+        "sold"
       ],
       "enumTitles": [
+        "Recommended",
         "Newest first",
         "Price: low to high",
         "Price: high to low",
-        "Most obsessed (popularity)"
+        "Most obsessed (popularity)",
+        "Sold items first"
       ],
       "prefill": "newest",
       "title": "Sort order",
       "type": "string"
+    },
+    "vintageOnly": {
+      "default": false,
+      "description": "Only include items the site classifies as vintage.",
+      "prefill": false,
+      "title": "Vintage only",
+      "type": "boolean"
+    },
+    "withTagsOnly": {
+      "default": false,
+      "description": "Only include items that still have their original retail tags.",
+      "prefill": false,
+      "title": "With original tags only",
+      "type": "boolean"
     }
   },
   "required": [

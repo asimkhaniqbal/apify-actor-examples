@@ -4,119 +4,137 @@
 
 # USAspending.gov Awards, Recipients & Agency Scraper
 
-USAspending.gov is the US government's official transparency platform for federal contracts, grants, loans, and other financial assistance. This actor queries its public data three ways: search individual awards, rank the top recipients of federal money, or list federal agencies by budgetary resources.
+[USAspending.gov](https://www.usaspending.gov/) publishes the U.S. federal government's award and spending data. This actor reads its public API directly and turns it into clean JSON records: individual awards, sub-awards, recipient profiles, agency totals and grouped spending statistics.
 
-## What this actor does
+No API key, account, cookie or proxy is needed.
 
-- **Search awards** — find contracts, grants, loans, direct payments, or other financial assistance by keyword, awarding agency, and date range
-- **Top recipients** — rank organizations and individuals by total federal award amount for a keyword and date range
-- **Agency spending** — list federal agencies sorted by their budgetary resources
-- **Five award types** supported for search: contracts, grants, loans, direct payments, other financial assistance
-- **Date-range filtering** — restrict results to awards starting/ending within a window
-- Fields a record doesn't have a value for are left out rather than sent as `null`
+## Modes
 
-## Output per award (`mode: searchAwards`)
-
-- `awardId` — the award's unique identifier
-- `recipientName`
-- `awardAmount` — total obligation in US dollars
-- `awardingAgencyName`
-- `awardType`
-- `startDate`, `endDate`
-- `description` — stated purpose of the award
-- `scrapedAt`
-
-## Output per recipient (`mode: topRecipients`)
-
-- `recipientName`
-- `awardAmount` — total award amount attributed to this recipient for the given query/date range
-- `uei` — the recipient's Unique Entity Identifier, when available
-- `scrapedAt`
-
-## Output per agency (`mode: agencySpending`)
-
-- `awardingAgencyName`
-- `agencyAbbreviation`
-- `awardAmount` — the agency's total budgetary resources
-- `percentOfTotal` — this agency's share of total federal budgetary resources
-- `agencyUrl` — link to the agency's USAspending.gov profile
-- `scrapedAt`
+| Mode | What it returns |
+|---|---|
+| `searchAwards` | Prime awards or sub-awards matching keyword, agency, recipient, date, amount, industry, competition and location filters |
+| `awardDetails` | Full record for one or more award IDs or usaspending.gov award URLs |
+| `topRecipients` | Recipients ranked by total award amount for the chosen filters |
+| `spendingByCategory` | Totals grouped by awarding/funding agency or sub-agency, recipient, NAICS, PSC, CFDA, state, county, district, country, federal account or disaster code |
+| `spendingByGeography` | State, county, congressional-district or country totals for place of performance or recipient location |
+| `spendingOverTime` | Fiscal-year, quarter, month or calendar-year obligation/outlay totals |
+| `agencySpending` | Federal agencies ranked by budgetary resources, with optional mission/website enrichment |
+| `recipientSearch` | Recipient profiles by name or UEI, including parent companies, business categories and lifetime transaction totals |
 
 ## Input
 
-| Field | Type | Default | Description |
+| Field | Applies to | Default | Notes |
 |---|---|---|---|
-| `mode` | string | `searchAwards` | `searchAwards` / `topRecipients` / `agencySpending` |
-| `searchQuery` | string | `construction` | Keywords to search awards or recipients (modes `searchAwards`, `topRecipients`) |
-| `awardTypes` | string | – | `contracts` / `grants` / `loans` / `direct_payments` / `other_financial_assistance` (mode `searchAwards`; defaults to contracts when left blank) |
-| `agency` | string | – | Awarding agency name filter (mode `searchAwards`), e.g. `Department of Defense` |
-| `startDate` | string | – | Only awards starting/ending on or after this date (`YYYY-MM-DD`) |
-| `endDate` | string | – | Only awards starting/ending on or before this date (`YYYY-MM-DD`) |
-| `maxItems` | integer | `50` | Maximum number of records to return (1–500) |
+| `mode` | all | `searchAwards` | One of the eight modes above |
+| `searchQuery` | search, aggregates, recipient search | `construction` | Award keywords (3+ characters) or a recipient name/UEI |
+| `awardTypeFamilies` | search, aggregates | `["contracts"]` | `contracts`, `grants`, `loans`, `idvs`, `direct_payments`, `other_financial_assistance`, or `all` |
+| `awardTypes` | legacy tasks | – | Hidden legacy string; mapped to `awardTypeFamilies` |
+| `awardIds` | `awardDetails` | – | Generated award IDs, numeric IDs, plain contract/assistance numbers, or award URLs |
+| `agency` / `fundingAgency` | search, aggregates | – | Top-tier agency names |
+| `recipient` | search, aggregates | – | Recipient name or UEI |
+| `startDate`, `endDate` | search, aggregates | `2025-10-01`, `2026-09-30` | Date range; the API can search back to 2007-10-01 |
+| `dateType` | search, aggregates | `action_date` | `action_date`, `date_signed` or `last_modified_date` |
+| `awardAmountMin`, `awardAmountMax` | search, aggregates | – | Dollar range |
+| `naicsCodes`, `pscCodes` | search, aggregates | – | Comma-separated classification codes |
+| `setAsideTypes` | search, aggregates | – | Set-aside codes |
+| `extentCompeted` | search, aggregates | – | Competition extent codes |
+| `pricingTypes` | search, aggregates | – | Contract pricing codes |
+| `recipientTypes` | search, aggregates | – | Recipient business-type keys |
+| `placeOfPerformanceState`, `placeOfPerformanceCountry` | search, aggregates | – | Where the work is performed |
+| `recipientState`, `recipientCountry` | search, aggregates | – | Where the recipient is located |
+| `spendingLevel` | `searchAwards` | `awards` | `awards` or `subawards` |
+| `category` | `spendingByCategory` | `recipient` | 14 grouping categories |
+| `geoScope`, `geoLayer` | `spendingByGeography` | `placeOfPerformance`, `state` | 2 scopes × 4 layers |
+| `timeGroup` | `spendingOverTime` | `fiscalYear` | Fiscal year, quarter, month or calendar year |
+| `includeAwardDetails` | `searchAwards` | `false` | Enrich every hit with its full award record |
+| `includeAgencyDetails` | `agencySpending` | `false` | Add mission, website and sub-agency count |
+| `sortBy`, `sortOrder` | `searchAwards` | `awardAmount`, `desc` | Award amount, start/end date, award ID or recipient name |
+| `maxItems` | all | `50` | 1–100,000 records; cursor pagination for deep result sets |
+| `recipientIds` | `recipientSearch` | – | Direct recipient profile IDs (UUID hashes) |
 
-### Example: search construction contracts from a specific agency
+### Examples
 
 ```json
 {
   "mode": "searchAwards",
   "searchQuery": "construction",
-  "awardTypes": "contracts",
-  "agency": "Department of Energy",
-  "maxItems": 50
+  "awardTypeFamilies": ["contracts"],
+  "startDate": "2025-10-01",
+  "endDate": "2026-09-30",
+  "placeOfPerformanceState": "VA",
+  "maxItems": 100
 }
 ```
 
-### Example: top recipients of education grants
+```json
+{
+  "mode": "awardDetails",
+  "awardIds": ["https://www.usaspending.gov/award/CONT_AWD_NNM07AB03C_8000_-NONE-_-NONE-/"]
+}
+```
 
 ```json
 {
-  "mode": "topRecipients",
-  "searchQuery": "education",
-  "startDate": "2023-10-01",
-  "endDate": "2024-09-30",
+  "mode": "spendingByCategory",
+  "category": "naics",
+  "awardTypeFamilies": ["contracts"],
+  "startDate": "2025-10-01",
+  "endDate": "2026-09-30",
   "maxItems": 25
 }
 ```
 
-### Example: federal agencies ranked by budget
-
 ```json
 {
-  "mode": "agencySpending",
-  "maxItems": 30
+  "mode": "recipientSearch",
+  "searchQuery": "Boeing",
+  "maxItems": 10
 }
 ```
 
-## Use cases
+## Output
 
-- **Government transparency research** — track where federal dollars are going by agency, keyword, or time period
-- **Business development** — identify agencies and award types active in your sector before pursuing contracts
-- **Journalism and policy analysis** — compare spending patterns across agencies and fiscal years
-- **Vendor due diligence** — check which organizations have received the most federal funding in a category
-- **Budget benchmarking** — compare agency budgetary resources as a share of total federal spending
+Every record is flat camelCase JSON with empty values omitted. Common fields include `recordType`, `scrapedAt`, `awardId`, `awardCategory`, `recipientName`, `awardAmount` and `usaspendingUrl`.
+
+**Award search records** add recipient UEI/DUNS, total outlays, description, start/end dates, awarding and funding agency names/codes/offices, NAICS and PSC with descriptions, CFDA number, set-aside and competition fields, and place-of-performance location fields.
+
+**Award detail records** add the full award record: PIID/FAIN/URI, date signed, total obligation, account obligations/outlays, base and all options, loan/subsidy values, subaward count and amount, recipient business categories and parent recipient, full location objects, contract pricing and IDV details, and assistance listings.
+
+**Subaward records** identify the prime award and prime recipient, and include the sub-awardee, amount, date, description, NAICS/PSC, sub-award type and location when the source publishes it.
+
+**Recipient records** include recipient ID/UEI/DUNS, alternate names, business categories, parent recipient chain, location, lifetime transaction amounts/counts and loan totals.
+
+**Aggregate records** (`topRecipients`, `spendingByCategory`, `spendingByGeography`, `spendingOverTime`, `agencySpending`) carry the grouping label and the amount/outlays or obligations, plus the relevant agency, recipient, geography or time-period fields.
+
+## Data source and freshness
+
+The actor calls the official public USAspending.gov API (`api.usaspending.gov/api/v2`). Federal award data is updated as agencies report it, usually within a few weeks of a transaction. The API can search award data from 2007-10-01 onward.
+
+## Limits and notes
+
+- A search result page is capped at 100 records; the actor uses cursor pagination, so large exports are not limited by the 50,000-row page window.
+- Loan awards do not expose amount or start-date sorting in the search API; those runs fall back to Award ID sorting and say so in the run status.
+- Sub-awards do not support some prime-award sort fields; the actor substitutes the closest sub-award field.
+- A field the source genuinely lacks for an award is omitted rather than sent as `null`, `""` or a placeholder.
+- `includeAwardDetails` adds one API request per award, so large enriched runs take longer.
+- Contract and assistance numbers (`awardIds`) are resolved by exact Award ID lookup; generated award IDs and URLs are the most direct input.
 
 ## FAQ
 
-**Is an API key or login required?**
-No. USAspending.gov's public data API is free and doesn't require authentication.
+**Do I need an API key?**
+No. USAspending.gov's public data API is open.
 
-**Is this affiliated with USAspending.gov or the US government?**
-No. This is an independent third-party actor that reads USAspending.gov's own publicly published data.
+**Is this an official government product?**
+No. It is an independent tool that reads USAspending.gov's published data.
 
-**How fresh is the data?**
-USAspending.gov typically updates daily, and award data usually reflects transactions reported within about 30 days of occurring.
+**Why do some awards lack a NAICS or PSC code?**
+Those classifications apply to contracts and IDVs. Grants and other assistance awards normally publish a CFDA/assistance-listing number instead.
 
-**What award type does `searchAwards` use if I leave `awardTypes` blank?**
-It defaults to contracts, the most common and most completely populated award type. Set `awardTypes` to `grants`, `loans`, `direct_payments`, or `other_financial_assistance` to search those instead.
+**Why is the award amount missing on some loan results?**
+The search index does not always carry an amount for loan awards. The loan's total value and subsidy cost are available through `awardDetails`.
 
-**What date range should I use for a specific fiscal year?**
-The US federal fiscal year runs October 1 to September 30. For fiscal year 2024, use `startDate=2023-10-01` and `endDate=2024-09-30`.
+**Can I export more than 10,000 rows?**
+Yes. Set `maxItems` up to 100,000; the actor follows the API's cursor instead of deep page numbers.
 
-**Why is `description` sometimes missing from an award record?**
-Not every award in USAspending.gov's own data has a filled-in description field — it's omitted from the record rather than shown as empty.
-
-**Why does `topRecipients` return different fields than `searchAwards`?**
-Each mode queries a different USAspending.gov endpoint built for a different question — one returns individual award line items, the other returns recipients aggregated by total amount — so they expose different fields.
-
-**Can I combine `agency` and `awardTypes` filters together?**
-Yes — both filters apply together in `searchAwards` mode, along with any keyword and date range you set.
+**Can I combine award types?**
+Yes. Multi-family searches are fetched separately and merged into one sorted stream. Codes from different families are never sent in the same API request because the API rejects that.

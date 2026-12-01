@@ -1,9 +1,9 @@
 {
-  "description": "Fetch xG football stats from Understat (understat.com). League stats, team stats, or player match history.",
+  "description": "Pick what to extract from Understat: league player tables, team tables, fixtures, player match logs, player career rows, or shot-level data. Live Understat is used first; archived Understat data keeps the actor working while the site is offline.",
   "properties": {
     "league": {
       "default": "EPL",
-      "description": "Understat league code.",
+      "description": "The competition to read.",
       "editor": "select",
       "enum": [
         "EPL",
@@ -14,68 +14,106 @@
         "RFPL"
       ],
       "enumTitles": [
-        "EPL (Premier League)",
+        "Premier League (England)",
         "La Liga (Spain)",
         "Bundesliga (Germany)",
         "Serie A (Italy)",
         "Ligue 1 (France)",
-        "RFPL (Russian Premier League)"
+        "Russian Premier League"
       ],
       "prefill": "EPL",
       "title": "League",
       "type": "string"
     },
+    "matchId": {
+      "description": "Understat match ID (for example 26602) or a match page URL. Required for match shots.",
+      "editor": "textfield",
+      "title": "Match ID or URL",
+      "type": "string"
+    },
     "maxItems": {
       "default": 10,
-      "description": "Maximum number of records to return.",
-      "maximum": 500,
+      "description": "Stop after this many records. Use a larger value for full league tables or shot maps.",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 10,
-      "title": "Max items",
+      "prefill": 3,
+      "title": "Maximum records",
       "type": "integer"
     },
     "mode": {
-      "default": "leagueStats",
-      "description": "What to fetch from Understat.",
+      "default": "leaguePlayers",
+      "description": "Choose a league table, fixtures, a player history, or shot-level records.",
       "editor": "select",
       "enum": [
+        "leaguePlayers",
+        "leagueTeams",
+        "leagueMatches",
+        "playerMatches",
+        "playerSeasons",
+        "playerShots",
+        "matchShots",
         "leagueStats",
         "teamStats",
         "playerStats"
       ],
       "enumTitles": [
-        "League stats (all players in a league/season)",
-        "Team stats (all teams in a league/season)",
-        "Player stats (match history for a specific player)"
+        "League player table (season totals)",
+        "League team table (standings and xG)",
+        "League matches (results, xG, win probabilities)",
+        "Player match log (one row per match)",
+        "Player career seasons (one row per season)",
+        "Player shots (every shot with coordinates)",
+        "Match shots (every shot in one match)",
+        "Legacy alias: League stats (same as leaguePlayers)",
+        "Legacy alias: Team stats (same as leagueTeams)",
+        "Legacy alias: Player stats (same as playerMatches)"
       ],
-      "prefill": "leagueStats",
-      "title": "Mode",
+      "prefill": "leaguePlayers",
+      "title": "What to extract",
       "type": "string"
     },
     "playerId": {
-      "description": "Understat player ID, e.g. 1250 for Salah. Find via leagueStats mode.",
+      "description": "Understat player ID (for example 1250) or a player page URL. Use this for player modes when you already know the player.",
       "editor": "textfield",
-      "title": "Player ID (mode=playerStats)",
+      "title": "Player ID or URL",
       "type": "string"
     },
     "playerName": {
-      "description": "Filter players by name (partial match). For playerStats mode, used to find player ID if playerId not set.",
+      "description": "Partial, case-insensitive player name. Used as a filter in league player tables and to find the player when no player ID is supplied.",
       "editor": "textfield",
-      "title": "Player name filter",
+      "title": "Player name",
       "type": "string"
     },
     "season": {
       "default": "2024",
-      "description": "Season start year, e.g. 2024 for the 2024/25 season.",
+      "description": "Season start year, for example 2024 for the 2024/25 season (2024/25 is also accepted). Archived Big 5 coverage is 2017-2025; RFPL and 2014-2016 depend on Wayback snapshots.",
       "editor": "textfield",
       "prefill": "2024",
-      "title": "Season year",
+      "title": "Season start year",
+      "type": "string"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Automatic uses live Understat and falls back to archived Understat data. Choose live or archive only when you need to force one path.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "live",
+        "archive"
+      ],
+      "enumTitles": [
+        "Automatic (live first, then archive)",
+        "Live Understat only",
+        "Archived Understat data only"
+      ],
+      "prefill": "auto",
+      "title": "Data source",
       "type": "string"
     },
     "teamName": {
-      "description": "Filter to a specific team name (partial match, case-insensitive).",
+      "description": "Optional partial, case-insensitive team name. Filters player rows, team rows, or matches.",
       "editor": "textfield",
-      "title": "Team name filter (mode=teamStats)",
+      "title": "Team filter",
       "type": "string"
     }
   },
@@ -83,6 +121,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Understat Scraper Input",
+  "title": "Understat xG Extractor Input",
   "type": "object"
 }

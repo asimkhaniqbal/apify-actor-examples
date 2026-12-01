@@ -4,25 +4,28 @@
 
 # The RealReal Designer & Category Resale Data Scraper
 
-The RealReal is the largest marketplace for authenticated luxury resale, spanning women's and men's fashion, jewelry, watches, art, and home goods from thousands of designers. This actor browses that catalog by department, category, or designer, or pulls complete item detail — price, condition, size, measurements, and authentication notes — for a specific product URL.
+The RealReal is the largest marketplace for authenticated luxury resale, spanning women's and men's fashion, jewelry, watches, art, and home goods from thousands of designers. This actor browses that catalog by department, category, or designer, searches it by keyword, or pulls complete item detail for a specific product URL — with prices, condition, size, measurements, style tags, and authentication notes.
 
 ## What this actor does
 
-- **Five modes:** `byCategory`, `byDesigner`, `byUrl`, `discoverCategories`, `discoverDesigners`
+- **Six modes:** `byCategory`, `byDesigner`, `searchByKeyword`, `byUrl`, `discoverCategories`, `discoverDesigners`
+- **Keyword search** — run one or many free-text queries (e.g. `chanel flap bag`, `hermes birkin`) against the live catalogue, with the same filters and sorts as browsing
 - **Browse by taxonomy** — 8 departments (women, men, jewelry, watches, art, home, kids, beauty) and 50+ curated subcategories, plus a free-text path for any category the site has
-- **Browse by designer** — any of The RealReal's designer slugs (e.g. `chanel`, `hermes`, `louis-vuitton`), optionally scoped to one department
-- **Discover real values** — `discoverCategories` lists the site's live category tree with product counts; `discoverDesigners` lists real designer names and slugs for a department, so you don't have to guess
+- **Browse by designer** — any designer slug (e.g. `chanel`, `hermes`, `louis-vuitton`), optionally scoped to a department and a category
+- **Discover real values** — `discoverCategories` lists the site's live category tree with IDs and product counts; `discoverDesigners` lists real designer names and slugs for a department, so you don't have to guess
 - **Department-specific detail** — jewelry carat/clarity/gemstone fields, watch movement/case/reference fields, dress silhouette, and more, populated only where that department publishes them
-- **Filters** — price range, condition, color, size, material, movement type and case material (watches), on-sale-only, with a choice of sort order
+- **Filters and sorts** — price range, condition, color, size, material, movement type and case material (watches), on-sale-only, editors' picks, vintage, with-tags-only, and six sort orders, all applied by the site's own catalogue query
+- **Optional full detail on listing runs** — turn on `includeDetails` to add descriptions, measurements, authentication notes, condition notes, style tags, and breadcrumbs to every listing record
 - Fields The RealReal doesn't disclose for a given item are left out of the record rather than sent as `null`
 
-## Output per product (`byCategory` / `byDesigner` / `byUrl`)
+## Output per product (`byCategory` / `byDesigner` / `searchByKeyword` / `byUrl`)
 
 - `productId`, `sku`, `variantId` — the listing's internal variant ID
 - `name`, `brand`, `brandId` — the brand's internal numeric designer ID
-- `department`, `categoryPath`, `categoryBreadcrumb[]` — breadcrumb only on `byUrl`
+- `designerSlug` — the brand/designer slug, when the page exposes it
+- `department`, `categoryPath`, `categoryBreadcrumb[]` — breadcrumb on `byUrl`, or on listing records when `includeDetails` is on
 - `condition` — As Is / Fair / Good / Very Good / Excellent / Pristine
-- `conditionNotes` — `byUrl` only: the item's free-text condition description, separate from the `condition` grade
+- `conditionNotes` — detail pages (`byUrl`, or `includeDetails`): the item's free-text condition description, separate from the `condition` grade
 - `size`, `color`, `gender`, `material`
 - `artistId` — art department only
 - `caratWeight`, `clarityGrade`, `colorGrade`, `gemstone`, `stoneType`, `stoneShapes[]` — jewelry only
@@ -36,20 +39,22 @@ The RealReal is the largest marketplace for authenticated luxury resale, spannin
 - `images[]`, `imageUrl`
 - `productUrl`
 - `availability`, `quantity`, `obsessionCount`, `waitlisted`, `editorsPick`, `badge` — `badge` is the merchandising label text (e.g. "Good Value", "New")
-- `buyNowEligible` — `byUrl` only
-- `description`, `measurements[]`, `authenticationInfo`, `returnable`, `returnPolicyText`, `disclaimerText`, `categoryLabel`, `carbonSavedKg`, `waterSavedLiters` — `byUrl` only
-- `valuationReportUrl` — `byUrl` only, watches
-- `availablePolicies[]` — `byUrl` only: optional add-on protection/warranty plans, `{name, priceUsd, sku}`
-- `glossaryTerms[]` — `byUrl` only: item-specific terminology, `{name, description}`
-- `slug` — `byUrl` only
-- `sizeGuide` — `byUrl` only: a size-conversion table or downloadable chart, when the department offers one
-- `measurementGuide` — `byUrl` only: a how-to-measure diagram for the department
-- `firstLookProduct` — `byUrl` only, present only when the item is early-access for members
+- `buyNowEligible` — detail pages (`byUrl`, or `includeDetails`)
+- `description`, `measurements[]`, `authenticationInfo`, `returnable`, `returnPolicyText`, `disclaimerText`, `categoryLabel`, `carbonSavedKg`, `waterSavedLiters` — detail pages (`byUrl`, or `includeDetails`)
+- `itemEnrichment` — detail pages (`byUrl`, or `includeDetails`): the site's own style tags, `{aesthetic[], occasion[], trend[], vibe[]}`
+- `valuationReportUrl` — detail pages (`byUrl`, or `includeDetails`), watches
+- `availablePolicies[]` — detail pages (`byUrl`, or `includeDetails`): optional add-on protection/warranty plans, `{name, priceUsd, sku}`
+- `glossaryTerms[]` — detail pages (`byUrl`, or `includeDetails`): item-specific terminology, `{name, description}`
+- `slug` — detail pages (`byUrl`, or `includeDetails`)
+- `sizeGuide` — detail pages (`byUrl`, or `includeDetails`): a size-conversion table (`columnHeaders[]`, optional `rowHeaders[]`, `rows[][]`) or a downloadable chart, when the department offers one
+- `measurementGuide` — detail pages (`byUrl`, or `includeDetails`): a how-to-measure diagram for the department
+- `firstLookProduct` — detail pages (`byUrl`, or `includeDetails`), present only when the item is early-access for members
 - `recordType: "product"`, `scrapedAt`
 
 ## Output — category taxonomy (`discoverCategories`)
 
 - `name` — category/subcategory display name
+- `categoryId` — the site's numeric facet ID for this category
 - `department`, `categoryPath` — path after the department (absent for a top-level department node)
 - `depth` — `1` = department, `2` = category, `3` = subcategory
 - `productCount` — live count of items currently listed under this node
@@ -68,12 +73,16 @@ The RealReal is the largest marketplace for authenticated luxury resale, spannin
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `byCategory` | `byCategory` / `byDesigner` / `byUrl` / `discoverCategories` / `discoverDesigners` |
+| `mode` | string | `byCategory` | `byCategory` / `byDesigner` / `searchByKeyword` / `byUrl` / `discoverCategories` / `discoverDesigners` |
+| `searchQueries` | array | `[]` | Keyword queries for `searchByKeyword` (plain text or a pasted search URL) |
+| `categoryId` | string | – | Optional numeric category ID to scope `searchByKeyword` (from `discoverCategories`) |
+| `designerId` | string | – | Optional numeric designer ID to scope `searchByKeyword` (from `discoverDesigners`) |
 | `gender` | string | `women` | Department: women / men / jewelry / watches / art / home / kids / beauty (modes `byCategory`, `discoverDesigners`) |
 | `categoryPath` | string | – | Curated subcategory (modes `byCategory`, `discoverDesigners`) |
 | `customCategoryPath` | string | – | Free-text category path, overrides `categoryPath`; for `discoverCategories` it filters the listing by path prefix |
 | `designerSlug` | string | `chanel` | Designer slug (mode `byDesigner`) |
 | `designerGender` | string | `women` | Department to scope a designer's items to (mode `byDesigner`) |
+| `designerCategoryPath` | string | – | Optional category to scope a designer to, e.g. `handbags` or `men/clothing` (mode `byDesigner`) |
 | `productUrls` | array | `[]` | Full product URLs (mode `byUrl`) |
 | `minPrice` / `maxPrice` | integer | – | USD price range |
 | `condition` | array | `[]` | As Is / Fair / Good / Very Good / Excellent / Pristine |
@@ -82,9 +91,13 @@ The RealReal is the largest marketplace for authenticated luxury resale, spannin
 | `material` | string | – | Substring match on material/fabric (case-insensitive), e.g. `Gold`, `Leather`, `Silk` |
 | `movementType` | string | – | Watches only |
 | `caseMaterial` | string | – | Watches only |
-| `onSaleOnly` | boolean | `false` | Only items with a discount off the original price |
-| `sortBy` | string | `newest` | `newest` / `priceAsc` / `priceDesc` / `mostObsessed` |
-| `maxItems` | integer | `30` | Hard cap on emitted records (1–500) |
+| `onSaleOnly` | boolean | `false` | Only items currently marked down |
+| `editorsPickOnly` | boolean | `false` | Only items the site badges as Editors' Picks |
+| `vintageOnly` | boolean | `false` | Only items the site classifies as vintage |
+| `withTagsOnly` | boolean | `false` | Only items that still have original retail tags |
+| `includeDetails` | boolean | `false` | Add detail-page fields to each listing record (one extra request per item) |
+| `sortBy` | string | `newest` | `recommended` / `newest` / `priceAsc` / `priceDesc` / `mostObsessed` / `sold` |
+| `maxItems` | integer | `30` | Hard cap on emitted records (1–2000) |
 
 ### Example: Chanel handbags under $3,000
 
@@ -93,7 +106,21 @@ The RealReal is the largest marketplace for authenticated luxury resale, spannin
   "mode": "byDesigner",
   "designerSlug": "chanel",
   "designerGender": "women",
+  "designerCategoryPath": "handbags",
   "maxPrice": 3000,
+  "maxItems": 50
+}
+```
+
+### Example: keyword search, cheapest first
+
+```json
+{
+  "mode": "searchByKeyword",
+  "searchQueries": ["hermes birkin", "chanel flap bag"],
+  "categoryId": "1288",
+  "condition": ["Excellent", "Pristine"],
+  "sortBy": "priceAsc",
   "maxItems": 50
 }
 ```
@@ -134,12 +161,20 @@ The RealReal is the largest marketplace for authenticated luxury resale, spannin
 
 ## Use cases
 
-- **Resale price benchmarking** — track live prices, discounts, and estimated retail value for designer items across categories or a specific brand
+- **Resale price benchmarking** — track live prices, discounts, and estimated retail value for designer items across categories, designers, or keyword searches
+- **Keyword product research** — find every current listing for a model or phrase without knowing its category or designer slug
 - **Inventory monitoring** — watch a designer's or category's current listings to spot fast-moving or newly-listed pieces
-- **Market research** — analyze condition, size, and color distribution across a department or designer's current catalog
+- **Market research** — analyze condition, size, color, and style-tag distribution across a department or designer's current catalog
 - **Sustainability reporting** — aggregate `carbonSavedKg`/`waterSavedLiters` from `byUrl` fetches
 - **Taxonomy mapping** — use `discoverCategories` and `discoverDesigners` to build an accurate picker without guessing slugs
 - **Authentication research** — pull `authenticationInfo` and full item detail for a specific listed piece
+
+## Limitations
+
+- **About 2,000 rows per query.** The source stops paginating at roughly 2,000 matching items. Split a large request into narrower categories, designers, keywords, or price bands to reach more.
+- **Reader-mirror dependency.** The actor reads The RealReal's server-rendered pages through a public reader mirror because the origin blocks direct automated requests. If the mirror or the origin is temporarily unavailable, a run can return zero rows; retry it or use a narrower request.
+- **Conditional attributes.** Department-specific fields (jewelry, watches, art) and detail-only fields appear only on items whose pages publish them.
+- **Curated keyword redirects.** Some brand/model terms are answered by the site with a curated collection rather than a plain keyword result set; the actor returns that real collection.
 
 ## FAQ
 
@@ -147,13 +182,19 @@ The RealReal is the largest marketplace for authenticated luxury resale, spannin
 No. This is an independent third-party actor that reads The RealReal's own publicly available pages. It is not affiliated with, endorsed by, or supported by The RealReal, Inc.
 
 **Why do some categories or `byUrl` fetches return 0 records?**
-A small number of high-traffic pages — the Handbags department and some bare, no-subcategory department pages — intermittently return no data. Prefer a specific subcategory (e.g. `clothing/dresses`, `shoes/sneakers`) or `byDesigner` for the most reliable results.
+A small number of high-traffic pages — the Handbags department and some bare, no-subcategory department pages — intermittently return no data. Prefer a specific subcategory (e.g. `clothing/dresses`, `shoes/sneakers`), `byDesigner`, or `searchByKeyword` for the most reliable results.
 
-**Why does `onSaleOnly=true` sometimes return 0 records?**
-The RealReal's browse listings don't currently expose a discount signal on most categories, including its own "sale" collection — this reflects what the site itself discloses, not a filter bug. `originalPriceUsd`/`discountPercent` still populate correctly whenever a real discount is disclosed.
+**Does `onSaleOnly` work now?**
+Yes. The site's own on-sale filter is applied server-side, and `originalPriceUsd`/`discountPercent` still populate whenever a real markdown is disclosed. A zero-result `onSaleOnly` run means no currently marked-down item matched the rest of your request.
 
-**Is there a keyword-search mode?**
-No. The RealReal's search results load after the page renders, so there's no way to read them without simulating a browser session. Use `byCategory` or `byDesigner` instead, with `discoverCategories`/`discoverDesigners` to find real values to pass in.
+**How do I search by keyword?**
+Set `mode` to `searchByKeyword` and put one or more phrases in `searchQueries`. You can also paste a therealreal.com URL that contains `?keywords=...`.
+
+**Can I combine a category and a designer in one request?**
+Yes — set `designerCategoryPath` in `byDesigner` mode. For keyword search, pass the numeric `categoryId` and/or `designerId` from the two discover modes to scope the query.
+
+**What does `includeDetails` add?**
+It visits each item's detail page and adds description, measurements, authentication notes, condition notes, style tags, breadcrumb, and the full size guide. It is off by default because it costs one extra request per item.
 
 **How fresh is the data?**
 Every run reads The RealReal's live, currently-listed inventory — prices, availability, and product counts reflect the site at the moment the actor runs.
@@ -166,6 +207,3 @@ Those fields only apply to specific departments (jewelry, watches) and are omitt
 
 **What's the difference between `condition` and `conditionNotes`?**
 `condition` is the standardized grade (e.g. "Excellent"); `conditionNotes`, available on `byUrl` records only, is the item's own free-text condition description (e.g. "Minor scratches throughout metal").
-
-**Can I combine a category and a designer in one request?**
-Not in a single call — run `byCategory` and `byDesigner` separately, or use `discoverDesigners` scoped to a category to find which designers are available there before switching to `byDesigner`.
