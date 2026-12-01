@@ -1,0 +1,142 @@
+{
+  "description": "Browse Trailer Trader (trailertrader.com) trailer listings by category.",
+  "properties": {
+    "category": {
+      "default": "enclosed-trailers-for-sale",
+      "description": "Trailer category to browse. Pick one of the curated categories, or choose 'Custom category' and type the exact category slug below.",
+      "editor": "select",
+      "enum": [
+        "custom",
+        "trailers-for-sale",
+        "horse-and-livestock-trailers-for-sale",
+        "all-travel-trailers-for-sale",
+        "semi-trailers-for-sale",
+        "truck-beds-for-sale",
+        "gooseneck-flatbed-trailers-for-sale",
+        "gooseneck-enclosed-trailers-for-sale",
+        "enclosed-trailers-for-sale",
+        "gooseneck-horse-trailers-for-sale",
+        "all-used-trailers-for-sale",
+        "bumper-horse-trailers-for-sale",
+        "utility-trailers-for-sale",
+        "dump-trailers-for-sale",
+        "snowmobile-trailers-for-sale",
+        "bumper-enclosed-trailers-for-sale",
+        "travel-trailers-for-sale",
+        "gooseneck-racing-trailers-for-sale",
+        "bumper-flatbed-trailers-for-sale",
+        "gooseneck-toy-haulers-for-sale",
+        "bumper-dump-trailers-for-sale",
+        "toy-haulers-for-sale",
+        "new-trailers-for-sale"
+      ],
+      "enumTitles": [
+        "Custom category (type below)",
+        "General Trailers",
+        "Horse & Livestock",
+        "Travel & RV",
+        "Semi Trailers",
+        "Truck Beds",
+        "Gooseneck Flatbed",
+        "Gooseneck Cargo (Enclosed)",
+        "Enclosed / Cargo Trailers",
+        "Gooseneck Horse Trailers",
+        "Used Trailers (all types)",
+        "Bumper-pull Horse Trailers",
+        "Utility Trailers",
+        "Dump Trailers",
+        "Snowmobile Trailers",
+        "Bumper-pull Cargo (Enclosed)",
+        "Travel Trailers",
+        "Gooseneck Car Hauler / Racing",
+        "Bumper-pull Equipment / Flatbed",
+        "Gooseneck Toy Hauler",
+        "Bumper-pull Dump Trailers",
+        "Toy Haulers",
+        "New Trailers"
+      ],
+      "prefill": "enclosed-trailers-for-sale",
+      "title": "Category",
+      "type": "string"
+    },
+    "condition": {
+      "default": "any",
+      "description": "Only return listings of this condition, as published on each listing's own page. Leave as 'Any' for no filter.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "new",
+        "used"
+      ],
+      "enumTitles": [
+        "Any condition",
+        "New only",
+        "Used only"
+      ],
+      "prefill": "any",
+      "title": "Condition",
+      "type": "string"
+    },
+    "customCategory": {
+      "description": "Exact category slug not in the curated list above, as it appears in the site's own category URL (e.g. 'atv-trailers-for-sale'). Takes priority over 'Category' when set. Warning: an invalid/mistyped slug does NOT error -- the site silently falls back to its generic 'All Trailers' listing instead, so double-check the slug against the site's own category menu if using this field.",
+      "editor": "textfield",
+      "title": "Custom category slug (overrides selection above)",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Hard cap on the number of listings to return.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Only return listings at or below this price (USD). Leave blank for no limit.",
+      "editor": "number",
+      "title": "Max price",
+      "type": "number"
+    },
+    "maxYear": {
+      "description": "Only return listings with a model year at or below this value (parsed from the listing title). Leave blank for no limit.",
+      "editor": "number",
+      "maximum": 2100,
+      "minimum": 1900,
+      "title": "Max model year",
+      "type": "integer"
+    },
+    "minYear": {
+      "description": "Only return listings with a model year at or above this value (parsed from the listing title, e.g. '2024 Triton ...'). Leave blank for no limit.",
+      "editor": "number",
+      "maximum": 2100,
+      "minimum": 1900,
+      "title": "Min model year",
+      "type": "integer"
+    },
+    "sortBy": {
+      "default": "relevance",
+      "description": "How to order results. The site itself only returns its own listing order, so price sorting is applied client-side across the fetched batch.",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "priceLowToHigh",
+        "priceHighToLow"
+      ],
+      "enumTitles": [
+        "Relevance (site's own order)",
+        "Price: low to high",
+        "Price: high to low"
+      ],
+      "prefill": "relevance",
+      "title": "Sort order",
+      "type": "string"
+    }
+  },
+  "required": [
+    "category"
+  ],
+  "schemaVersion": 1,
+  "title": "Trailer Trader Scraper Input",
+  "type": "object"
+}

@@ -1,0 +1,104 @@
+{
+  "description": "Search Takealot products, get daily deals, browse categories, or fetch product details.",
+  "properties": {
+    "categorySlug": {
+      "description": "Category path from the Takealot URL, e.g. 'electronics/phones' or 'computers-and-tablets'.",
+      "editor": "textfield",
+      "title": "Category slug (mode=categoryBrowse)",
+      "type": "string"
+    },
+    "inStockOnly": {
+      "default": false,
+      "description": "Only include products currently in stock.",
+      "prefill": false,
+      "title": "In stock only",
+      "type": "boolean"
+    },
+    "keyword": {
+      "description": "Keyword to search for (mode=search).",
+      "editor": "textfield",
+      "prefill": "samsung",
+      "title": "Search keyword",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Maximum number of products to return.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Filter products with price below this value (in South African Rand).",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Maximum price (ZAR)",
+      "type": "integer"
+    },
+    "minPrice": {
+      "description": "Filter products with price above this value (in South African Rand).",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Minimum price (ZAR)",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to scrape from Takealot.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "productDetails",
+        "categoryBrowse",
+        "dailyDeals"
+      ],
+      "enumTitles": [
+        "Search products by keyword",
+        "Product details by product ID",
+        "Browse by category",
+        "Daily deals"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "productIds": {
+      "default": [],
+      "description": "Takealot product IDs (numeric, e.g. 72830789).",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Product IDs (mode=productDetails)",
+      "type": "array"
+    },
+    "sortBy": {
+      "default": "relevance",
+      "description": "How to sort search results.",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "price_asc",
+        "price_desc",
+        "rating_desc",
+        "new_arrivals"
+      ],
+      "enumTitles": [
+        "Relevance",
+        "Price: Low to High",
+        "Price: High to Low",
+        "Top Rated",
+        "New Arrivals"
+      ],
+      "prefill": "relevance",
+      "title": "Sort by",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Takealot Scraper Input",
+  "type": "object"
+}
