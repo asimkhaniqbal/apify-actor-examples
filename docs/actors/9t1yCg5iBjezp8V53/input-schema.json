@@ -1,0 +1,88 @@
+{
+  "description": "Fetch xG football stats from Understat (understat.com). League stats, team stats, or player match history.",
+  "properties": {
+    "league": {
+      "default": "EPL",
+      "description": "Understat league code.",
+      "editor": "select",
+      "enum": [
+        "EPL",
+        "La_liga",
+        "Bundesliga",
+        "Serie_A",
+        "Ligue_1",
+        "RFPL"
+      ],
+      "enumTitles": [
+        "EPL (Premier League)",
+        "La Liga (Spain)",
+        "Bundesliga (Germany)",
+        "Serie A (Italy)",
+        "Ligue 1 (France)",
+        "RFPL (Russian Premier League)"
+      ],
+      "prefill": "EPL",
+      "title": "League",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 10,
+      "description": "Maximum number of records to return.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 10,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "leagueStats",
+      "description": "What to fetch from Understat.",
+      "editor": "select",
+      "enum": [
+        "leagueStats",
+        "teamStats",
+        "playerStats"
+      ],
+      "enumTitles": [
+        "League stats (all players in a league/season)",
+        "Team stats (all teams in a league/season)",
+        "Player stats (match history for a specific player)"
+      ],
+      "prefill": "leagueStats",
+      "title": "Mode",
+      "type": "string"
+    },
+    "playerId": {
+      "description": "Understat player ID, e.g. 1250 for Salah. Find via leagueStats mode.",
+      "editor": "textfield",
+      "title": "Player ID (mode=playerStats)",
+      "type": "string"
+    },
+    "playerName": {
+      "description": "Filter players by name (partial match). For playerStats mode, used to find player ID if playerId not set.",
+      "editor": "textfield",
+      "title": "Player name filter",
+      "type": "string"
+    },
+    "season": {
+      "default": "2024",
+      "description": "Season start year, e.g. 2024 for the 2024/25 season.",
+      "editor": "textfield",
+      "prefill": "2024",
+      "title": "Season year",
+      "type": "string"
+    },
+    "teamName": {
+      "description": "Filter to a specific team name (partial match, case-insensitive).",
+      "editor": "textfield",
+      "title": "Team name filter (mode=teamStats)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Understat Scraper Input",
+  "type": "object"
+}

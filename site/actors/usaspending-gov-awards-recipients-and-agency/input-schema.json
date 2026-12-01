@@ -1,0 +1,83 @@
+{
+  "description": "Search and extract US federal government spending data from USASpending.gov — contracts, grants, loans, and other awards totaling $6+ trillion annually.",
+  "properties": {
+    "agency": {
+      "description": "Filter awards by awarding agency name (e.g. 'Department of Defense', 'Department of Education', 'NASA'). Used in searchAwards mode.",
+      "editor": "textfield",
+      "title": "Awarding Agency Filter",
+      "type": "string"
+    },
+    "awardTypes": {
+      "description": "Filter by award type. Enter one or more comma-separated values: contracts, grants, loans, direct_payments. Leave blank for contracts (default). Used in searchAwards mode.",
+      "editor": "select",
+      "enum": [
+        "contracts",
+        "grants",
+        "loans",
+        "direct_payments",
+        "other_financial_assistance"
+      ],
+      "enumTitles": [
+        "Contracts (BPA calls, purchase orders, delivery orders, definitive contracts)",
+        "Grants (block grants, formula grants, project grants, cooperative agreements)",
+        "Loans (direct loans, guaranteed/insured loans)",
+        "Direct Payments (formula funded and unrestricted)",
+        "Other Financial Assistance (insurance, reimbursable)"
+      ],
+      "title": "Award Types (comma-separated)",
+      "type": "string"
+    },
+    "endDate": {
+      "description": "Filter awards with end date on or before this date. Format: YYYY-MM-DD (e.g. 2024-12-31).",
+      "editor": "textfield",
+      "prefill": "2024-12-31",
+      "title": "End Date (YYYY-MM-DD)",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Maximum number of records to return (1-500). Default 50.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max Items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "searchAwards",
+      "description": "What type of spending data to fetch.",
+      "editor": "select",
+      "enum": [
+        "searchAwards",
+        "topRecipients",
+        "agencySpending"
+      ],
+      "enumTitles": [
+        "Search Awards — search federal contracts, grants, and loans by keyword or agency",
+        "Top Recipients — find the top recipients of federal spending",
+        "Agency Spending — explore federal agency budgets and spending totals"
+      ],
+      "prefill": "searchAwards",
+      "title": "Mode",
+      "type": "string"
+    },
+    "searchQuery": {
+      "default": "construction",
+      "description": "Keywords to search awards or recipients (e.g. 'construction', 'education', 'cybersecurity', 'NASA'). Used in modes: searchAwards, topRecipients.",
+      "editor": "textfield",
+      "prefill": "education",
+      "title": "Search Query (Keywords)",
+      "type": "string"
+    },
+    "startDate": {
+      "description": "Filter awards with start date on or after this date. Format: YYYY-MM-DD (e.g. 2023-01-01).",
+      "editor": "textfield",
+      "prefill": "2023-01-01",
+      "title": "Start Date (YYYY-MM-DD)",
+      "type": "string"
+    }
+  },
+  "schemaVersion": 1,
+  "title": "USA Spending Federal Data Scraper Input",
+  "type": "object"
+}
