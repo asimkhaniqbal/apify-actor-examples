@@ -1,0 +1,167 @@
+{
+  "description": "Search PubMed for biomedical research articles. Provide one or more search terms (or PubMed search URLs). Optional date range and article-type filter narrow the results.",
+  "properties": {
+    "affiliationFilter": {
+      "description": "Restrict to articles where any author's affiliation contains this substring (e.g. `Harvard`, `Mayo Clinic`, `Beijing`). Optional.",
+      "editor": "textfield",
+      "title": "Author affiliation (optional)",
+      "type": "string"
+    },
+    "apiKey": {
+      "description": "Free key from https://www.ncbi.nlm.nih.gov/account/ — raises rate limit from 3 req/s to 10 req/s. Useful for large bulk runs.",
+      "editor": "textfield",
+      "isSecret": true,
+      "title": "NCBI API key (optional)",
+      "type": "string"
+    },
+    "articleType": {
+      "default": "any",
+      "description": "Restrict to a specific article type. `any` keeps everything.",
+      "enum": [
+        "any",
+        "review",
+        "clinical_trial",
+        "meta_analysis",
+        "case_report",
+        "randomized_controlled_trial",
+        "systematic_review",
+        "editorial",
+        "letter",
+        "comment",
+        "practice_guideline",
+        "observational_study",
+        "comparative_study",
+        "multicenter_study"
+      ],
+      "enumTitles": [
+        "Any",
+        "Review",
+        "Clinical Trial",
+        "Meta-Analysis",
+        "Case Report",
+        "Randomized Controlled Trial",
+        "Systematic Review",
+        "Editorial",
+        "Letter",
+        "Comment",
+        "Practice Guideline",
+        "Observational Study",
+        "Comparative Study",
+        "Multicenter Study"
+      ],
+      "title": "Article type",
+      "type": "string"
+    },
+    "authorFilter": {
+      "description": "Restrict to articles by a specific author (PubMed author format, e.g. `Smith J` or `Smith JR`). Optional.",
+      "editor": "textfield",
+      "title": "Author (optional)",
+      "type": "string"
+    },
+    "dateFrom": {
+      "description": "Earliest publication date. PubMed format: `YYYY/MM/DD` (e.g. `2024/01/01`). Optional.",
+      "editor": "textfield",
+      "title": "Publication date from (YYYY/MM/DD)",
+      "type": "string"
+    },
+    "dateTo": {
+      "description": "Latest publication date. PubMed format: `YYYY/MM/DD`. Optional.",
+      "editor": "textfield",
+      "title": "Publication date to (YYYY/MM/DD)",
+      "type": "string"
+    },
+    "freeFullTextOnly": {
+      "default": false,
+      "description": "If true, restrict to articles with free full text available (PMC).",
+      "title": "Free full-text only",
+      "type": "boolean"
+    },
+    "includeCitedByCount": {
+      "default": false,
+      "description": "Add a `citedByCount` field via NCBI elink (count of PubMed articles citing each result). Adds 1 elink call per page of PMIDs. Default off — turn on for citation-network analysis.",
+      "title": "Include cited-by count",
+      "type": "boolean"
+    },
+    "journalFilter": {
+      "description": "Restrict to a specific journal (exact name, e.g. `Nature` or `New England Journal of Medicine`). Optional.",
+      "editor": "textfield",
+      "title": "Journal name (optional)",
+      "type": "string"
+    },
+    "language": {
+      "default": "any",
+      "description": "Restrict by article language.",
+      "enum": [
+        "any",
+        "english",
+        "spanish",
+        "french",
+        "german",
+        "chinese",
+        "japanese",
+        "italian",
+        "portuguese",
+        "russian",
+        "korean"
+      ],
+      "enumTitles": [
+        "Any",
+        "English",
+        "Spanish",
+        "French",
+        "German",
+        "Chinese",
+        "Japanese",
+        "Italian",
+        "Portuguese",
+        "Russian",
+        "Korean"
+      ],
+      "title": "Language",
+      "type": "string"
+    },
+    "maxItemsPerTerm": {
+      "default": 20,
+      "description": "Cap on articles returned per search term. Total dataset size = sum across all terms.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max items per search term",
+      "type": "integer"
+    },
+    "meshFilter": {
+      "default": [],
+      "description": "Restrict to articles tagged with these MeSH (Medical Subject Headings) terms. All terms are AND-ed (e.g. `[\"Lung Neoplasms\", \"Machine Learning\"]` returns articles tagged with both).",
+      "editor": "stringList",
+      "title": "MeSH terms (optional)",
+      "type": "array"
+    },
+    "pmidList": {
+      "default": [],
+      "description": "Direct-lookup mode: list of PubMed IDs to fetch without searching (e.g. `[\"38123456\", \"36438426\"]`). Bypasses esearch — calls esummary + efetch directly. Combine with or use instead of `searchTerms`.",
+      "editor": "stringList",
+      "title": "PMID list (optional)",
+      "type": "array"
+    },
+    "searchTerms": {
+      "description": "One or more PubMed search queries. Each term is searched independently; results are merged. Supports PubMed query syntax (e.g. `cancer AND immunotherapy[MeSH]`).",
+      "editor": "stringList",
+      "prefill": [
+        "mental health therapy"
+      ],
+      "title": "Search terms",
+      "type": "array"
+    },
+    "searchUrls": {
+      "default": [],
+      "description": "Paste full PubMed search URLs (e.g. `https://pubmed.ncbi.nlm.nih.gov/?term=cancer&filter=simsearch1.fha`). The actor extracts the query and merges with `searchTerms`.",
+      "editor": "stringList",
+      "title": "PubMed search URLs (optional)",
+      "type": "array"
+    }
+  },
+  "required": [],
+  "schemaVersion": 1,
+  "title": "PubMed Search Scraper Input",
+  "type": "object"
+}
