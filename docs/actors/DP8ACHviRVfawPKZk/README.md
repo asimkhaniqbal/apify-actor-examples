@@ -4,14 +4,16 @@
 
 # 1stDibs Style, Period & Material Filtered Listings
 
-Extract item listings from [1stDibs](https://www.1stdibs.com) — the leading online marketplace for antique, vintage, and contemporary furniture, jewelry & watches, fine art, and fashion, curated from thousands of trusted dealers worldwide. Search by keyword or browse by category, narrowed by era, design style, material, place of origin, or color, and retrieve price, seller, condition/period, designer, country, and images for every item. No login, proxy, or CAPTCHA required.
+Extract item listings from [1stDibs](https://www.1stdibs.com) — the leading online marketplace for antique, vintage, and contemporary furniture, jewelry & watches, fine art, and fashion, curated from thousands of trusted dealers worldwide. Search by keyword, browse a category, designer or dealer storefront, or fetch full details for individual listing URLs, narrowed by era, design style, material, place of origin, or color. Every record includes price, seller, condition/period, designer, country, and images. No login, proxy, or CAPTCHA required.
 
 ## What this actor does
 
-- **Search by keyword** across all categories, or **browse by category** — 11 supported categories including Furniture, Jewelry & Watches, Art, and Fashion
+- **Five modes** — keyword search, category browse, designer/creator browse, dealer storefront browse, and product-detail-by-URL
+- **26 curated categories** across furniture, jewelry & watches, art, and fashion, with sub-categories such as chairs, sofas, storage, rugs, rings, necklaces, paintings, and photography
 - **Rich filtering** — price range and currency, period/era, style, material, place of origin, item location, gender, color, on-sale, returnable, top-seller, customizable, and Strategic Partner listings
-- **Sort** results by best match, newest, or price (low-to-high / high-to-low)
-- **Optional extended item details** — full description, condition, materials, place of origin, reference number, full photo gallery, and category-specific specs from each item's own product page
+- **Style and material filters work in search mode too**, not only category browse
+- **Sort** results by best match, newest, most popular, or price (low-to-high / high-to-low)
+- **Optional extended item details** — full description, condition, materials, style, place of origin, reference number, full photo gallery, category-specific specs, and the seller's profile (rating, tier, tenure, sales, response time, location)
 - **Automatic pagination** up to your chosen item limit
 - Empty fields are omitted from each record — no null, empty string, or empty array fields
 
@@ -30,9 +32,20 @@ Each record represents one 1stDibs item.
 | `categoryCode` | string | 1stDibs internal category code |
 | `vertical` | string | Top-level vertical (`furniture`, `jewelry`, `art`, `fashion`) |
 | `creator` | string | Designer / manufacturer / brand, when documented |
-| `period` | string | Era or creation date (e.g. "1960s", "Contemporary") |
+| `period` | string | Era or creation date (e.g. "1960s", "Circa 1930s") |
+| `style` | string | Documented design style (only with `includeItemDetails` or `productDetails`) |
+| `dateOfManufacture` | string | Documented manufacture date/decade (only with `includeItemDetails` or `productDetails`) |
 | `sellerName` | string | Dealer / gallery name |
 | `country` | string | Seller's country |
+| `sellerTier` | string | Dealer tier badge, e.g. "Platinum Seller" (only with `includeItemDetails` or `productDetails`) |
+| `sellerRating` | number | Dealer's aggregate order-feedback rating (only with `includeItemDetails` or `productDetails`) |
+| `sellerReviewCount` | integer | Number of public dealer reviews (only with `includeItemDetails` or `productDetails`) |
+| `sellerEstablishedYear` | integer | Year the dealer's business was established (only with `includeItemDetails` or `productDetails`) |
+| `sellerSince` | integer | Year the dealer joined 1stDibs (only with `includeItemDetails` or `productDetails`) |
+| `sellerYearsOnPlatform` | number | Years the dealer has been on 1stDibs (only with `includeItemDetails` or `productDetails`) |
+| `sellerSalesCount` | integer | Dealer's completed 1stDibs orders (only with `includeItemDetails` or `productDetails`) |
+| `sellerResponseTime` | string | Dealer's typical response-time summary (only with `includeItemDetails` or `productDetails`) |
+| `sellerLocation` | string | Dealer city/region/country (only with `includeItemDetails` or `productDetails`) |
 | `isSold` | boolean | Whether the item has already sold |
 | `hasVideo` | boolean | Whether the listing includes a seller-uploaded video walkthrough |
 | `dimensions` | string | Height/width/depth, when the dealer documents them — populated on every run, no `includeItemDetails` required (overwritten by a richer imperial+metric string when `includeItemDetails` is enabled) |
@@ -71,13 +84,17 @@ Each record represents one 1stDibs item.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | select | `search` | `search` (keyword) or `browseCategory` |
+| `mode` | select | `search` | `search`, `browseCategory`, `productDetails`, `byDesigner`, or `bySeller` |
 | `keyword` | string | `rolex watch` | Search term (mode=search) — e.g. `rolex watch`, `mid century chair`, `oil painting` |
 | `category` | select | `jewelry-watches` | Category to browse (mode=browseCategory) — see [Supported categories](#supported-categories) |
-| `period` | select | – | Filter by era (mode=browseCategory only — see [Supported periods](#supported-periods)). Ignored for New Arrivals and Saturday Sale |
+| `designer` | string | – | Designer, maker, or brand to browse (mode=byDesigner) — e.g. `Charles Eames`, `Cartier` |
+| `designerCategory` | select | `furniture` | Category to browse within the designer/creator catalog (mode=byDesigner) — see [Supported categories](#supported-categories) |
+| `sellerSlug` | string | – | Dealer slug or full dealer URL (mode=bySeller) — e.g. `giorgio-collection` |
+| `productUrls` | array | – | Full 1stDibs product URLs (mode=productDetails) |
+| `period` | select | – | Filter by era (mode=browseCategory only — see [Supported periods](#supported-periods)). Ignored for New Arrivals and Saturday Sale; search mode has no period parameter |
 | `location` | select | – | Filter by seller/item location (mode=browseCategory only — see [Supported locations](#supported-locations)). Not supported for New Arrivals or Saturday Sale |
-| `style` | select | – | Filter by design style (mode=browseCategory only — see [Supported styles](#supported-styles)). Only applies to Furniture, Jewelry & Watches, and Art categories |
-| `material` | select | – | Filter by material (mode=browseCategory only — see [Supported materials](#supported-materials)). Only applies to Furniture and Art |
+| `style` | select | – | Filter by design style in search and browse modes (see [Supported styles](#supported-styles)). In browse mode applies to Furniture, Jewelry & Watches, and Art categories |
+| `material` | select | – | Filter by material in search and browse modes (see [Supported materials](#supported-materials)). In browse mode applies to Furniture and Art |
 | `origin` | select | – | Filter by place of origin (search and browseCategory modes — see [Supported origins](#supported-origins)). In browseCategory mode only applies to Furniture and Fashion |
 | `gender` | select | – | Filter by gender — `mens` / `womens` (mode=browseCategory only). Only applies to Jewelry, Jewelry & Watches, Fashion, and Fashion — Handbags |
 | `color` | select | – | Filter by item color — see [Supported colors](#supported-colors). Works in both modes |
@@ -86,12 +103,12 @@ Each record represents one 1stDibs item.
 | `topSellerOnly` | boolean | `false` | Only return items from 1stDibs-designated Top Seller storefronts |
 | `customizableOnly` | boolean | `false` | Only return items available made-to-order or customizable on request |
 | `strategicPartnerOnly` | boolean | `false` | Only return items from 1stDibs-designated Strategic Partner storefronts |
-| `sortBy` | select | `relevance` | `relevance` / `newest` / `price-low` / `price-high` |
+| `sortBy` | select | `relevance` | `relevance` / `newest` / `popular` / `price-low` / `price-high` |
 | `minPrice` | integer | – | Minimum item price, in the selected currency |
 | `maxPrice` | integer | – | Maximum item price, in the selected currency |
 | `currency` | select | `USD` | Currency to report prices in — `USD` / `EUR` / `GBP` / `CAD` / `AUD` / `CHF` / `MXN` / `DKK` / `SEK` / `NOK` |
 | `maxItems` | integer | `60` | Maximum number of items to return (1–5000) |
-| `includeItemDetails` | boolean | `false` | Fetch each item's product page for extended fields (description, condition, materials, place of origin, reference number, full photo gallery, specifications). Roughly doubles requests and run time |
+| `includeItemDetails` | boolean | `false` | Fetch each item's product page for extended fields (description, condition, materials, style, place of origin, reference number, full photo gallery, specifications, seller profile). Roughly doubles requests and run time |
 
 Filter combination notes: `period`, `style`, `material`, `location`, `origin`, and `gender` are each 1stDibs facets exposed as URL path segments in Browse by category mode, and the site only supports one such segment at a time — when more than one is set, this actor applies `gender` first (if set), otherwise `period`, then `style`, then `material`, then `origin`, then `location`, and ignores the rest, rather than silently return results that don't honor every requested filter. `color`, `onSaleOnly`, `returnableOnly`, `topSellerOnly`, `customizableOnly`, and `strategicPartnerOnly` are plain query filters and freely combine with everything and each other. Each select-type filter is also only supported for certain categories (see the tables below) — an unsupported combination is ignored rather than silently broadening the result set.
 
@@ -104,11 +121,26 @@ Filter combination notes: `period`, `style`, `material`, `location`, `origin`, a
 | `furniture-seating` | Furniture — Seating |
 | `furniture-lighting` | Furniture — Lighting |
 | `furniture-tables` | Furniture — Tables |
+| `furniture-storage` | Furniture — Storage |
+| `furniture-decorative-objects` | Furniture — Decorative Objects |
+| `furniture-decorative-objects-sculptures` | Furniture — Sculptures |
+| `furniture-rugs-carpets` | Furniture — Rugs & Carpets |
+| `furniture-sterling-silver` | Furniture — Sterling Silver |
+| `furniture-ceramics` | Furniture — Ceramics |
+| `furniture-porcelain` | Furniture — Porcelain |
 | `art` | Art |
+| `art-paintings` | Art — Paintings |
+| `art-sculptures` | Art — Sculptures |
+| `art-photography` | Art — Photography |
 | `jewelry` | Jewelry |
 | `jewelry-watches` | Jewelry — Watches |
+| `jewelry-rings` | Jewelry — Rings |
+| `jewelry-necklaces` | Jewelry — Necklaces |
+| `jewelry-earrings` | Jewelry — Earrings |
+| `jewelry-bracelets` | Jewelry — Bracelets |
 | `fashion` | Fashion |
 | `fashion-handbags` | Fashion — Handbags |
+| `fashion-clothing` | Fashion — Clothing |
 | `sale` | Saturday Sale |
 
 ### Supported periods
@@ -196,6 +228,53 @@ Beige, Black, Blue, Brown, Gold, Gray, Green, Orange, Pink, Purple, Red, Silver,
 }
 ```
 
+### Example: search Art Deco wooden chairs, most popular first
+
+```json
+{
+  "mode": "search",
+  "keyword": "chair",
+  "style": "art-deco",
+  "material": "wood",
+  "sortBy": "popular",
+  "maxItems": 60
+}
+```
+
+### Example: browse a designer's seating catalog
+
+```json
+{
+  "mode": "byDesigner",
+  "designer": "Charles Eames",
+  "designerCategory": "furniture-seating",
+  "sortBy": "newest",
+  "maxItems": 60
+}
+```
+
+### Example: browse a dealer storefront
+
+```json
+{
+  "mode": "bySeller",
+  "sellerSlug": "giorgio-collection",
+  "sortBy": "popular",
+  "maxItems": 60
+}
+```
+
+### Example: full details for specific listing URLs
+
+```json
+{
+  "mode": "productDetails",
+  "productUrls": [
+    "https://www.1stdibs.com/furniture/seating/chairs/art-deco-vanity-stool-bench-after-gilbert-rohde/id-f_53114942/"
+  ]
+}
+```
+
 ### Example: browse mid-century furniture, newest first, under $5,000
 
 ```json
@@ -263,7 +342,13 @@ Not every item is documented with a creator, period, or seller country by the de
 It fetches each item's own product page for a fuller description, condition report, materials, place of origin, reference number, complete photo gallery, and category-specific specifications (e.g. ring size for jewelry, medium for art). This is optional because it roughly doubles the number of requests and the run time.
 
 **Can I combine multiple category filters like period, style, and location at once?**
-Some can — `color` and the on-sale/returnable/top-seller/customizable/Strategic-Partner toggles freely combine with everything. `period`, `style`, `material`, `location`, `origin`, and `gender`, however, are mutually exclusive facets on 1stDibs' own category pages, so only one of them is applied per run; see the Input table above for the precedence order.
+Some can — `color`, `style`, `material`, and the on-sale/returnable/top-seller/customizable/Strategic-Partner toggles freely combine in search mode. In category browse mode, `period`, `location`, `origin`, and `gender` are mutually exclusive facets on 1stDibs' own category pages, so only one of them is applied per run; see the Input table above for the precedence order. Search mode honours `style` and `material` but has no working period parameter.
+
+**Can I fetch a specific listing by URL?**
+Yes — use `mode=productDetails` with one or more full 1stDibs product URLs. Each URL returns a full record with description, condition, dimensions, materials, style, origin, reference number, photo gallery, and seller profile.
+
+**Can I scrape a designer's or dealer's inventory?**
+Yes — use `mode=byDesigner` with a designer/maker name and optional category, or `mode=bySeller` with a dealer slug or full dealer URL. Both modes paginate automatically.
 
 **Are sold items included?**
 Yes, sold items can appear in results and are flagged with `isSold: true` so you can filter them out downstream if you only want active listings.

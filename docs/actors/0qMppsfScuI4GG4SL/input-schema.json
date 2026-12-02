@@ -7,6 +7,12 @@
       "title": "Socrata app token (optional)",
       "type": "string"
     },
+    "applicantName": {
+      "description": "Applicant person or organization name to search for (partial, case-insensitive). Example: `Mercury Permits`.",
+      "editor": "textfield",
+      "title": "Applicant name or organization (mode=byApplicant)",
+      "type": "string"
+    },
     "appliedDateFrom": {
       "description": "Drop permits applied before this date.",
       "editor": "textfield",
@@ -109,6 +115,13 @@
       "title": "Contractor name (mode=byContractor)",
       "type": "string"
     },
+    "contractorPhoneOnly": {
+      "default": false,
+      "description": "Keep only records carrying a contractor phone number (dialable leads). About 57% of the dataset has one.",
+      "prefill": false,
+      "title": "Only permits with a contractor phone",
+      "type": "boolean"
+    },
     "councilDistrict": {
       "default": "",
       "description": "Filter to a single Austin City Council district (1-10).",
@@ -147,6 +160,51 @@
       "description": "Case-insensitive substring match on the permit's work description. Example: `pool`.",
       "editor": "textfield",
       "title": "Description contains",
+      "type": "string"
+    },
+    "descriptionKeywords": {
+      "default": [],
+      "description": "Optional additional keywords; a permit matches when its description contains ANY of them. Example: `[\"solar\", \"photovoltaic\"]`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Description keywords (any of)",
+      "type": "array"
+    },
+    "groupBy": {
+      "default": "permitType",
+      "description": "Dimension to aggregate over when mode=aggregate. Each output record carries groupKey, groupCount, and valuation totals where the source has a value.",
+      "editor": "select",
+      "enum": [
+        "permitType",
+        "permitTypeDesc",
+        "permitClassMapped",
+        "permitClass",
+        "workClass",
+        "status",
+        "jurisdiction",
+        "issueMethod",
+        "councilDistrict",
+        "zipcode",
+        "city",
+        "calendarYearIssued"
+      ],
+      "enumTitles": [
+        "Permit type code",
+        "Permit type description",
+        "Residential / commercial",
+        "Detailed permit class",
+        "Work class",
+        "Status",
+        "Jurisdiction",
+        "Issuance method",
+        "Council district",
+        "Zip code",
+        "City",
+        "Calendar year issued"
+      ],
+      "prefill": "permitType",
+      "sectionCaption": "Aggregate",
+      "title": "Group by (mode=aggregate)",
       "type": "string"
     },
     "issueDateFrom": {
@@ -282,12 +340,20 @@
       "title": "Master permit numbers (mode=byMasterPermitNumber)",
       "type": "array"
     },
+    "maxHousingUnits": {
+      "description": "Drop permits with more housing units.",
+      "editor": "number",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Max housing units",
+      "type": "number"
+    },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records.",
+      "description": "Hard cap on emitted permit rows. Aggregate mode returns every group (up to 1,000) and is not truncated by this value.",
       "maximum": 10000,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
@@ -305,6 +371,14 @@
       "maximum": 10000000,
       "minimum": 0,
       "title": "Max new/added square footage",
+      "type": "number"
+    },
+    "minHousingUnits": {
+      "description": "Drop permits with fewer housing units. Use 5 for a multifamily signal.",
+      "editor": "number",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Min housing units",
       "type": "number"
     },
     "minTotalJobValuation": {
@@ -325,7 +399,7 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to fetch: search/filter permits, look up by an identifier or contact, or aggregate counts by a dimension.",
       "editor": "select",
       "enum": [
         "search",
@@ -333,7 +407,10 @@
         "byAddress",
         "byContractor",
         "byTcadId",
-        "byMasterPermitNumber"
+        "byMasterPermitNumber",
+        "byProjectId",
+        "byApplicant",
+        "aggregate"
       ],
       "enumTitles": [
         "Search / filter permits",
@@ -341,9 +418,13 @@
         "Lookup by property address",
         "Lookup by contractor name",
         "Lookup by TCAD property ID(s)",
-        "Lookup by master permit number(s)"
+        "Lookup by master permit number(s)",
+        "Lookup by project ID(s) or portal link(s)",
+        "Lookup by applicant name or organization",
+        "Aggregate counts by a dimension"
       ],
       "prefill": "search",
+      "sectionCaption": "What to fetch",
       "title": "Mode",
       "type": "string"
     },
@@ -372,6 +453,13 @@
       "prefill": 2000,
       "title": "Near radius (meters)",
       "type": "number"
+    },
+    "onlyNewResults": {
+      "default": false,
+      "description": "Only emit permits not seen in a previous run with the same filter set. Useful for a scheduled daily leads feed; state is stored in the actor's key-value store.",
+      "prefill": false,
+      "title": "Only new results since the last run",
+      "type": "boolean"
     },
     "permitClass": {
       "default": "",
@@ -539,9 +627,10 @@
     },
     "permitNumbers": {
       "default": [],
-      "description": "Exact City of Austin permit numbers to fetch. Example: `2026-077081 DS`.",
+      "description": "Exact City of Austin permit numbers to fetch. Example: `2026-077081 DS`. Austin permit-portal links are also accepted and resolve through their project ID.",
       "editor": "stringList",
       "prefill": [],
+      "sectionCaption": "Lookup by ID or contact",
       "title": "Permit numbers (mode=byPermitNumber)",
       "type": "array"
     },
@@ -566,8 +655,24 @@
         "Driveway / Sidewalks (DS)"
       ],
       "prefill": "",
+      "sectionCaption": "Filter permits",
       "title": "Permit type",
       "type": "string"
+    },
+    "projectIds": {
+      "default": [],
+      "description": "Austin DSD project/folder IDs, or permit-portal links containing `t_selected_folderrsn`. Example: `13521043` or `https://abc.austintexas.gov/web/permit/public-search-other?t_detail=1&t_selected_folderrsn=13521043`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Project IDs or portal links (mode=byProjectId)",
+      "type": "array"
+    },
+    "resetDedup": {
+      "default": false,
+      "description": "Clear the stored seen-permit state for this filter set before running. Use only when you deliberately want a full re-pull.",
+      "prefill": false,
+      "title": "Reset seen-permit state",
+      "type": "boolean"
     },
     "searchQuery": {
       "description": "Free-text search across permit description, address, contractor, and other text fields (mode=search). Leave blank to browse without a text query.",
@@ -577,7 +682,7 @@
     },
     "sortBy": {
       "default": "issueDateDesc",
-      "description": "Sort order for results.",
+      "description": "Sort order for permit rows (ignored in aggregate mode, which sorts by group count).",
       "editor": "select",
       "enum": [
         "issueDateDesc",
@@ -587,7 +692,11 @@
         "statusDateDesc",
         "statusDateAsc",
         "totalJobValuationDesc",
-        "totalJobValuationAsc"
+        "totalJobValuationAsc",
+        "totalNewAddSqftDesc",
+        "totalNewAddSqftAsc",
+        "housingUnitsDesc",
+        "housingUnitsAsc"
       ],
       "enumTitles": [
         "Issued date (newest first)",
@@ -597,9 +706,14 @@
         "Status date (newest first)",
         "Status date (oldest first)",
         "Total job valuation (highest first)",
-        "Total job valuation (lowest first)"
+        "Total job valuation (lowest first)",
+        "New/added square footage (largest first)",
+        "New/added square footage (smallest first)",
+        "Housing units (most first)",
+        "Housing units (fewest first)"
       ],
       "prefill": "issueDateDesc",
+      "sectionCaption": "Run options",
       "title": "Sort by",
       "type": "string"
     },
@@ -690,6 +804,48 @@
       "prefill": [],
       "title": "TCAD property IDs (mode=byTcadId)",
       "type": "array"
+    },
+    "tradeFilter": {
+      "default": "",
+      "description": "Keep permits matching a lead-gen trade. Derived from the permit type, contractor trade, work class, and description; each record also gets a `tradeCategories` array.",
+      "editor": "select",
+      "enum": [
+        "",
+        "roofing",
+        "solar",
+        "hvac",
+        "electrical",
+        "plumbing",
+        "remodel",
+        "new_construction",
+        "pool",
+        "demolition",
+        "driveway",
+        "sign",
+        "fencing",
+        "fire_protection",
+        "irrigation"
+      ],
+      "enumTitles": [
+        "Any trade",
+        "Roofing",
+        "Solar / photovoltaic",
+        "HVAC / mechanical",
+        "Electrical",
+        "Plumbing",
+        "Remodel / addition",
+        "New construction",
+        "Pool / spa",
+        "Demolition",
+        "Driveway / sidewalk / curb",
+        "Sign / banner / billboard",
+        "Fencing",
+        "Fire protection / sprinkler / alarm",
+        "Irrigation"
+      ],
+      "prefill": "",
+      "title": "Trade / lead category",
+      "type": "string"
     },
     "workClass": {
       "default": "",

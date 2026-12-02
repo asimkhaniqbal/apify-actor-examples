@@ -4,111 +4,184 @@
 
 # Advance Auto Parts Fitment & Price Drop Tracker
 
-Pull product data from [shop.advanceautoparts.com](https://shop.advanceautoparts.com), one of the largest US auto-parts retailers. Browse any of 35 top-level categories down through every subcategory, pull the site's full category tree, or fetch specific product pages directly — with part numbers, brand, pricing, fitment status, and images.
+Pull live product and catalog data from [shop.advanceautoparts.com](https://shop.advanceautoparts.com) — one of the largest US auto-parts retailers. Search by keyword, part number, or interchange number; sweep an entire top-level category with full pagination; browse arbitrary category IDs; map the category tree; or fetch exact product URLs. Prices, sale and price-drop flags, fitment, ratings, specifications, images, and videos come back as clean JSON.
 
 ## What this actor does
 
-- Browses any of 35 top-level categories, recursing automatically into every subcategory beneath it.
-- Dumps the site's entire category tree as a separate mode, useful for discovering subcategory URLs to target later.
-- Fetches specific product pages directly by URL.
-- Filters by brand text, minimum rating, maximum price, or sale-only status, and sorts the output by price, rating, or name.
-- Empty fields are omitted from records — a product with no listed warranty or weight simply won't carry that key.
+- **Keyword and part-number search** — free-text queries or exact part numbers. Several queries can be merged into one dataset and are deduplicated by SKU; a dedicated interchange lookup finds alternative parts.
+- **Category browsing** — all 35 top-level categories, or any numeric category ID / category URL, with full pagination up to the source catalog size (about 52,000 products in the largest category).
+- **Category tree** — returns the site's category structure with IDs, URLs, depth, parent links, and child counts. The menu levels are instant; deeper leaf groups are crawled when `maxItems` allows.
+- **Product URLs** — accepts canonical `…/12345-P` URLs and older `…/12345` URLs, plus links with tracking query strings.
+- **Native sorting** — best match, most popular, top rated, price low/high, or brand A-Z/Z-A, applied by the site itself.
+- **Filters** — brand text, minimum rating, price floor and ceiling, on-sale only, pickup/shipping availability, and exact/not-fitted fitment. The actor applies the final filter to every record, so results match the requested bounds even when the site's facet is approximate.
+- **Vehicle fitment** — optionally set year, make, model (and engine) to make `fitmentStatus` vehicle-specific and to list only parts that actually fit. The actor resolves the vehicle through the site's public vehicle endpoint; no login is needed.
+- **Full detail mode** — adds the site's list price, core charge, online stock quantity, and — when a store ID is supplied — that store's live quantity and stock status.
+- Empty fields are omitted at every depth. No `null`, no empty strings, no placeholder values.
 
 ## Output per product
 
-- `skuId`, `partNumber`, `manufacturerCode` — identity and part numbers
-- `name`, `brand`, `category`, `description`, `seoKeyword`
-- `regularPrice`, `salePrice`, `currency` — pricing in USD, with both the strikethrough and current price when on sale
-- `onSale`, `priceDrop` — sale status flags
-- `fitmentStatus` — whether the part is confirmed to fit a selected vehicle (`FITS`, `DOES_NOT_FIT`, or `UNVERIFIED`)
-- `warranty` — warranty details text
-- `averageRating`, `reviewAverageScore`, `reviewsCount`
-- `hazmat`, `shippable`, `storePickable` — shipping/handling flags
-- `width`, `height`, `length`, `weight` — product dimensions, when published
-- `imageUrls[]`, `image`, `thumbnail` — deduplicated product images, capped at 12
-- `specifications` — key/value spec table, when the product has one
+Core identity and catalog:
+
+- `skuId`, `partNumber`, `manufacturerCode`
+- `name`, `brand`, `category`, `categoryPath`, `categoryPathIds`, `description`, `seoKeyword`
 - `sourceUrl`, `recordType: "product"`, `scrapedAt`
 
+Pricing:
+
+- `regularPrice`, `salePrice`, `currency`
+- `listPrice` (full mode)
+- `onSale`, `priceDrop`
+- `coreCharge` when the part has a refundable core
+
+Fitment and ratings:
+
+- `fitmentStatus`, `isFitted`, `fitmentApplicationDescriptions`
+- `vehicleId`, `vehicleYear`, `vehicleMake`, `vehicleModel`, `vehicleEngine` when a vehicle is selected
+- `averageRating`, `reviewAverageScore`, `reviewsCount`
+- `ratingHistogram`, `recommendationScore` (URL fallback)
+
+Physical and handling:
+
+- `warranty`, `hazmat`, `shippable`, `storePickable`, `factoryDirectOrderable`, `excludedFromPromotions`
+- `width`, `height`, `length`, `weight`
+- `specifications` — key/value spec table
+
+Media and availability:
+
+- `imageUrls[]`, `image`, `thumbnail` — deduplicated images, capped at 12
+- `videos[]` (`url`, `thumbnail`, `title`, `type`), `video` — first video URL
+- `availability`, `condition` — from the product page's structured data
+- `onlineInStock`, `onlineQuantity` (full mode)
+- `storeId`, `storeQuantity`, `storeStockStatus` (full mode with `storeId`)
+
 Category-tree records (`mode=browseCategoryTree`):
-- `categoryId`, `categoryGroupId` — Advance's internal category identifiers
-- `name` — category name
-- `categoryUrl`, `sourceUrl` — the category's page path and full URL
-- `categoryLevel` — depth of this category in the tree
+
+- `categoryId`, `categoryGroupId`, `name`, `categoryUrl`, `sourceUrl`
+- `categoryLevel`, `parentCategoryId`, `parentCategoryGroupId`, `parentName`, `childCount`
 - `recordType: "category"`, `scrapedAt`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `browseByCategory` | `browseByCategory`, `browseCategoryTree`, or `byUrl`. |
-| `category` | string | `braking` | One of 35 top-level categories, e.g. `braking`, `engine`, `electrical`, `wheels-and-tires` (mode `browseByCategory`). |
-| `urls` | array | `[]` | Specific product URLs to fetch (mode `byUrl`). |
-| `brand` | string | – | Keep only products whose brand name contains this text. |
-| `minRating` | integer | – | Keep only products rated at least this high (1–5). |
-| `maxPrice` | number | – | Keep only products priced at or below this value (USD). |
-| `saleOnly` | boolean | `false` | Keep only products currently flagged on sale. |
-| `sort` | string | `relevance` | `relevance`, `price_asc`, `price_desc`, `rating_desc`, or `name_asc`. |
-| `maxItems` | integer | `100` | Hard cap on emitted records (1–1000). |
+| `mode` | string | `browseByCategory` | `browseByCategory`, `browseByCategoryId`, `browseCategoryTree`, `searchByKeyword`, or `byUrl`. |
+| `category` | string | `braking` | One of 35 top-level categories (mode `browseByCategory`). |
+| `categoryIds` | array | `[]` | Numeric category IDs or full category URLs (mode `browseByCategoryId`). |
+| `searchQueries` | array | `[]` | Keywords or part numbers (mode `searchByKeyword`). |
+| `interchangePartNumber` | string | – | Find parts that interchange with this part number. Replaces free-text queries when set. |
+| `urls` | array | `[]` | Product URLs (mode `byUrl`). Canonical `-P` and older URLs both work. |
+| `brand` | string | – | Keep brands whose name contains this text. |
+| `minRating` | integer | – | Minimum average rating (1–5). |
+| `minPrice` | number | – | Minimum current price in USD. |
+| `maxPrice` | number | – | Maximum current price in USD. |
+| `saleOnly` | boolean | `false` | Keep only products flagged on sale. |
+| `availability` | string | `any` | `any`, `pickup` (free in-store pickup), or `ship` (ship to home). |
+| `fitment` | string | `any` | `any`, `exact`, or `notFitted`. |
+| `vehicleType` | string | `car` | `car` or `motorcycle` for optional vehicle fitment. |
+| `vehicleYear` | string | – | Vehicle year (e.g. `2020`). Use with make and model. |
+| `vehicleMake` | string | – | Vehicle make (e.g. `Toyota`). |
+| `vehicleModel` | string | – | Vehicle model (e.g. `Camry LE`). |
+| `vehicleEngine` | string | – | Optional engine text to disambiguate multiple engines. |
+| `sort` | string | `relevance` | `relevance`, `most_popular`, `rating_desc`, `price_asc`, `price_desc`, `name_asc`, `name_desc`. |
+| `detailLevel` | string | `overview` | `overview` (fast search data) or `full` (list price, online stock, store stock). |
+| `storeId` | string | – | Optional store ID for live store quantity in full mode. |
+| `maxItems` | integer | `100` | Hard cap on emitted records (1–100,000). |
 
-### Example: braking parts on sale, cheapest first
+### Example: batteries on sale, cheapest first
 
 ```json
 {
   "mode": "browseByCategory",
-  "category": "braking",
-  "brand": "Duralast",
-  "maxPrice": 80,
+  "category": "batteries-and-chargers",
   "saleOnly": true,
-  "sort": "price_asc"
+  "maxPrice": 250,
+  "sort": "price_asc",
+  "maxItems": 200
 }
 ```
 
-### Example: dump the full category tree
+### Example: search several part numbers at once
 
 ```json
 {
-  "mode": "browseCategoryTree"
+  "mode": "searchByKeyword",
+  "searchQueries": ["H6-AGM", "YH145305", "PT2298"],
+  "detailLevel": "full",
+  "storeId": "8880",
+  "maxItems": 50
 }
 ```
 
-### Example: fetch a specific product page
+### Example: browse a category by URL or ID
+
+```json
+{
+  "mode": "browseByCategoryId",
+  "categoryIds": [
+    "https://shop.advanceautoparts.com/c2/brake-pads-and-shoes/81637",
+    "81639"
+  ],
+  "maxItems": 500
+}
+```
+
+### Example: brake pads that fit a 2020 Toyota Camry LE
+
+```json
+{
+  "mode": "searchByKeyword",
+  "searchQueries": ["brake pads"],
+  "vehicleYear": "2020",
+  "vehicleMake": "Toyota",
+  "vehicleModel": "Camry LE",
+  "fitment": "exact",
+  "maxItems": 50
+}
+```
+
+### Example: fetch exact product URLs
 
 ```json
 {
   "mode": "byUrl",
   "urls": [
-    "https://shop.advanceautoparts.com/p/diehard-platinum-agm-battery-h6-group-size/10210829"
-  ]
+    "https://shop.advanceautoparts.com/p/diehard-platinum-agm-battery-h6-group-size/10210829-P"
+  ],
+  "detailLevel": "full"
 }
 ```
 
 ## Use cases
 
-- **Price monitoring** tracking regular and sale prices across a category to catch price drops.
-- **Assortment analytics** comparing brand mix, ratings, and fitment coverage within a category.
-- **Parts catalog building** assembling part numbers, specifications, and images into a reference database.
-- **Promotion tracking** sweeping a category for currently on-sale products.
-- **Site mapping** using `browseCategoryTree` to discover every subcategory before targeting specific ones.
+- **Price monitoring** — track regular, sale, and list prices across a category or a fixed set of SKUs.
+- **Price-drop tracking** — use `onSale`, `priceDrop`, `regularPrice`, `salePrice`, and `listPrice` to find real markdowns.
+- **Assortment analytics** — compare brands, ratings, fitment coverage, core charges, and specifications inside a category.
+- **Parts catalog building** — collect part numbers, interchange searches, specifications, dimensions, images, and videos.
+- **Local availability** — check online and per-store quantity for a chosen store before a purchase.
+- **Site mapping** — dump the category tree with parent/child links before targeting specific groups.
 
 ## FAQ
 
 **Do I need a proxy or API key?**
-No. The actor reads the same data routes the site itself uses to render category and product pages.
+No. The actor talks to the same product-search routes the site uses, with no login, cookies, or proxy configuration.
 
-**Why does a subcategory sometimes return a small, fixed batch of products?**
-Advance Auto Parts serves a fixed batch size per category page; the actor recurses into every subcategory automatically to build broader coverage across a top-level category.
+**Why does the first page return more products than older versions?**
+The actor now paginates the site's product search API. A top-level category with tens of thousands of products can be swept completely, subject to `maxItems`.
 
-**What does `fitmentStatus` mean?**
-It reflects whether the part is confirmed to fit a specific vehicle, as reported by the site: `FITS`, `DOES_NOT_FIT`, or `UNVERIFIED` when no vehicle was selected.
+**What is the difference between `overview` and `full`?**
+`overview` reads the search response: price, sale flags, ratings, fitment, specs, media, and dimensions. `full` adds the site's list price and online stock, plus live store quantity when `storeId` is set. `full` costs a few extra requests per 120 products.
 
-**How are regular and sale prices represented?**
-`regularPrice` is the strikethrough list price and `salePrice` is the current price, both in USD; both are only included when the product payload actually has them.
+**Does `minRating` match the site's star filter exactly?**
+The actor sends the closest star bucket to the site and then checks every record's `averageRating`, so the output never includes a product below your minimum.
 
-**What's the difference between `browseByCategory` and `browseCategoryTree`?**
-`browseByCategory` returns products within one chosen top-level category and its subcategories. `browseCategoryTree` instead returns the category structure itself — names, IDs, and URLs — with no products, useful for mapping the site before a targeted run.
+**Can I filter by vehicle (year/make/model)?**
+Yes. Set `vehicleYear`, `vehicleMake`, and `vehicleModel` (plus optional `vehicleEngine`) and the actor resolves the vehicle through the site's public vehicle endpoint. `fitmentStatus`, `fitmentApplicationDescriptions`, and the `fitment=exact` filter then reflect that vehicle.
 
-**How current is the data?**
-Live — every run resolves the site's current build and queries its production data routes in real time.
+**Why are some fields missing on some products?**
+Fields are emitted only when the source publishes them. A part with no published weight or warranty simply omits that key.
+
+**Are images and videos hotlink protected?**
+They load without cookies or a Referer using a normal browser; some command-line clients are challenged by the site's bot protection. The URLs are the site's public media URLs.
 
 **Is this affiliated with Advance Auto Parts?**
 No. This is an independent third-party actor and is not affiliated with Advance Auto Parts.

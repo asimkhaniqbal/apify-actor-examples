@@ -4,15 +4,18 @@
 
 # Austin Permit Valuation & Contractor Lookup Tool
 
-Pull the official **City of Austin** issued construction permit dataset. Filter permits by type, class, work class, status, jurisdiction, council district, zip code, valuation, square footage, or date — or look up permits directly by permit number, property address, contractor name, TCAD property ID, or master permit number. No login or API key required.
+Pull the official **City of Austin** issued construction permit dataset and turn it into usable records: filter by trade, permit type/class, work class, status, jurisdiction, council district, ZIP, valuation, square footage, housing units, or date; look up permits by permit number, property address, contractor, applicant, TCAD property ID, project ID, or master permit number; run an only-new scheduled feed; or aggregate counts by dimension. No login, cookies, API key, or proxy required.
 
 ## What this actor does
 
-- **Six modes:** `search` (filter/browse), `byPermitNumber`, `byAddress`, `byContractor`, `byTcadId`, `byMasterPermitNumber`
-- **Rich filters:** permit type/class/work class, status, jurisdiction, council district, zip code, valuation & square-footage ranges, applied/issued/status-date ranges, full-text search, and a geographic radius around a lat/lon point
-- **Every issued permit** — Building, Electrical, Mechanical, and Plumbing Permits, plus Driveway/Sidewalk permits, issued by the City of Austin
-- **Contractor, applicant, valuation & geo data** on every permit — company/individual names, per-trade valuations, square footage, latitude/longitude, council district
-- **Empty fields are omitted** — a permit missing a completion date or a contractor record simply has no such field, never a placeholder
+- **Nine modes:** `search` (filter/browse), `byPermitNumber`, `byAddress`, `byContractor`, `byTcadId`, `byMasterPermitNumber`, `byProjectId`, `byApplicant`, and `aggregate`
+- **Trade / lead categories:** `roofing`, `solar`, `hvac`, `electrical`, `plumbing`, `remodel`, `new_construction`, `pool`, `demolition`, `driveway`, `sign`, `fencing`, `fire_protection`, and `irrigation` — each record also carries a derived `tradeCategories` array
+- **Scheduled feeds:** `onlyNewResults` stores seen permit row IDs between runs (keyed by the filter set), so a daily run emits only permits it has not delivered before; `resetDedup` re-pulls a filter set on purpose
+- **Market summaries:** `aggregate` returns one summary record per group (permit type, class, work class, status, jurisdiction, issue method, council district, ZIP, city, or year) with count and valuation totals
+- **Every issued permit:** Building, Electrical, Mechanical, and Plumbing permits, plus Driveway/Sidewalk permits, issued by the City of Austin
+- **Contractor, applicant, valuation & geo data:** company/individual names, phones, per-trade valuations, square footage, housing units, latitude/longitude, council district
+- **URL-aware lookups:** paste an Austin permit-portal link for a project lookup; paste a TCAD link for a property lookup
+- **Empty fields are omitted:** a permit missing a completion date or a contractor record simply has no such field, never a placeholder
 
 ## Output per permit record
 
@@ -23,6 +26,8 @@ Pull the official **City of Austin** issued construction permit dataset. Filter 
 - `condominium` — boolean, only present when the dataset records a Yes/No value
 - `permitLocation` — the project location/name text recorded on the permit
 - `description` — free-text work description
+- `tradeCategories` — derived lead-gen categories (e.g. `["roofing", "remodel"]`)
+- `daysSinceIssued` — whole days between the issue date and the run date
 - `tcadId` — Travis Central Appraisal District property identifier
 - `legalDescription`
 - `appliedDate`, `issueDate`, `dayIssued`, `calendarYearIssued`, `fiscalYearIssued`, `issuedInLast30Days`
@@ -44,41 +49,58 @@ Pull the official **City of Austin** issued construction permit dataset. Filter 
 - `sourceUrl` — direct link to this permit's page on the City of Austin permit-search portal (falls back to a direct open-data API query for the rare row missing that link)
 - `recordType: "buildingPermit"`, `scrapedAt`
 
+## Output per aggregate record (`mode=aggregate`)
+
+- `recordType: "permitAggregate"`, `groupBy`, `groupKey` (omitted for a blank source value)
+- `groupCount` — number of permits in the group
+- `groupTotalJobValuation` — sum of reported job valuations in the group (USD)
+- `groupAverageJobValuation` — average reported job valuation in the group (USD)
+- `scrapedAt`
+
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search` (filter/browse), `byPermitNumber`, `byAddress`, `byContractor`, `byTcadId`, or `byMasterPermitNumber` |
+| `mode` | string | `search` | `search`, `byPermitNumber`, `byAddress`, `byContractor`, `byTcadId`, `byMasterPermitNumber`, `byProjectId`, `byApplicant`, or `aggregate` |
 | `searchQuery` | string | – | Full-text search across description/address/contractor text fields (mode=search) |
+| `tradeFilter` | string | Any trade | Keep permits matching a lead-gen trade; see the `tradeCategories` output |
 | `descriptionKeyword` | string | – | Case-insensitive substring match on the work description |
-| `permitNumbers` | array | – | Exact permit numbers to fetch (mode=byPermitNumber) |
+| `descriptionKeywords` | array | – | Additional keywords; a permit matches when its description contains ANY of them |
+| `permitNumbers` | array | – | Exact permit numbers to fetch (mode=byPermitNumber); portal links resolve through their project ID |
 | `streetAddress` | string | – | Property street address, partial match (mode=byAddress) |
 | `contractorName` | string | – | Contractor company or individual name, partial match (mode=byContractor) |
-| `tcadIds` | array | – | Exact TCAD property IDs to fetch (mode=byTcadId) |
+| `applicantName` | string | – | Applicant person or organization name, partial match (mode=byApplicant) |
+| `tcadIds` | array | – | Exact TCAD property IDs or TCAD links to fetch (mode=byTcadId) |
 | `masterPermitNumbers` | array | – | Exact master permit numbers to fetch all sub-permits for (mode=byMasterPermitNumber) |
-| `permitType` | string | any | One of 5 permit types (Building, Electrical, Mechanical, Plumbing, Driveway/Sidewalks) |
-| `permitClassMapped` | string | any | `Residential` or `Commercial` |
-| `permitClass` | string | any | One of 66 detailed permit class codes |
-| `workClass` | string | any | One of 32 work-class values (New, Remodel, Demolition, etc.) |
-| `status` | string | any | One of 24 current permit statuses |
-| `jurisdiction` | string | any | One of 37 governing jurisdictions |
-| `issueMethod` | string | any | `Permit Center` or `Online` |
-| `councilDistrict` | string | any | Austin City Council district 1-10 |
-| `zipcode` | string | any | One of 58 zip codes covered by the dataset |
-| `city` | string | any | One of 28 property cities covered by the dataset |
+| `projectIds` | array | – | Project/folder IDs or Austin portal links (mode=byProjectId) |
+| `permitType` | string | Any permit type | One of 5 permit types (Building, Electrical, Mechanical, Plumbing, Driveway/Sidewalks) |
+| `permitClassMapped` | string | Any | `Residential` or `Commercial` |
+| `permitClass` | string | Any permit class | One of 66 detailed permit class codes |
+| `workClass` | string | Any work class | One of 32 work-class values (New, Remodel, Demolition, etc.) |
+| `status` | string | Any status | One of 24 current permit statuses |
+| `jurisdiction` | string | Any jurisdiction | One of 37 governing jurisdictions |
+| `issueMethod` | string | Any | `Permit Center` or `Online` |
+| `councilDistrict` | string | Any district | Austin City Council district 1-10 |
+| `zipcode` | string | Any zip code | One of 58 zip codes covered by the dataset |
+| `city` | string | Any city | One of 28 property cities covered by the dataset |
 | `condominiumOnly` | boolean | `false` | Only include permits flagged as condominium projects |
 | `certificateOfOccupancyOnly` | boolean | `false` | Only include permits that received a certificate of occupancy |
 | `issuedInLast30DaysOnly` | boolean | `false` | Only include permits the city flagged as issued in the last 30 days |
+| `contractorPhoneOnly` | boolean | `false` | Keep only permits that carry a contractor phone number |
 | `appliedDateFrom` / `appliedDateTo` | string | – | ISO date range (YYYY-MM-DD) on the applied date |
 | `issueDateFrom` / `issueDateTo` | string | – | ISO date range (YYYY-MM-DD) on the issued date |
 | `statusDateFrom` / `statusDateTo` | string | – | ISO date range (YYYY-MM-DD) on the status-change date |
 | `minTotalJobValuation` / `maxTotalJobValuation` | number | – | Total job valuation bounds (USD, 0-1,000,000,000) |
 | `minTotalNewAddSqft` / `maxTotalNewAddSqft` | number | – | New/added square footage bounds (0-10,000,000) |
+| `minHousingUnits` / `maxHousingUnits` | number | – | Housing-unit bounds (0-100,000); `5` is a useful multifamily signal |
 | `nearLatitude` / `nearLongitude` | number | – | Only include permits within `nearRadiusMeters` of this point (mode=search) |
 | `nearRadiusMeters` | number | `2000` | Radius in meters for the geographic filter (1-20000); only applies when both lat/lon are set |
-| `sortBy` | string | `issueDateDesc` | Sort order — issued date, applied date, status date, or total job valuation |
+| `groupBy` | string | `permitType` | Aggregate dimension: permitType, permitTypeDesc, permitClassMapped, permitClass, workClass, status, jurisdiction, issueMethod, councilDistrict, zipcode, city, or calendarYearIssued |
+| `sortBy` | string | `issueDateDesc` | Sort by issued/applied/status date, total job valuation, new/added square footage, or housing units (ascending or descending) |
+| `onlyNewResults` | boolean | `false` | Emit only permits not seen in a previous run with the same filter set; state is stored in a named key-value store |
+| `resetDedup` | boolean | `false` | Clear the stored seen-permit state for this filter set before running |
 | `appToken` | string | – | Optional free Socrata app token for higher rate limits |
-| `maxItems` | int | `50` | Hard cap on emitted records (1-10000) |
+| `maxItems` | int | `50` | Hard cap on emitted permit rows (1-10000); aggregate mode returns every group |
 
 ### Example: browse the latest issued permits
 
@@ -87,6 +109,29 @@ Pull the official **City of Austin** issued construction permit dataset. Filter 
   "mode": "search",
   "sortBy": "issueDateDesc",
   "maxItems": 20
+}
+```
+
+### Example: roofing leads with a contractor phone
+
+```json
+{
+  "mode": "search",
+  "tradeFilter": "roofing",
+  "contractorPhoneOnly": true,
+  "issueDateFrom": "2026-01-01",
+  "maxItems": 100
+}
+```
+
+### Example: daily only-new lead feed
+
+```json
+{
+  "mode": "search",
+  "tradeFilter": "solar",
+  "onlyNewResults": true,
+  "sortBy": "issueDateDesc"
 }
 ```
 
@@ -114,6 +159,24 @@ Pull the official **City of Austin** issued construction permit dataset. Filter 
 {
   "mode": "byContractor",
   "contractorName": "Engen Contracting"
+}
+```
+
+### Example: look up a project from a portal link
+
+```json
+{
+  "mode": "byProjectId",
+  "projectIds": ["https://abc.austintexas.gov/web/permit/public-search-other?t_detail=1&t_selected_folderrsn=13521043"]
+}
+```
+
+### Example: permit applications by an applicant organization
+
+```json
+{
+  "mode": "byApplicant",
+  "applicantName": "Mercury Permits"
 }
 ```
 
@@ -147,16 +210,14 @@ Pull the official **City of Austin** issued construction permit dataset. Filter 
 }
 ```
 
-### Example: residential pool permits issued in 2026
+### Example: multifamily permits
 
 ```json
 {
   "mode": "search",
-  "descriptionKeyword": "pool",
-  "permitClassMapped": "Residential",
-  "issueDateFrom": "2026-01-01",
-  "issueDateTo": "2026-12-31",
-  "maxItems": 200
+  "minHousingUnits": 5,
+  "sortBy": "housingUnitsDesc",
+  "maxItems": 100
 }
 ```
 
@@ -172,13 +233,24 @@ Pull the official **City of Austin** issued construction permit dataset. Filter 
 }
 ```
 
+### Example: count active permits by council district
+
+```json
+{
+  "mode": "aggregate",
+  "groupBy": "councilDistrict",
+  "status": "Active"
+}
+```
+
 ## Use cases
 
 - **Real estate research** — check permit history, open work, and total job valuation for a property before buying or renting
-- **Contractor / architect prospecting** — find recent new-construction or remodel permits by council district, permit class, or valuation range
-- **Contractor due diligence** — pull a contractor's full permit history by company or individual name
-- **Market intelligence** — track construction activity, demolition volume, or square-footage growth trends across Austin and surrounding jurisdictions
-- **Journalism & policy research** — investigate construction trends, permit-processing timelines, or ETJ (extraterritorial jurisdiction) development activity
+- **Contractor / architect prospecting** — find recent new-construction, remodel, roofing, solar, HVAC, or pool permits by district, class, trade, or valuation range
+- **Contractor due diligence** — pull a contractor's full permit history by company or individual name, with phones where published
+- **Scheduled lead feeds** — run daily with `onlyNewResults` to deliver only permits not seen before
+- **Market intelligence** — aggregate counts and valuation by district, ZIP, work class, or year without downloading millions of rows
+- **Journalism & policy research** — investigate construction trends, permit-processing timelines, or ETJ development activity
 - **Academic research** — bulk-export permit data for urban-planning or housing studies
 
 ## FAQ
@@ -195,8 +267,17 @@ Permits issued within the City of Austin's full-purpose jurisdiction, its extrat
 **What does `permitClassMapped` vs `permitClass` mean?**
 `permitClassMapped` is a simplified Residential/Commercial rollup. `permitClass` is the detailed permit class code the city assigns (e.g. `R- 101 Single Family Houses`, `C-1000 Commercial Remodel`).
 
+**How are `tradeCategories` derived?**
+From the permit's own type, contractor trade, work class, and work description. A record can carry more than one category (for example a roof replacement on a remodel is `["roofing", "remodel"]`). The `tradeFilter` input uses the same derivation, so every returned record contains the requested trade.
+
+**How does `onlyNewResults` work?**
+The actor stores the Socrata row IDs it has emitted for the current filter signature in a named key-value store. A later run with the same filters skips those IDs and emits only unseen permits. Use `resetDedup` only when you deliberately want a full re-pull. This is designed for scheduled lead feeds; it is not applied in aggregate mode.
+
 **Why do some valuation fields (e.g. `electricalValuation`) not appear on every record?**
 Each permit only carries the trade-specific valuation fields relevant to its scope of work. A pure electrical permit typically has `electricalValuation` but not `buildingValuation`; the actor omits fields the city didn't populate rather than showing `0` or `null`.
+
+**Does the dataset include the property owner?**
+No. The issued-permit dataset publishes the contractor and applicant contacts, not the property owner. The actor exposes the applicant fields and does not fabricate an owner field. Owner data would require a separate appraisal-district source.
 
 **How does the address lookup (`byAddress`) work?**
 Supply any part of the property's street address in `streetAddress` — the match is case-insensitive and partial (substring), since the source dataset stores the full address as a single text field rather than separate number/street columns.
@@ -212,3 +293,12 @@ The City of Austin Open Data portal refreshes this dataset on a regular schedule
 
 **Are there rate limits?**
 The Socrata API allows unauthenticated access with reasonable limits. Supplying a free Socrata app token (optional) raises those limits, but the actor works without one.
+
+## Limitations
+
+- **Issued permits only.** The source is the city's issued-construction-permit register. Plan-review applications before issuance live in a separate dataset with a different schema and are not part of this actor.
+- **Austin only.** This actor is deliberately scoped to the City of Austin and its shared-jurisdiction neighbors; it is not a multi-city permit feed.
+- **No owner name or email.** The source publishes contractor and applicant contacts, but no property owner and no email addresses.
+- **Partial fields are omitted.** Valuation is absent on many trade permits, coordinates are absent on some records, and contractor phone is present on roughly 57% of the dataset. The actor omits missing values rather than filling placeholders; use `contractorPhoneOnly` for dialable leads.
+- **10,000 rows per run.** `maxItems` caps a run at 10,000 rows. Split by date, ZIP, district, or trade for larger exports; use `aggregate` for counts.
+- **Aggregate groups are not capped by `maxItems`.** Aggregate returns every group for the chosen dimension (up to 1,000 groups).

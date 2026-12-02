@@ -1,46 +1,14 @@
 {
-  "description": "Scrape AllRecipes.com recipes by search, category, cuisine, or direct URLs.",
+  "description": "Find AllRecipes recipes by keyword, browse a category, or fetch specific recipe URLs, and get full ingredients, nutrition, ratings, and inferred dietary labels.",
   "properties": {
     "category": {
-      "description": "AllRecipes category path, e.g. `recipes/76/appetizers-and-snacks` or `recipes/17562/dinner`. Used only in byCategory mode.",
-      "editor": "select",
-      "enum": [
-        "recipes/76/appetizers-and-snacks",
-        "recipes/80/main-dish",
-        "recipes/1947/fruits-and-vegetables/vegetables",
-        "recipes/156/bread",
-        "recipes/79/desserts",
-        "recipes/140/soups-stews-and-chili",
-        "recipes/96/salad",
-        "recipes/81/side-dish",
-        "recipes/78/breakfast-and-brunch",
-        "recipes/135/everyday-cooking/slow-cooker",
-        "recipes/17562/dinner",
-        "recipes/77/drinks",
-        "recipes/84/healthy-recipes",
-        "recipes/130/everyday-cooking/vegetarian"
-      ],
-      "enumTitles": [
-        "Appetizers and Snacks",
-        "Main Dish",
-        "Vegetables",
-        "Bread",
-        "Desserts",
-        "Soups, Stews and Chili",
-        "Salad",
-        "Side Dish",
-        "Breakfast and Brunch",
-        "Slow Cooker",
-        "Dinner",
-        "Drinks",
-        "Healthy Recipes",
-        "Vegetarian"
-      ],
-      "title": "Category URL slug (mode=byCategory)",
+      "description": "AllRecipes category path or full URL for mode=byCategory, e.g. recipes/79/desserts or https://www.allrecipes.com/recipes/17562/dinner/.",
+      "editor": "textfield",
+      "title": "Category",
       "type": "string"
     },
     "cuisine": {
-      "description": "Filter by cuisine type (works with search mode).",
+      "description": "Keep recipes whose cuisine, title, or tags match this cuisine. Applied after each recipe page is fetched.",
       "editor": "select",
       "enum": [
         "italian",
@@ -58,7 +26,19 @@
         "spanish",
         "vietnamese",
         "german",
-        "british"
+        "british",
+        "filipino",
+        "cuban",
+        "cajun",
+        "creole",
+        "southern",
+        "caribbean",
+        "moroccan",
+        "lebanese",
+        "turkish",
+        "persian",
+        "brazilian",
+        "peruvian"
       ],
       "enumTitles": [
         "Italian",
@@ -76,13 +56,25 @@
         "Spanish",
         "Vietnamese",
         "German",
-        "British"
+        "British",
+        "Filipino",
+        "Cuban",
+        "Cajun",
+        "Creole",
+        "Southern",
+        "Caribbean",
+        "Moroccan",
+        "Lebanese",
+        "Turkish",
+        "Persian",
+        "Brazilian",
+        "Peruvian"
       ],
       "title": "Cuisine",
       "type": "string"
     },
     "diet": {
-      "description": "Filter by dietary requirement.",
+      "description": "Keep recipes whose title, description, or tags explicitly match this diet. AllRecipes does not publish structured diet tags, so labels are inferred from the recipe's own wording.",
       "editor": "select",
       "enum": [
         "vegetarian",
@@ -111,18 +103,28 @@
     },
     "maxItems": {
       "default": 10,
-      "description": "Maximum number of recipes to return.",
+      "description": "Maximum number of recipe records to return.",
       "maximum": 500,
       "minimum": 1,
-      "prefill": 10,
-      "title": "Max items",
+      "prefill": 2,
+      "title": "Max recipes",
+      "type": "integer"
+    },
+    "maxPages": {
+      "default": 5,
+      "description": "Maximum search-result pages (24 recipes each) or category pages to read. Raise it when you need more than roughly 120 search results.",
+      "maximum": 25,
+      "minimum": 1,
+      "prefill": 1,
+      "title": "Max listing pages",
       "type": "integer"
     },
     "mealType": {
-      "description": "Filter by meal type.",
+      "description": "Keep recipes whose category, title, or tags match this meal type. Applied after each recipe page is fetched.",
       "editor": "select",
       "enum": [
         "breakfast",
+        "brunch",
         "lunch",
         "dinner",
         "dessert",
@@ -135,6 +137,7 @@
       ],
       "enumTitles": [
         "Breakfast",
+        "Brunch",
         "Lunch",
         "Dinner",
         "Dessert",
@@ -149,7 +152,7 @@
       "type": "string"
     },
     "minRating": {
-      "description": "Only include recipes with rating at or above this value (1–5).",
+      "description": "Keep only recipes rated at least this value (1-5). Applied after each recipe page is fetched.",
       "maximum": 5,
       "minimum": 1,
       "title": "Minimum rating",
@@ -157,7 +160,7 @@
     },
     "mode": {
       "default": "search",
-      "description": "How to find recipes: search by keyword, browse by category, or scrape specific recipe URLs.",
+      "description": "How to find recipes: search by keyword, browse a category page, or scrape specific recipe URLs.",
       "editor": "select",
       "enum": [
         "search",
@@ -165,9 +168,9 @@
         "byUrl"
       ],
       "enumTitles": [
-        "Search — find recipes by keyword with optional cuisine/meal/diet filters",
-        "By Category — browse a specific AllRecipes category page",
-        "By URL — scrape specific recipe URLs"
+        "Search by keyword",
+        "Browse a category",
+        "Scrape specific recipe URLs"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -175,15 +178,15 @@
     },
     "recipeUrls": {
       "default": [],
-      "description": "List of specific AllRecipes recipe URLs to scrape. Used only in byUrl mode.",
+      "description": "Specific AllRecipes recipe URLs to scrape. Used only in byUrl mode.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Recipe URLs (mode=byUrl)",
+      "title": "Recipe URLs",
       "type": "array"
     },
     "searchQuery": {
       "default": "pasta",
-      "description": "Recipe search keyword (e.g. pasta, chicken tikka masala, vegan brownies). Required for mode=search.",
+      "description": "Keyword or dish to search for, e.g. pasta, chicken tikka masala, vegan brownies. Required for mode=search.",
       "editor": "textfield",
       "prefill": "pasta",
       "title": "Search query",
@@ -191,7 +194,7 @@
     },
     "sortBy": {
       "default": "relevance",
-      "description": "Result ordering for search mode.",
+      "description": "Result ordering. Relevance keeps AllRecipes' own search order; other options sort the fetched recipes.",
       "editor": "select",
       "enum": [
         "relevance",
@@ -200,10 +203,10 @@
         "quick"
       ],
       "enumTitles": [
-        "Relevance (default)",
+        "Relevance",
         "Highest rated",
         "Newest first",
-        "Quickest (by total time)"
+        "Quickest total time"
       ],
       "prefill": "relevance",
       "title": "Sort by",

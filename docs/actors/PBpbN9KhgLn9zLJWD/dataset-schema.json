@@ -2,6 +2,48 @@
   "actorSpecification": 1,
   "title": "PubMed articles",
   "views": {
+    "authors": {
+      "display": {
+        "component": "table",
+        "properties": {
+          "authorAffiliations": {
+            "format": "array",
+            "label": "Affiliations"
+          },
+          "authorCount": {
+            "format": "number",
+            "label": "Author count"
+          },
+          "authorEmails": {
+            "format": "array",
+            "label": "E-mails"
+          },
+          "authorsDetails": {
+            "format": "object",
+            "label": "Authors"
+          },
+          "pmid": {
+            "format": "text",
+            "label": "PMID"
+          },
+          "title": {
+            "format": "text",
+            "label": "Title"
+          }
+        }
+      },
+      "title": "Authors & affiliations",
+      "transformation": {
+        "fields": [
+          "pmid",
+          "title",
+          "authorsDetails",
+          "authorAffiliations",
+          "authorEmails",
+          "authorCount"
+        ]
+      }
+    },
     "overview": {
       "display": {
         "component": "table",
@@ -51,6 +93,58 @@
           "doi",
           "articleUrl",
           "tags"
+        ]
+      }
+    },
+    "research": {
+      "display": {
+        "component": "table",
+        "properties": {
+          "abstract": {
+            "format": "text",
+            "label": "Abstract"
+          },
+          "authorAffiliations": {
+            "format": "array",
+            "label": "Affiliations"
+          },
+          "keywords": {
+            "format": "array",
+            "label": "Keywords"
+          },
+          "meshTerms": {
+            "format": "array",
+            "label": "MeSH"
+          },
+          "pmcUrl": {
+            "format": "link",
+            "label": "PMC full text"
+          },
+          "pmid": {
+            "format": "text",
+            "label": "PMID"
+          },
+          "publicationTypes": {
+            "format": "array",
+            "label": "Publication types"
+          },
+          "title": {
+            "format": "text",
+            "label": "Title"
+          }
+        }
+      },
+      "title": "Abstract & indexing",
+      "transformation": {
+        "fields": [
+          "pmid",
+          "title",
+          "abstract",
+          "meshTerms",
+          "keywords",
+          "authorAffiliations",
+          "publicationTypes",
+          "pmcUrl"
         ]
       }
     }

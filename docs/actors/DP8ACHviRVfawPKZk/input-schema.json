@@ -3,7 +3,7 @@
   "properties": {
     "category": {
       "default": "jewelry-watches",
-      "description": "Category to browse.",
+      "description": "1stDibs category/browse path. Used by Browse by category as the category target.",
       "editor": "select",
       "enum": [
         "new-arrivals",
@@ -16,7 +16,22 @@
         "jewelry-watches",
         "fashion",
         "fashion-handbags",
-        "sale"
+        "sale",
+        "furniture-storage",
+        "furniture-decorative-objects",
+        "furniture-decorative-objects-sculptures",
+        "furniture-rugs-carpets",
+        "furniture-sterling-silver",
+        "furniture-ceramics",
+        "furniture-porcelain",
+        "jewelry-rings",
+        "jewelry-necklaces",
+        "jewelry-earrings",
+        "jewelry-bracelets",
+        "art-paintings",
+        "art-sculptures",
+        "art-photography",
+        "fashion-clothing"
       ],
       "enumTitles": [
         "New Arrivals",
@@ -29,7 +44,22 @@
         "Jewelry — Watches",
         "Fashion",
         "Fashion — Handbags",
-        "Saturday Sale"
+        "Saturday Sale",
+        "Furniture — Storage",
+        "Furniture — Decorative Objects",
+        "Furniture — Sculptures",
+        "Furniture — Rugs & Carpets",
+        "Furniture — Sterling Silver",
+        "Furniture — Ceramics",
+        "Furniture — Porcelain",
+        "Jewelry — Rings",
+        "Jewelry — Necklaces",
+        "Jewelry — Earrings",
+        "Jewelry — Bracelets",
+        "Art — Paintings",
+        "Art — Sculptures",
+        "Art — Photography",
+        "Fashion — Clothing"
       ],
       "prefill": "jewelry-watches",
       "title": "Category (mode=browseCategory)",
@@ -117,6 +147,77 @@
       "title": "Customizable items only",
       "type": "boolean"
     },
+    "designer": {
+      "description": "Designer, maker, or brand name to browse, e.g. \"Charles Eames\" or \"Cartier\". Required when mode=byDesigner.",
+      "editor": "textfield",
+      "prefill": "Charles Eames",
+      "title": "Designer/creator (mode=byDesigner)",
+      "type": "string"
+    },
+    "designerCategory": {
+      "default": "furniture",
+      "description": "Vertical or sub-category to browse within the designer/creator catalog. Defaults to Furniture.",
+      "editor": "select",
+      "enum": [
+        "new-arrivals",
+        "furniture",
+        "furniture-seating",
+        "furniture-lighting",
+        "furniture-tables",
+        "art",
+        "jewelry",
+        "jewelry-watches",
+        "fashion",
+        "fashion-handbags",
+        "sale",
+        "furniture-storage",
+        "furniture-decorative-objects",
+        "furniture-decorative-objects-sculptures",
+        "furniture-rugs-carpets",
+        "furniture-sterling-silver",
+        "furniture-ceramics",
+        "furniture-porcelain",
+        "jewelry-rings",
+        "jewelry-necklaces",
+        "jewelry-earrings",
+        "jewelry-bracelets",
+        "art-paintings",
+        "art-sculptures",
+        "art-photography",
+        "fashion-clothing"
+      ],
+      "enumTitles": [
+        "New Arrivals",
+        "Furniture",
+        "Furniture — Seating",
+        "Furniture — Lighting",
+        "Furniture — Tables",
+        "Art",
+        "Jewelry",
+        "Jewelry — Watches",
+        "Fashion",
+        "Fashion — Handbags",
+        "Saturday Sale",
+        "Furniture — Storage",
+        "Furniture — Decorative Objects",
+        "Furniture — Sculptures",
+        "Furniture — Rugs & Carpets",
+        "Furniture — Sterling Silver",
+        "Furniture — Ceramics",
+        "Furniture — Porcelain",
+        "Jewelry — Rings",
+        "Jewelry — Necklaces",
+        "Jewelry — Earrings",
+        "Jewelry — Bracelets",
+        "Art — Paintings",
+        "Art — Sculptures",
+        "Art — Photography",
+        "Fashion — Clothing"
+      ],
+      "prefill": "furniture",
+      "title": "Designer category (mode=byDesigner)",
+      "type": "string"
+    },
     "gender": {
       "default": "",
       "description": "Filter by gender, using 1stDibs' own facet taxonomy. Only applies in Browse by category mode against Jewelry, Jewelry — Watches, Fashion, and Fashion — Handbags — ignored for New Arrivals, Furniture, Art, and Saturday Sale, which don't support it. Cannot be combined with `period`, `location`, `style`, `material`, or `origin` in Browse by category mode (the site 404s or drops the whole category scope when combined as path segments) — if any of those are also set, they're ignored in favor of `gender`.",
@@ -197,7 +298,7 @@
     },
     "material": {
       "default": "",
-      "description": "Filter by material, using 1stDibs' own facet taxonomy. Only applies in Browse by category mode against Furniture (and its subcategories) and Art — ignored for New Arrivals, Saturday Sale, Jewelry & Watches, and Fashion, which don't support it. Not every material applies to every category. Cannot be combined with `period`, `style`, or `origin` in Browse by category mode (the site drops the whole category scope when combined as path segments) — if any of those are also set, `material` is ignored. Cannot be combined with `location` either — if both are set, `material` wins.",
+      "description": "Filter by material, using 1stDibs' own facet taxonomy. Applies in Search mode and in Browse by category mode against Furniture (and its subcategories) and Art. Not every material applies to every category. In Browse by category mode it cannot be combined with `period`, `style`, or `origin` (the site drops the whole category scope when combined as path segments) — if any of those are also set, `material` is ignored. Cannot be combined with `location` either — if both are set, `material` wins.",
       "editor": "select",
       "enum": [
         "",
@@ -286,7 +387,7 @@
       "description": "Maximum number of items to return.",
       "maximum": 5000,
       "minimum": 1,
-      "prefill": 60,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
@@ -306,15 +407,21 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to scrape.",
+      "description": "What to scrape. Search by keyword, browse a category, fetch full details for product URLs, or browse a designer/creator or dealer storefront.",
       "editor": "select",
       "enum": [
         "search",
-        "browseCategory"
+        "browseCategory",
+        "productDetails",
+        "byDesigner",
+        "bySeller"
       ],
       "enumTitles": [
         "Search by keyword",
-        "Browse by category"
+        "Browse by category",
+        "Product details by URL",
+        "Browse a designer/creator",
+        "Browse a seller/dealer"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -360,7 +467,7 @@
     },
     "period": {
       "default": "",
-      "description": "Filter by era, using 1stDibs' own facet taxonomy. Only applies in Browse by category mode against categories that support it (all except New Arrivals and Saturday Sale, where it's ignored). Cannot be combined with `style`, `material`, or `origin` in Browse by category mode (the site drops the filters when combined as path segments) — if any of those are also set, they're ignored in favor of `period`.",
+      "description": "Filter by era, using 1stDibs' own facet taxonomy. Only applies in Browse by category mode against categories that support it (all except New Arrivals and Saturday Sale, where it's ignored). Cannot be combined with `style`, `material`, or `origin` in Browse by category mode (the site drops the filters when combined as path segments) — if any of those are also set, they're ignored in favor of `period`. Search mode has no period parameter.",
       "editor": "select",
       "enum": [
         "",
@@ -408,6 +515,14 @@
       "title": "Period / era (mode=browseCategory)",
       "type": "string"
     },
+    "productUrls": {
+      "default": [],
+      "description": "Full 1stDibs product page URLs. Required when mode=productDetails. Each URL returns one record with full description, condition, dimensions, materials, origin, reference number, photo gallery, and seller profile.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Product URLs (mode=productDetails)",
+      "type": "array"
+    },
     "returnableOnly": {
       "default": false,
       "description": "Only return items eligible for free returns (1stDibs' own \"Returnable\" facet). Applies in both Search and Browse by category modes, against every category (including New Arrivals and Saturday Sale), and freely combines with every other filter.",
@@ -415,6 +530,13 @@
       "prefill": false,
       "title": "Returnable items only",
       "type": "boolean"
+    },
+    "sellerSlug": {
+      "description": "Dealer storefront slug or full 1stDibs dealer URL, e.g. \"giorgio-collection\" or \"https://www.1stdibs.com/dealers/giorgio-collection/\". Required when mode=bySeller.",
+      "editor": "textfield",
+      "prefill": "giorgio-collection",
+      "title": "Seller/dealer slug (mode=bySeller)",
+      "type": "string"
     },
     "sortBy": {
       "default": "relevance",
@@ -424,13 +546,15 @@
         "relevance",
         "newest",
         "price-low",
-        "price-high"
+        "price-high",
+        "popular"
       ],
       "enumTitles": [
         "Best match",
         "Newest",
         "Price: Low to High",
-        "Price: High to Low"
+        "Price: High to Low",
+        "Most popular"
       ],
       "prefill": "relevance",
       "title": "Sort by",
@@ -446,7 +570,7 @@
     },
     "style": {
       "default": "",
-      "description": "Filter by design style, using 1stDibs' own facet taxonomy. Only applies in Browse by category mode against Furniture, Jewelry & Watches, and Art categories (and their subcategories) — ignored for New Arrivals, Saturday Sale, Fashion, and Fashion — Handbags, which don't support it. Not every style applies to every category (e.g. Louis XV is furniture-only, Edwardian is jewelry-only, Abstract is art-only) — if the chosen style doesn't apply to the chosen category, it's ignored. Cannot be combined with `period` or `origin` in Browse by category mode (the site drops both filters when combined as path segments) — if either is also set, `style` is ignored in favor of it. Cannot be combined with `location` either — if both are set, `style` wins.",
+      "description": "Filter by design style, using 1stDibs' own facet taxonomy. Applies in Search mode and in Browse by category mode against Furniture, Jewelry & Watches, and Art categories (and their subcategories). Not every style applies to every category (e.g. Louis XV is furniture-only, Edwardian is jewelry-only, Abstract is art-only) — if the chosen style doesn't apply to the chosen category, it's ignored. In Browse by category mode it cannot be combined with `period` or `origin` (the site drops both filters when combined as path segments) — if either is also set, `style` is ignored in favor of it. Cannot be combined with `location` either — if both are set, `style` wins.",
       "editor": "select",
       "enum": [
         "",

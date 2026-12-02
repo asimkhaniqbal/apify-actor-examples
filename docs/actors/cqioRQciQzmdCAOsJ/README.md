@@ -4,50 +4,65 @@
 
 # AllRecipes Ingredient, Nutrition & Diet Tag Extractor
 
-Pull full recipe data from [AllRecipes.com](https://www.allrecipes.com), a recipe site with over 100,000 tested and reviewed recipes. Search by keyword with cuisine, meal-type, and diet filters, browse a category page, or fetch specific recipe URLs directly — and get ingredients, instructions, nutrition, and ratings for each one.
+Collect structured recipe data from [AllRecipes.com](https://www.allrecipes.com): ingredients, step-by-step instructions, full nutrition facts, ratings, cooking times, servings, author details, and inferred dietary labels. Search by keyword, browse a category, or hand it a list of recipe URLs.
 
-## What this actor does
+## What you can do
 
-- Searches AllRecipes by keyword, with optional cuisine, meal-type, and dietary filters, sorted by relevance, rating, newest, or quickest.
-- Browses any of 14 preset AllRecipes category pages (desserts, main dish, breakfast, and more).
-- Fetches specific recipe pages directly by URL.
-- Detects dietary labels (e.g. vegetarian, vegan) from each recipe's own keywords and categories.
-- Empty fields are omitted from records — a recipe with no listed calories or author simply won't carry that key.
+- **Search by keyword** and page through AllRecipes' own results. AllRecipes returns 24 recipes per page; `maxPages` controls how many pages are read.
+- **Filter by cuisine, meal type, diet, and minimum rating.** AllRecipes' search form accepts only a query and an offset, so these filters are applied to each recipe's own data after it is fetched. The actor also adds the filter terms to the search query to improve recall.
+- **Sort by rating, publish date, or total time.** Sorting happens on the fetched recipe records, not on AllRecipes' server.
+- **Browse a category** by path or full URL, following subcategory pages when `maxItems` needs more recipes.
+- **Fetch specific recipe URLs** in bulk, with duplicate URLs removed automatically.
+- **Get full nutrition**, not just calories: fat, saturated fat, cholesterol, sodium, carbohydrate, fiber, sugar, and protein, in their published units.
+- **See inferred diet labels** such as Vegan, Vegetarian, Gluten-Free, Keto, and Low-Carb when the recipe's title, description, or keywords explicitly claim them.
 
 ## Output per recipe
 
-- `title` — recipe name
-- `url`, `sourceUrl` — the recipe page link
-- `description` — recipe summary
-- `imageUrl` — featured photo
-- `rating`, `ratingCount`, `reviewCount` — average star rating and how many ratings/reviews it's based on
-- `prepTime`, `cookTime`, `totalTime` — as published on the recipe
-- `servings` — yield, e.g. `8 servings`
-- `calories` — calories per serving, when nutrition data is published
-- `ingredients[]` — full ingredient list as written
-- `instructions[]` — step-by-step instructions
-- `author`, `authorUrl` — recipe author and their profile page
-- `cuisine[]`, `mealType[]` — cuisine and meal-type tags from the recipe's own categorization
-- `tags[]` — recipe keywords
-- `dietaryInfo[]` — dietary labels (e.g. `Vegetarian`, `Vegan`) detected from the recipe's keywords and categories
-- `recordType: "recipe"`, `scrapedAt`
+| Field | Description |
+|---|---|
+| `recipeId` | Numeric AllRecipes recipe ID from the URL. |
+| `title`, `description` | Recipe name and summary. |
+| `url`, `sourceUrl` | Canonical recipe page. |
+| `imageUrl`, `imageUrls` | Hero image and additional step images when published. |
+| `rating`, `ratingCount`, `reviewCount` | Average star rating, rating total, and written-review total. |
+| `prepTime`, `prepTimeMinutes` | Preparation time as published, plus total minutes. |
+| `cookTime`, `cookTimeMinutes` | Cooking time as published, plus total minutes. |
+| `totalTime`, `totalTimeMinutes` | Total time, or prep plus cook when the page omits it. |
+| `servings` | Yield as published, e.g. `4 dozen cookies`. |
+| `calories` | Calories per serving. |
+| `nutrition` | `calories`, `fatGrams`, `saturatedFatGrams`, `unsaturatedFatGrams`, `cholesterolMg`, `sodiumMg`, `carbohydrateGrams`, `fiberGrams`, `sugarGrams`, `proteinGrams`. |
+| `ingredients[]` | Ingredient lines exactly as published. |
+| `instructions[]` | Ordered instruction steps, with section headings flattened into the step list. |
+| `author`, `authorUrl` | Recipe author and profile URL when the page links one. |
+| `cuisine[]`, `mealType[]` | Cuisine and meal/category tags from the page. |
+| `tags[]` | Recipe keywords published by AllRecipes. |
+| `dietaryInfo[]` | Inferred diet labels; see the note below. |
+| `datePublished`, `dateModified` | ISO 8601 dates. |
+| `videoUrl`, `videoDuration`, `videoThumbnail` | Recipe video when published. |
+| `madeItCount` | How many home cooks marked the recipe as made. |
+| `recordType: "recipe"`, `scrapedAt` | Record metadata. |
+
+Empty values are omitted at every level. A recipe without a nutrition panel simply has no `nutrition` key.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `mode` | string | `search` | `search`, `byCategory`, or `byUrl`. |
-| `searchQuery` | string | `pasta` | Keyword to search for (mode `search`). |
-| `cuisine` | string | – | Filter by cuisine: `italian`, `mexican`, `chinese`, `japanese`, `indian`, `french`, `greek`, `thai`, `mediterranean`, `american`, `korean`, `middle-eastern`, `spanish`, `vietnamese`, `german`, or `british`. |
-| `mealType` | string | – | Filter by meal: `breakfast`, `lunch`, `dinner`, `dessert`, `appetizer`, `snack`, `drink`, `soup`, `salad`, or `side-dish`. |
-| `diet` | string | – | Filter by dietary need: `vegetarian`, `vegan`, `gluten-free`, `dairy-free`, `keto`, `paleo`, `low-carb`, `nut-free`, or `low-sodium`. |
-| `sortBy` | string | `relevance` | `relevance`, `rating`, `newest`, or `quick` (mode `search`). |
-| `category` | string | – | One of 14 preset AllRecipes category paths, e.g. `recipes/79/desserts` (mode `byCategory`). |
-| `recipeUrls` | array | `[]` | Specific recipe URLs to fetch (mode `byUrl`). |
-| `minRating` | integer | – | Keep only recipes rated at least this high (1–5). |
-| `maxItems` | integer | `10` | Maximum recipes to return (1–500). |
+| `searchQuery` | string | `pasta` | Keyword or dish to search for. Required for `search`. |
+| `cuisine` | string | – | Keep recipes matching this cuisine. |
+| `mealType` | string | – | Keep recipes matching this meal type. |
+| `diet` | string | – | Keep recipes whose text explicitly matches this diet. |
+| `sortBy` | string | `relevance` | `relevance`, `rating`, `newest`, or `quick`. |
+| `category` | string | – | Category path or full URL for `byCategory`. |
+| `recipeUrls` | array | `[]` | Recipe URLs for `byUrl`. |
+| `minRating` | integer | – | Keep recipes rated 1-5 or higher. |
+| `maxItems` | integer | `10` | Maximum records to return, 1-500. |
+| `maxPages` | integer | `5` | Search-result pages (24 each) or category pages to read, 1-25. |
 
-### Example: Italian dinner recipes, highest rated first
+### Examples
+
+Italian dinner recipes, highest rated first:
 
 ```json
 {
@@ -60,7 +75,19 @@ Pull full recipe data from [AllRecipes.com](https://www.allrecipes.com), a recip
 }
 ```
 
-### Example: browse the desserts category
+Vegan desserts:
+
+```json
+{
+  "mode": "search",
+  "searchQuery": "chocolate cake",
+  "diet": "vegan",
+  "mealType": "dessert",
+  "maxItems": 20
+}
+```
+
+Browse the desserts category:
 
 ```json
 {
@@ -70,44 +97,58 @@ Pull full recipe data from [AllRecipes.com](https://www.allrecipes.com), a recip
 }
 ```
 
-### Example: fetch a specific recipe
+Fetch specific recipes:
 
 ```json
 {
   "mode": "byUrl",
   "recipeUrls": [
-    "https://www.allrecipes.com/recipe/11691/classic-spaghetti-sauce-for-spaghetti/"
+    "https://www.allrecipes.com/recipe/10813/best-chocolate-chip-cookies/",
+    "https://www.allrecipes.com/recipe/20144/banana-banana-bread/"
   ]
 }
 ```
 
-## Use cases
+## How filtering and sorting work
 
-- **Recipe apps and meal planners** importing structured ingredients and instructions for a given cuisine or diet.
-- **Nutrition databases** collecting calorie counts across a category or search term.
-- **Culinary content research** studying which recipes rate highest for a cuisine or meal type.
-- **Diet-specific collections** pulling only recipes tagged with a target `diet` filter, e.g. keto or gluten-free.
-- **Recommendation engines** feeding cuisine, meal-type, and tag data into a content-matching model.
+AllRecipes' search endpoint only understands `q` and `offset`; extra parameters such as `sort`, `cuisine[]`, or `diet[]` are silently ignored by the site. This actor therefore:
+
+1. Adds the selected cuisine, meal type, and diet words to the search phrase.
+2. Fetches each recipe page and reads its JSON-LD data.
+3. Applies `cuisine`, `mealType`, `diet`, and `minRating` to those records.
+4. Sorts the surviving records by `sortBy`.
+
+That makes every filter honest, but it also means restrictive filter combinations can return fewer recipes than `maxItems`. Raise `maxPages` or broaden the query when that happens.
+
+## Diet labels are inferred, not official
+
+AllRecipes does not publish a structured diet field. The actor checks the recipe's title, description, and keywords for explicit labels such as "vegan", "gluten-free", or "keto" and reports those as `dietaryInfo`. It does not guess from ingredients, so a recipe that happens to be vegan without saying so is not labelled. Treat these labels as a research aid, not medical or allergen advice.
+
+## Limitations
+
+- AllRecipes search pages hold 24 recipes each. `maxItems` above 24 needs more `maxPages`; the actor stops when the site stops returning new recipes.
+- Category pages are curated hubs. The actor follows subcategory links to find more recipes, but it cannot turn a hub into an exhaustive database listing.
+- Search, cuisine, meal-type, and diet matching is lexical. A recipe that never uses the word "Italian" or "vegan" will not match that filter.
+- `reviewCount` is filled only when the page's review bar publishes a count.
+- Author profile URLs are present only for authors whose byline links to a profile.
+- The actor reads the US English AllRecipes site.
 
 ## FAQ
 
-**Does this need an AllRecipes account or API key?**
-No. AllRecipes' recipe pages are publicly accessible without login.
+**Do I need an AllRecipes account, cookie, or API key?**
+No. The actor reads public recipe pages and needs no login.
 
-**How many recipes can I get per run?**
-Up to 500, set via `maxItems`. For broader coverage across AllRecipes' 100,000+ recipes, run the actor again with different search terms or categories.
+**Do I need to configure a proxy?**
+No. The actor picks its network route automatically.
 
-**Can I combine cuisine, meal type, and diet filters?**
-Yes — `cuisine`, `mealType`, and `diet` all apply together in `search` mode to narrow results to recipes matching all three.
+**Why are there fewer results than I asked for?**
+Either the query ran out of results, or the filters removed records. Increase `maxPages`, loosen `minRating`, or use a broader `searchQuery`.
 
-**Where does `dietaryInfo` come from?**
-It's inferred from the recipe's own keywords, cuisine, and category tags — AllRecipes doesn't always publish an explicit diet label, so this field is only included when a recognizable dietary term appears in that data.
+**Does it collect reviews?**
+It collects rating totals and written-review totals, not review text.
 
-**Why is `calories` sometimes missing?**
-Not every recipe on AllRecipes publishes a nutrition panel; when it's absent, the field is left out rather than estimated.
-
-**What's the difference between `byCategory` and `search`?**
-`byCategory` returns everything in one of 14 preset category pages with no keyword needed; `search` matches your `searchQuery` text, optionally narrowed by cuisine, meal type, and diet.
+**Can I use it commercially?**
+You are responsible for complying with AllRecipes' terms and applicable law when using the data.
 
 **Is this affiliated with AllRecipes?**
-No. This is an independent third-party actor and is not affiliated with AllRecipes.
+No. This is an independent third-party actor.

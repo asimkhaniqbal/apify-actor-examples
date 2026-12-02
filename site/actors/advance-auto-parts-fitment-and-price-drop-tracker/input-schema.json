@@ -1,15 +1,33 @@
 {
-  "description": "Scrape shop.advanceautoparts.com — browse auto-parts categories and fetch products by URL.",
+  "description": "Scrape shop.advanceautoparts.com products by keyword, part number, category, or product URL — with prices, fitment, specifications, media, and optional full price/store-inventory enrichment.",
   "properties": {
+    "availability": {
+      "default": "any",
+      "description": "Filter by how the product can be fulfilled.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "pickup",
+        "ship"
+      ],
+      "enumTitles": [
+        "Any availability",
+        "Free in-store pickup",
+        "Ship to home"
+      ],
+      "prefill": "any",
+      "title": "Availability",
+      "type": "string"
+    },
     "brand": {
-      "description": "Keep only products whose brand name contains this text.",
+      "description": "Keep only products whose brand name contains this text. An exact brand match is also sent to the site's brand facet to reduce downloads.",
       "editor": "textfield",
-      "title": "Brand filter",
+      "title": "Brand contains",
       "type": "string"
     },
     "category": {
       "default": "braking",
-      "description": "Top-level shop category to browse (including all subcategories).",
+      "description": "Browse every product in this top-level category, including all subcategories.",
       "editor": "select",
       "enum": [
         "accessories",
@@ -86,30 +104,85 @@
         "Wheels & Tires"
       ],
       "prefill": "braking",
-      "title": "Category (mode=browseByCategory)",
+      "title": "Top-level category (mode=browseByCategory)",
+      "type": "string"
+    },
+    "categoryIds": {
+      "default": [],
+      "description": "Paste numeric category IDs (e.g. 81637) or full category URLs. Each category is fetched with full pagination.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Category IDs or URLs (mode=browseByCategoryId)",
+      "type": "array"
+    },
+    "detailLevel": {
+      "default": "overview",
+      "description": "Overview uses one search response per 120 products. Full adds the site's list price, online stock, and (when a store ID is set) live store quantity.",
+      "editor": "select",
+      "enum": [
+        "overview",
+        "full"
+      ],
+      "enumTitles": [
+        "Overview (fast)",
+        "Full (price details and inventory)"
+      ],
+      "prefill": "overview",
+      "title": "Detail level",
+      "type": "string"
+    },
+    "fitment": {
+      "default": "any",
+      "description": "Filter by the site's fitment flag. Exact fit means the part is confirmed for the selected vehicle context; choose Any when no vehicle is selected.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "exact",
+        "notFitted"
+      ],
+      "enumTitles": [
+        "Any fitment",
+        "Exact fit",
+        "Not fitted"
+      ],
+      "prefill": "any",
+      "title": "Fitment",
+      "type": "string"
+    },
+    "interchangePartNumber": {
+      "description": "Find parts that interchange with this part number. When set, this replaces the free-text queries and searches the site's interchange index.",
+      "editor": "textfield",
+      "title": "Interchange part number",
       "type": "string"
     },
     "maxItems": {
       "default": 100,
-      "description": "Hard cap on emitted records.",
-      "maximum": 1000,
+      "description": "Hard cap on emitted records. The source catalog is roughly 52,000 products in the largest category.",
+      "maximum": 100000,
       "minimum": 1,
-      "prefill": 100,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Only emit products whose price is at or below this value.",
-      "maximum": 5000,
+      "description": "Only emit products whose current price is at or below this value.",
+      "maximum": 1000000,
       "minimum": 0,
-      "title": "Max price (USD)",
+      "title": "Maximum price (USD)",
+      "type": "number"
+    },
+    "minPrice": {
+      "description": "Only emit products whose current price is at least this value.",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Minimum price (USD)",
       "type": "number"
     },
     "minRating": {
       "description": "Only emit products with an average rating at least this high (1-5).",
       "maximum": 5,
       "minimum": 1,
-      "title": "Min rating",
+      "title": "Minimum rating",
       "type": "integer"
     },
     "mode": {
@@ -118,12 +191,16 @@
       "editor": "select",
       "enum": [
         "browseByCategory",
+        "browseByCategoryId",
         "browseCategoryTree",
+        "searchByKeyword",
         "byUrl"
       ],
       "enumTitles": [
-        "Browse products in a category",
-        "Browse the full category tree",
+        "Browse a top-level category",
+        "Browse category IDs or category URLs",
+        "Map the category tree",
+        "Search by keyword, part number, or interchange number",
         "Fetch products by URL"
       ],
       "prefill": "browseByCategory",
@@ -137,35 +214,93 @@
       "title": "On sale only",
       "type": "boolean"
     },
+    "searchQueries": {
+      "default": [],
+      "description": "Free-text searches: part names, brands, part numbers, or interchange numbers. One query per item; results are merged and deduplicated.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Search queries (mode=searchByKeyword)",
+      "type": "array"
+    },
     "sort": {
       "default": "relevance",
-      "description": "Order of emitted records (applied after fetch).",
+      "description": "Order of emitted records, using the site's native sort orders.",
       "editor": "select",
       "enum": [
         "relevance",
+        "most_popular",
+        "rating_desc",
         "price_asc",
         "price_desc",
-        "rating_desc",
-        "name_asc"
+        "name_asc",
+        "name_desc"
       ],
       "enumTitles": [
-        "Relevance",
+        "Best match",
+        "Most popular",
+        "Top rated",
         "Price: low to high",
         "Price: high to low",
-        "Rating: high to low",
-        "Name: A-Z"
+        "Brand/name: A-Z",
+        "Brand/name: Z-A"
       ],
       "prefill": "relevance",
       "title": "Sort",
       "type": "string"
     },
+    "storeId": {
+      "description": "Optional Advance Auto Parts store ID. When set with detailLevel=full, each product includes that store's quantity and stock status. Leave blank to skip store calls.",
+      "editor": "textfield",
+      "title": "Store ID (detailLevel=full)",
+      "type": "string"
+    },
     "urls": {
       "default": [],
-      "description": "Full product URLs, e.g. `https://shop.advanceautoparts.com/p/diehard-battery/10210829`.",
+      "description": "Full product URLs, e.g. https://shop.advanceautoparts.com/p/diehard-platinum-agm-battery-h6-group-size/10210829-P . Both canonical -P URLs and older URLs are accepted.",
       "editor": "stringList",
       "prefill": [],
       "title": "Product URLs (mode=byUrl)",
       "type": "array"
+    },
+    "vehicleEngine": {
+      "description": "Optional engine text to disambiguate multiple engines for the same model (e.g. 2.5L). The first match is used when omitted.",
+      "editor": "textfield",
+      "title": "Vehicle engine (optional)",
+      "type": "string"
+    },
+    "vehicleMake": {
+      "description": "Optional vehicle make (e.g. Toyota).",
+      "editor": "textfield",
+      "title": "Vehicle make",
+      "type": "string"
+    },
+    "vehicleModel": {
+      "description": "Optional vehicle model (e.g. Camry LE).",
+      "editor": "textfield",
+      "title": "Vehicle model",
+      "type": "string"
+    },
+    "vehicleType": {
+      "default": "car",
+      "description": "Vehicle type used with the year/make/model fields.",
+      "editor": "select",
+      "enum": [
+        "car",
+        "motorcycle"
+      ],
+      "enumTitles": [
+        "Car / truck",
+        "Motorcycle"
+      ],
+      "prefill": "car",
+      "title": "Vehicle type (optional vehicle fitment)",
+      "type": "string"
+    },
+    "vehicleYear": {
+      "description": "Optional vehicle year (e.g. 2020). Fill year, make, and model together to make fitmentStatus vehicle-specific and to use the exact-fit filter.",
+      "editor": "textfield",
+      "title": "Vehicle year",
+      "type": "string"
     }
   },
   "required": [
