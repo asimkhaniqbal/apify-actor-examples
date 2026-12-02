@@ -1,0 +1,177 @@
+{
+  "description": "Scrape shop.advanceautoparts.com — browse auto-parts categories and fetch products by URL.",
+  "properties": {
+    "brand": {
+      "description": "Keep only products whose brand name contains this text.",
+      "editor": "textfield",
+      "title": "Brand filter",
+      "type": "string"
+    },
+    "category": {
+      "default": "braking",
+      "description": "Top-level shop category to browse (including all subcategories).",
+      "editor": "select",
+      "enum": [
+        "accessories",
+        "air-intake",
+        "alternators-and-starters",
+        "apparel",
+        "appearance-and-paint",
+        "audio-and-video",
+        "batteries-and-chargers",
+        "belts-and-hoses",
+        "body",
+        "braking",
+        "clutch-system",
+        "cooling-and-climate-control",
+        "drive-shafts-and-axles",
+        "drivetrain",
+        "electrical",
+        "engine",
+        "exhaust",
+        "filters-and-pcv",
+        "fluids-and-chemicals",
+        "fuel-and-emissions-system",
+        "ignition-and-tune-up",
+        "interior",
+        "jacks-garage-and-equipment",
+        "lawn-and-garden",
+        "lighting",
+        "marine-and-rv",
+        "motorcycle-and-atv",
+        "oil-and-lubricants",
+        "performance-and-racing",
+        "steering-and-chassis",
+        "suspension",
+        "tools",
+        "towing",
+        "transmission",
+        "wheels-and-tires"
+      ],
+      "enumTitles": [
+        "Accessories",
+        "Air Intake",
+        "Alternators & Starters",
+        "Apparel",
+        "Appearance & Paint",
+        "Audio & Video",
+        "Batteries & Chargers",
+        "Belts & Hoses",
+        "Body",
+        "Braking",
+        "Clutch System",
+        "Cooling & Climate Control",
+        "Drive Shafts & Axles",
+        "Drivetrain",
+        "Electrical",
+        "Engine",
+        "Exhaust",
+        "Filters & PCV",
+        "Fluids & Chemicals",
+        "Fuel & Emissions System",
+        "Ignition & Tune-Up",
+        "Interior",
+        "Jacks, Garage & Equipment",
+        "Lawn & Garden",
+        "Lighting",
+        "Marine & RV",
+        "Motorcycle & ATV",
+        "Oil & Lubricants",
+        "Performance & Racing",
+        "Steering & Chassis",
+        "Suspension",
+        "Tools",
+        "Towing",
+        "Transmission",
+        "Wheels & Tires"
+      ],
+      "prefill": "braking",
+      "title": "Category (mode=browseByCategory)",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 100,
+      "description": "Hard cap on emitted records.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 100,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Only emit products whose price is at or below this value.",
+      "maximum": 5000,
+      "minimum": 0,
+      "title": "Max price (USD)",
+      "type": "number"
+    },
+    "minRating": {
+      "description": "Only emit products with an average rating at least this high (1-5).",
+      "maximum": 5,
+      "minimum": 1,
+      "title": "Min rating",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "browseByCategory",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "browseByCategory",
+        "browseCategoryTree",
+        "byUrl"
+      ],
+      "enumTitles": [
+        "Browse products in a category",
+        "Browse the full category tree",
+        "Fetch products by URL"
+      ],
+      "prefill": "browseByCategory",
+      "title": "Mode",
+      "type": "string"
+    },
+    "saleOnly": {
+      "default": false,
+      "description": "Only emit products currently flagged as on sale.",
+      "prefill": false,
+      "title": "On sale only",
+      "type": "boolean"
+    },
+    "sort": {
+      "default": "relevance",
+      "description": "Order of emitted records (applied after fetch).",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "price_asc",
+        "price_desc",
+        "rating_desc",
+        "name_asc"
+      ],
+      "enumTitles": [
+        "Relevance",
+        "Price: low to high",
+        "Price: high to low",
+        "Rating: high to low",
+        "Name: A-Z"
+      ],
+      "prefill": "relevance",
+      "title": "Sort",
+      "type": "string"
+    },
+    "urls": {
+      "default": [],
+      "description": "Full product URLs, e.g. `https://shop.advanceautoparts.com/p/diehard-battery/10210829`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Product URLs (mode=byUrl)",
+      "type": "array"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Advance Auto Parts Scraper Input",
+  "type": "object"
+}
