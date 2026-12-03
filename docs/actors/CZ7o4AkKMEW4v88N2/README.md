@@ -4,118 +4,165 @@
 
 # Buttondown Archive Post & Newsletter Info Extractor
 
-Pull the full post history and profile details of any public [Buttondown](https://buttondown.com) newsletter at buttondown.com/{newsletter}. Works against any Buttondown-hosted newsletter worldwide. No login, no API key, no proxy required.
+Export the public post history and profile details of any [Buttondown](https://buttondown.com) newsletter. Give it a newsletter slug or URL and get structured posts, full post text, exact dates, authors, images, links, and newsletter metadata — no login, API key, or proxy.
 
-## What this actor does
+## Modes
 
-- **Three modes:** `posts`, `byPostUrls`, `newsletterInfo`
-- **Full archive pagination:** walks a newsletter's entire public archive, newest first
-- **Optional full-body enrichment:** fetch each post's individual page for exact timestamps, author info, and complete HTML body
-- **Filters:** publish-date range, keyword (title/excerpt substring)
-- **Empty fields are omitted** — every record only contains fields that actually have data
-
-## Output fields
-
-### Posts (`recordType: "post"`)
-
-| Field | Description |
+| Mode | What it returns |
 |---|---|
-| `postId` | `{newsletterSlug}/{postSlug}` composite ID |
-| `newsletterSlug`, `postSlug` | Post identity |
-| `title`, `excerpt` | Title and short description (always present, from the archive listing) |
-| `publishedDate` | Publish date, `YYYY-MM-DD` (from the archive listing, day precision) |
-| `featureImage` | Cover image URL, if the post has one |
-| `postUrl` | Canonical archive URL |
-| `html` | Full HTML body (only with `includeFullBody: true` or mode=byPostUrls) |
-| `publishedAt`, `updatedAt` | Exact ISO timestamps (only with full-body enrichment) |
-| `isAccessibleForFree` | Whether the post is publicly free vs. paid-subscriber-gated (only with full-body enrichment; not present for Buttondown's own cross-posted `/blog/` articles, which are always free) |
-| `articleSection` | Category/section label, when the post has one (only with full-body enrichment) |
-| `authorName`, `authorUrl`, `authorImage` | Author info (only with full-body enrichment) |
-| `ogTitle`, `ogDescription`, `ogImage` | Social card fields (only with full-body enrichment) |
-| `language` | Newsletter's declared page language (e.g. `en`, `fr`, `pt-br`), from the newsletter owner's account language setting |
+| `posts` | Walks a newsletter's public archive page by page, newest first. Optional per-post enrichment adds full HTML, exact timestamps, author and social-card fields. |
+| `feed` | Reads the newsletter's public RSS feed once and returns full post text for every public item it contains. Fastest way to export a complete archive. |
+| `byPostUrls` | Looks up specific public post URLs, including custom-domain and cross-posted links listed in an archive. |
+| `newsletterInfo` | Returns the newsletter's name, description, contact email, icon, language/locale, paid tiers, and configured social links. |
 
-### Newsletter info (`recordType: "newsletter"`)
-
-`newsletterSlug`, `newsletterName`, `newsletterDescription`, `icon`, `language`, `newsletterUrl`, `archiveUrl`, `socialLinks` (the author's own configured identity links — GitHub, X/Twitter, Bluesky, Mastodon, personal site, etc. — as `{platform, url}` pairs; only present when the newsletter owner has configured them)
-
-Every record also includes `recordType` and `scrapedAt` (UTC ISO timestamp).
+Multiple newsletters can be supplied in one run. All public archive layouts are supported (modern cards, teaser lists, and classic dated lists).
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `posts` | `posts` / `byPostUrls` / `newsletterInfo` |
-| `newsletterSlug` | string | `buttondown` | The newsletter's Buttondown slug, or a full URL |
-| `postUrls` | array | – | mode=byPostUrls: exact archive post URLs |
-| `includeFullBody` | boolean | `false` | mode=posts: fetch each post's page for full body/timestamps/author (slower) |
-| `dateFrom` | string | – | ISO date, published on/after |
-| `dateTo` | string | – | ISO date, published on/before |
-| `keyword` | string | – | Case-insensitive substring match on title/excerpt |
-| `maxItems` | integer | `50` | Hard cap (1–1000) |
+| `mode` | string | `posts` | `posts`, `feed`, `byPostUrls`, or `newsletterInfo`. |
+| `newsletterSlugs` | array | – | One or more newsletter slugs, Buttondown URLs, Buttondown-hosted custom-domain URLs, or static mirror URLs that link to their Buttondown newsletter. Optional for `byPostUrls`; `posts` and `feed` fall back to `buttondown` when omitted (the daily prefill uses `["buttondown"]`). |
+| `postUrls` | array | – | Public post URLs for `byPostUrls`, including custom-domain/cross-posted links. |
+| `includeFullBody` | boolean | `false` | In `posts` mode, fetch each post page for full HTML, exact timestamps, author info, and social cards. `feed` and `byPostUrls` always return the body. |
+| `dateFrom` | string | – | Keep posts published on or after this ISO date (`YYYY-MM-DD`). |
+| `dateTo` | string | – | Keep posts published on or before this ISO date (`YYYY-MM-DD`). |
+| `keyword` | string | – | Case-insensitive substring match on title and excerpt. |
+| `maxItems` | integer | `50` | Hard cap on emitted records, 1–10,000. |
 
-### Example: a newsletter's full archive
+### Full archive via RSS
 
 ```json
 {
-  "mode": "posts",
-  "newsletterSlug": "buttondown",
-  "maxItems": 50
+  "mode": "feed",
+  "newsletterSlugs": ["buttondown"],
+  "maxItems": 100
 }
 ```
 
-### Example: with full post bodies
+### Archive with full post bodies
 
 ```json
 {
   "mode": "posts",
-  "newsletterSlug": "thesephist",
+  "newsletterSlugs": ["thesephist"],
   "includeFullBody": true,
   "maxItems": 20
 }
 ```
 
-### Example: posts in a date range
+### Several newsletters at once
 
 ```json
 {
   "mode": "posts",
-  "newsletterSlug": "buttondown",
+  "newsletterSlugs": ["buttondown", "lightindustry", "thesephist"],
+  "maxItems": 50
+}
+```
+
+### Posts in a date range
+
+```json
+{
+  "mode": "posts",
+  "newsletterSlugs": ["buttondown"],
   "dateFrom": "2026-01-01",
   "dateTo": "2026-12-31",
   "maxItems": 50
 }
 ```
 
-### Example: single post lookup
+### Specific posts, including a custom domain
 
 ```json
 {
   "mode": "byPostUrls",
-  "newsletterSlug": "buttondown",
-  "postUrls": ["https://buttondown.com/buttondown/archive/updates-from-july-4795/"]
+  "newsletterSlugs": ["cassidoo"],
+  "postUrls": [
+    "https://cassidoo.co/newsletter/2026-11-29/",
+    "https://buttondown.com/buttondown/archive/updates-from-november-5868/"
+  ]
 }
 ```
 
+### Newsletter profile
+
+```json
+{
+  "mode": "newsletterInfo",
+  "newsletterSlugs": ["buttondown"]
+}
+```
+
+## Output fields
+
+### Post records (`recordType: "post"`)
+
+| Field | Description |
+|---|---|
+| `postId` | `{newsletterSlug}/{postSlug}` composite ID. |
+| `newsletterSlug`, `newsletterId`, `postSlug`, `emailId` | Newsletter and post identity when the source publishes it. |
+| `title`, `excerpt` | Post title and short summary. |
+| `publishedDate` | Publish date (`YYYY-MM-DD`). |
+| `publishedAt`, `updatedAt` | Exact ISO timestamps when the post page exposes them. |
+| `issueNumber` | Newsletter issue number when the archive template shows one. |
+| `featureImage` | Cover/social image URL. |
+| `postUrl` | Public post URL (canonical Buttondown URL or the custom-domain/cross-posted URL listed in the archive). |
+| `language` | Declared page or feed language (e.g. `en`, `en-us`, `fr`). |
+| `html` | Full post HTML body when included. |
+| `readableText` | Plain-text version of the body, with scripts/styles removed. |
+| `wordCount`, `readingTimeMinutes` | Body length metrics. |
+| `imageUrls` | Images found in the body. |
+| `linkUrls` | Links found in the body. |
+| `isAccessibleForFree` | Whether the post page declares the content free, when reported. |
+| `articleSection` | Section/category when the page provides it. |
+| `authorName`, `authorUrl`, `authorImage` | Author details when available. |
+| `ogTitle`, `ogDescription`, `ogImage` | Social-card metadata when available. |
+| `recordType`, `scrapedAt` | Record type and scrape timestamp (UTC ISO). |
+
+### Newsletter records (`recordType: "newsletter"`)
+
+`newsletterSlug`, `newsletterId`, `newsletterName`, `newsletterDescription`, `contactEmail`, `icon`, `language`, `locale`, `customDomain`, `paidSubscriptionsStatus`, `subscriptionPrices` (`price`, `currency`, `interval`, `description`), `socialLinks` (`platform`, `url`), `newsletterUrl`, `archiveUrl`, `rssUrl`, `recordType`, `scrapedAt`.
+
+Empty fields are omitted at every level; records never contain `null`, empty strings, or empty lists.
+
+## What is public
+
+Buttondown newsletter owners decide which emails appear publicly. This actor reads exactly what a logged-out visitor sees: public archive pages, RSS items, and public post pages. Emails marked disabled, subscriber-only, or paid-only are not visible and are not returned.
+
+## Limitations
+
+- **Public content only.** Private, subscriber-only, and paid-only emails are outside the actor's scope.
+- **Feed window.** `feed` mode honors `maxItems` up to 10,000 items. For newsletters with more than 10,000 public RSS items, use `posts` mode to page the archive.
+- **Custom-domain newsletters.** Buttondown-hosted custom domains resolve to their newsletter automatically. Static mirrors are resolved through the Buttondown link on the page (signup, RSS or archive); a mirror that links to no Buttondown page is not accepted as newsletter input, but its post URLs work in `byPostUrls` when they link to Buttondown.
+- **Tags and comments.** Buttondown does not expose post tags or comment threads on public archive pages, so they are not extracted.
+- **External cross-posts.** When an archive links to a non-Buttondown page (for example a company blog), the post URL, body and available social metadata are returned; Buttondown-only fields such as newsletter ID or email ID may be absent. If that page has no semantic article container, the body is taken from its main content and may include breadcrumbs, tags or navigation.
+
 ## Use cases
 
-- **Content research** — pull a newsletter's full public archive with metadata
-- **Migration / backup** — export a Buttondown newsletter's post history
-- **Content monitoring** — track a newsletter's publishing cadence and topics
-- **Curation** — filter posts by date range or keyword across a newsletter's history
+- Back up or migrate a newsletter's public archive.
+- Build an LLM-ready corpus with full text, dates, authors, images and links.
+- Monitor publishing cadence and topics across several newsletters.
+- Pull newsletter profiles, paid tiers and social links for research.
 
-## FAQs
+## FAQ
 
-**Does this require a Buttondown account or API key?**
-No. This actor reads the same public archive pages any visitor sees at `buttondown.com/{newsletter}/archive` — no login required.
+**Do I need a Buttondown account or API key?**
+No. The actor reads the same public archive, RSS feed and post pages any visitor can open.
 
-**Will this work on any Buttondown newsletter?**
-Yes, as long as the newsletter owner has public archives enabled (Buttondown lets writers mark individual emails as public, subscriber-only, or paid-only — this actor only sees what's publicly visible, same as a logged-out visitor).
+**Which mode should I use for a complete export?**
+`feed` is usually fastest: one request returns the full text of every public RSS item. Use `posts` with `includeFullBody` when you need fields that only individual post pages expose, or when the archive is larger than 10,000 items.
 
-**Why is `publishedDate` day-precision but `publishedAt` has exact time?**
-`publishedDate` comes from the archive listing page (which only shows a date, e.g. "August 6, 2026"). Set `includeFullBody: true` to also fetch each post's individual page, which includes an exact ISO timestamp.
+**Why do some posts have `publishedDate` but no `publishedAt`?**
+The archive listing only shows a date. Enable `includeFullBody` (or use `feed`) to add the exact timestamp when the post page or feed provides it.
 
-**What if a newsletter slug doesn't exist?**
-The actor fails soft with a clear status message and emits zero records — it never crashes on a bad or private newsletter slug.
+**What happens with an invalid or private newsletter?**
+The run finishes cleanly with zero records and a clear status message; it does not crash.
 
-**Is this actor global?**
-Yes — Buttondown hosts newsletters worldwide with no regional restrictions. Any public newsletter's slug works as input.
+**Does this work worldwide?**
+Yes. Buttondown has no regional restrictions, and any public newsletter slug or URL can be used.
+
+## Data source
+
+Public Buttondown archive pages, RSS feeds, and individual post pages at buttondown.com. No login, cookie, API key, or proxy is required.

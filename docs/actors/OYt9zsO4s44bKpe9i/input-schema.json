@@ -1,5 +1,5 @@
 {
-  "description": "Search bienici.com — one of France's largest real-estate portals — for flats, houses and more, for sale or rent. Or fetch specific listings by ID/URL.",
+  "description": "Search bienici.com — one of France's largest real-estate portals — for flats, houses, land, commercial premises and new-build developments, for sale or rent. Or fetch specific listings by ID/URL.",
   "properties": {
     "adIds": {
       "default": [],
@@ -27,11 +27,18 @@
       "default": false,
       "description": "Only include listings with a balcony.",
       "prefill": false,
-      "title": "Balcony only (mode=search)",
+      "title": "Balcony only (legacy shortcut)",
       "type": "boolean"
     },
+    "bedroomsMax": {
+      "description": "Maximum bedrooms (chambres).",
+      "maximum": 50,
+      "minimum": 0,
+      "title": "Max number of bedrooms",
+      "type": "integer"
+    },
     "bedroomsMin": {
-      "description": "Drop listings with fewer bedrooms than this.",
+      "description": "Minimum bedrooms (chambres).",
       "maximum": 50,
       "minimum": 0,
       "title": "Min number of bedrooms",
@@ -41,35 +48,182 @@
       "default": false,
       "description": "Only include listings with a cellar/storage room.",
       "prefill": false,
-      "title": "Cellar only (mode=search)",
+      "title": "Cellar only (legacy shortcut)",
       "type": "boolean"
     },
     "elevatorOnly": {
       "default": false,
-      "description": "Only include listings whose building has an elevator.",
+      "description": "Only include listings whose building has an elevator. Equivalent to the `hasElevator` feature.",
       "prefill": false,
-      "title": "Elevator only (mode=search)",
+      "title": "Elevator only (legacy shortcut)",
       "type": "boolean"
+    },
+    "energyClasses": {
+      "default": [],
+      "description": "Only include listings with one of these French DPE energy classes. Leave empty for all classes.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G",
+          "NS"
+        ],
+        "enumTitles": [
+          "A (most efficient)",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G (least efficient)",
+          "NS (not subject)"
+        ],
+        "type": "string"
+      },
+      "title": "DPE energy classes",
+      "type": "array"
+    },
+    "features": {
+      "default": [],
+      "description": "Only include listings that have every selected feature. These filters are applied by bienici.com itself.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "hasBalcony",
+          "hasTerrace",
+          "hasBalconyOrTerrace",
+          "hasCellar",
+          "hasParking",
+          "hasGarden",
+          "hasPool",
+          "hasElevator",
+          "hasFirePlace",
+          "hasSeparateToilet",
+          "hasCaretaker",
+          "hasIntercom",
+          "hasDoorCode",
+          "isFurnished",
+          "isNotFurnished",
+          "isDuplex",
+          "isOnLastFloor",
+          "isGroundFloor",
+          "isNotGroundFloor",
+          "singleStoreyHouse",
+          "workToDo",
+          "noWorkToDo",
+          "hasToBeBuilt",
+          "isDisabledPeopleFriendly",
+          "flatSharing",
+          "opticalFiber",
+          "evCharging",
+          "isExclusiveSaleMandate",
+          "has3DModel",
+          "hasPhoto",
+          "isPreview",
+          "isLifeAnnuitySaleOnly",
+          "isNotLifeAnnuitySale",
+          "isPropertyWithoutUsufructOnly",
+          "isNotPropertyWithoutUsufruct",
+          "isInStudentResidence",
+          "isInSeniorResidence",
+          "isInTourismResidence",
+          "isInManagedResidence",
+          "isNotInResidence",
+          "isBuildingPlot"
+        ],
+        "enumTitles": [
+          "Balcony",
+          "Terrace",
+          "Balcony or terrace",
+          "Cellar",
+          "Parking",
+          "Garden",
+          "Swimming pool",
+          "Elevator",
+          "Fireplace",
+          "Separate toilet",
+          "Caretaker",
+          "Intercom",
+          "Door code",
+          "Furnished",
+          "Unfurnished",
+          "Duplex",
+          "Top floor",
+          "Ground floor",
+          "Not ground floor",
+          "Single-storey house",
+          "Works needed",
+          "No works needed",
+          "House to build",
+          "Disabled access",
+          "Flat-sharing allowed",
+          "Fibre-optic internet",
+          "EV charging station",
+          "Exclusive sale mandate",
+          "3D model",
+          "With photos",
+          "Preview listings",
+          "Life-annuity sale (viager)",
+          "Exclude life-annuity sales",
+          "Bare ownership only",
+          "Exclude bare ownership",
+          "Student residence",
+          "Senior residence",
+          "Tourism residence",
+          "Managed residence",
+          "Not in a service residence",
+          "Building plot"
+        ],
+        "type": "string"
+      },
+      "title": "Must-have features",
+      "type": "array"
     },
     "fireplaceOnly": {
       "default": false,
       "description": "Only include listings with a fireplace.",
       "prefill": false,
-      "title": "Fireplace only (mode=search)",
+      "title": "Fireplace only (legacy shortcut)",
       "type": "boolean"
     },
     "furnishedOnly": {
       "default": false,
-      "description": "Only include furnished listings (mainly relevant for rentals).",
+      "description": "Only include furnished listings (mainly relevant for rentals). Equivalent to the `isFurnished` feature.",
       "prefill": false,
-      "title": "Furnished only (mode=search)",
+      "title": "Furnished only (legacy shortcut)",
       "type": "boolean"
+    },
+    "gardenAreaMax": {
+      "description": "Maximum garden or plot surface in square meters.",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Max garden/plot surface (m²)",
+      "type": "integer"
+    },
+    "gardenAreaMin": {
+      "description": "Minimum garden or plot surface in square meters.",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Min garden/plot surface (m²)",
+      "type": "integer"
     },
     "gardenOnly": {
       "default": false,
       "description": "Only include listings with a garden.",
       "prefill": false,
-      "title": "Garden only (mode=search)",
+      "title": "Garden only (legacy shortcut)",
+      "type": "boolean"
+    },
+    "includeAgencyContact": {
+      "default": false,
+      "description": "Fetch each listing's public agency contact record (name, phone, contact person, address, RCS, website, professional bodies). Costs one extra request per listing, so leave it off for large runs.",
+      "prefill": false,
+      "title": "Include agency contact details",
       "type": "boolean"
     },
     "keyword": {
@@ -78,18 +232,22 @@
       "title": "Keyword filter",
       "type": "string"
     },
-    "locationQuery": {
-      "default": "Paris",
-      "description": "Free-text French place name, e.g. `Paris`, `Lyon`, `Bordeaux`. Leave empty to search all of France.",
-      "editor": "textfield",
-      "prefill": "Paris",
-      "title": "Location (city, district, region)",
-      "type": "string"
+    "locations": {
+      "default": [
+        "Paris"
+      ],
+      "description": "One or more French place names: city, district, department, region or postal code. Examples: `Paris`, `Lyon 6e`, `75011`, `Bordeaux`, `Bretagne`. Leave empty to search all of France.",
+      "editor": "stringList",
+      "prefill": [
+        "Paris"
+      ],
+      "title": "Locations (search/newBuilds)",
+      "type": "array"
     },
     "maxItems": {
       "default": 30,
-      "description": "Maximum number of listings to scrape.",
-      "maximum": 2000,
+      "description": "Maximum number of records to return. Above 2,500 the actor automatically splits a large single search into price bands to go deeper.",
+      "maximum": 10000,
       "minimum": 1,
       "prefill": 30,
       "title": "Max items",
@@ -97,15 +255,19 @@
     },
     "mode": {
       "default": "search",
-      "description": "Search listings by filters, or fetch specific listing IDs/URLs.",
+      "description": "Search with filters, fetch specific listings, mirror one or more search URLs, or browse new-build developments.",
       "editor": "select",
       "enum": [
         "search",
-        "byIds"
+        "byIds",
+        "bySearchUrls",
+        "newBuilds"
       ],
       "enumTitles": [
         "Search listings",
-        "Fetch specific listings by ID/URL"
+        "Fetch specific listings by ID/URL",
+        "Mirror search URLs",
+        "New-build developments"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -122,14 +284,14 @@
       "default": false,
       "description": "Only include listings with at least one parking space.",
       "prefill": false,
-      "title": "Parking only (mode=search)",
+      "title": "Parking only (legacy shortcut)",
       "type": "boolean"
     },
     "poolOnly": {
       "default": false,
       "description": "Only include listings with a swimming pool.",
       "prefill": false,
-      "title": "Swimming pool only (mode=search)",
+      "title": "Swimming pool only (legacy shortcut)",
       "type": "boolean"
     },
     "priceMax": {
@@ -150,7 +312,7 @@
       "default": [
         "flat"
       ],
-      "description": "Leave empty for all types.",
+      "description": "Leave empty for all types. New-build developments use the dedicated newBuilds mode.",
       "editor": "select",
       "items": {
         "enum": [
@@ -161,7 +323,11 @@
           "townhouse",
           "building",
           "premises",
-          "parking"
+          "parking",
+          "terrain",
+          "shop",
+          "office",
+          "others"
         ],
         "enumTitles": [
           "Flat/apartment",
@@ -171,28 +337,46 @@
           "Townhouse",
           "Building",
           "Commercial premises",
-          "Parking space"
+          "Parking space",
+          "Land/plot",
+          "Shop",
+          "Office",
+          "Other property"
         ],
         "type": "string"
       },
       "prefill": [
         "flat"
       ],
-      "title": "Property types (mode=search)",
+      "title": "Property types (search)",
       "type": "array"
     },
+    "roomsMax": {
+      "description": "Maximum total rooms (pièces).",
+      "maximum": 50,
+      "minimum": 0,
+      "title": "Max number of rooms",
+      "type": "integer"
+    },
     "roomsMin": {
-      "description": "Drop listings with fewer total rooms than this.",
+      "description": "Minimum total rooms (pièces).",
       "maximum": 50,
       "minimum": 0,
       "title": "Min number of rooms",
       "type": "integer"
     },
+    "searchUrls": {
+      "default": [],
+      "description": "Paste bienici.com search result URLs to mirror their filters exactly, e.g. `https://www.bienici.com/recherche/achat/paris-75056/appartement/2-pieces?prix-max=500000`. Listing URLs are also accepted.",
+      "editor": "stringList",
+      "title": "Search URLs (mode=bySearchUrls)",
+      "type": "array"
+    },
     "separateToiletOnly": {
       "default": false,
-      "description": "Only include listings with a separate toilet (WC separated from the bathroom).",
+      "description": "Only include listings with a separate toilet.",
       "prefill": false,
-      "title": "Separate toilet only (mode=search)",
+      "title": "Separate toilet only (legacy shortcut)",
       "type": "boolean"
     },
     "sortBy": {
@@ -204,14 +388,20 @@
         "priceAsc",
         "priceDesc",
         "dateDesc",
-        "surfaceDesc"
+        "surfaceAsc",
+        "surfaceDesc",
+        "pricePerMeterAsc",
+        "pricePerMeterDesc"
       ],
       "enumTitles": [
         "Relevance",
         "Price: low to high",
         "Price: high to low",
         "Newest first",
-        "Largest surface first"
+        "Smallest surface first",
+        "Largest surface first",
+        "Price per m²: low to high",
+        "Price per m²: high to low"
       ],
       "prefill": "relevance",
       "title": "Sort by",
@@ -221,12 +411,12 @@
       "default": false,
       "description": "Only include listings with a terrace.",
       "prefill": false,
-      "title": "Terrace only (mode=search)",
+      "title": "Terrace only (legacy shortcut)",
       "type": "boolean"
     },
     "transactionType": {
       "default": "buy",
-      "description": "Buy (for sale) or rent.",
+      "description": "Buy (for sale) or rent. New-build developments are sale-only.",
       "editor": "select",
       "enum": [
         "buy",
@@ -237,8 +427,15 @@
         "For rent"
       ],
       "prefill": "buy",
-      "title": "Transaction type (mode=search)",
+      "title": "Transaction type (search/newBuilds)",
       "type": "string"
+    },
+    "zoneIds": {
+      "default": [],
+      "description": "Optional internal Bien'ici zone IDs for ambiguous place names, e.g. `-7444` for Paris. Adds a separate search for these zones.",
+      "editor": "stringList",
+      "title": "Bien'ici zone IDs (advanced)",
+      "type": "array"
     }
   },
   "required": [],

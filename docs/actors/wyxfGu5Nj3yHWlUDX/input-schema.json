@@ -1,14 +1,69 @@
 {
-  "description": "Search US lawyers on Avvo by practice area, location, or direct profile URLs.",
+  "description": "Find US lawyers on Avvo by practice area, state and city, by free-text query, or by profile URL. Returns Avvo Rating, bar licenses, reviews, fees, education, honors and firm details.",
   "properties": {
     "city": {
-      "description": "City name for mode=byPracticeArea to narrow to a specific city (e.g. 'new_york', 'los_angeles').",
+      "description": "Narrow a practice-area browse to one city, e.g. 'Miami' or 'new_york'.",
       "editor": "textfield",
       "title": "City (optional)",
       "type": "string"
     },
+    "freeConsultationOnly": {
+      "default": false,
+      "description": "Only return lawyers whose Avvo listing says they offer a free consultation.",
+      "prefill": false,
+      "title": "Free consultation only",
+      "type": "boolean"
+    },
+    "includeProfileDetails": {
+      "default": true,
+      "description": "Open each attorney's profile for bar licenses, fees, education, honors, work history, offices and bio. Turn off for the fastest, cheapest listing-only pull.",
+      "prefill": false,
+      "sectionCaption": "3. Output options",
+      "title": "Fetch full profile details",
+      "type": "boolean"
+    },
+    "includeReviews": {
+      "default": false,
+      "description": "Attach the recent reviews shown on each profile (rating, title, text, author, date, reply). Implies full profile details.",
+      "prefill": false,
+      "title": "Include recent client reviews",
+      "type": "boolean"
+    },
+    "language": {
+      "default": "",
+      "description": "Only return lawyers who list this language on Avvo.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Arabic",
+        "French",
+        "German",
+        "Hebrew",
+        "Italian",
+        "Mandarin",
+        "Portuguese",
+        "Russian",
+        "Spanish"
+      ],
+      "enumTitles": [
+        "Any",
+        "Arabic",
+        "French",
+        "German",
+        "Hebrew",
+        "Italian",
+        "Mandarin",
+        "Portuguese",
+        "Russian",
+        "Spanish"
+      ],
+      "prefill": "",
+      "title": "Also speaks",
+      "type": "string"
+    },
     "location": {
-      "description": "City, state name, or state abbreviation (mode=search). Example: 'New York', 'CA', 'Chicago'.",
+      "default": "New York",
+      "description": "City, state name, or two-letter state code used by mode=search, e.g. 'New York', 'CA' or 'Chicago'.",
       "editor": "textfield",
       "prefill": "New York",
       "title": "Location",
@@ -16,23 +71,46 @@
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on records returned.",
-      "maximum": 500,
+      "description": "Hard cap on records returned. Listing-only pulls can go up to 5,000; full profile-detail runs are paced one profile per attorney, so keep those at 1,000 or less (or raise the run timeout).",
+      "maximum": 5000,
       "minimum": 1,
-      "prefill": 50,
-      "title": "Max items",
+      "prefill": 1,
+      "title": "Max attorneys",
+      "type": "integer"
+    },
+    "maxReviews": {
+      "default": 0,
+      "description": "0 = only the recent reviews shown on the profile (up to 5). Set 10, 25, 50... to fetch more review pages in groups of 5. Requires Include recent client reviews.",
+      "maximum": 100,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Max reviews per attorney",
       "type": "integer"
     },
     "minRating": {
-      "description": "Only return lawyers with Avvo Rating or review score at or above this value (0-10).",
+      "description": "Only return lawyers whose Avvo Rating (0-10) is at least this value. Lawyers without a published numeric rating are excluded.",
       "maximum": 10,
       "minimum": 0,
-      "title": "Minimum rating",
+      "title": "Minimum Avvo Rating",
       "type": "number"
+    },
+    "minReviews": {
+      "description": "Only return lawyers with at least this many client reviews. Leave empty for no limit.",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Minimum client reviews",
+      "type": "integer"
+    },
+    "minYearsLicensed": {
+      "description": "Only return lawyers licensed for at least this many years. Leave empty for no limit.",
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Minimum years licensed",
+      "type": "integer"
     },
     "mode": {
       "default": "search",
-      "description": "How to find lawyers.",
+      "description": "How to find lawyers: search by keyword and location, browse a practice area and state, or fetch specific profile URLs.",
       "editor": "select",
       "enum": [
         "search",
@@ -40,17 +118,18 @@
         "byUrl"
       ],
       "enumTitles": [
-        "Search Lawyers",
-        "Browse by Practice Area",
-        "Fetch by URL"
+        "Search by keyword",
+        "Browse by practice area + state",
+        "Fetch specific profile URLs"
       ],
       "prefill": "search",
+      "sectionCaption": "1. How to find lawyers",
       "title": "Mode",
       "type": "string"
     },
     "practiceArea": {
       "default": "",
-      "description": "Practice area to browse (mode=byPracticeArea or to filter mode=search).",
+      "description": "Avvo practice area. Required for mode=byPracticeArea; optional for mode=search (overrides the query mapping).",
       "editor": "select",
       "enum": [
         "",
@@ -72,52 +151,124 @@
         "social-security-disability",
         "workers-compensation",
         "divorce",
-        "dui"
+        "dui",
+        "car-accidents",
+        "child-custody",
+        "child-support",
+        "contracts-agreements",
+        "debt-collection",
+        "domestic-violence",
+        "elder-law",
+        "education",
+        "federal-crime",
+        "foreclosure",
+        "general-practice",
+        "landlord-tenant",
+        "lawsuits-disputes",
+        "litigation",
+        "privacy",
+        "probate",
+        "residential",
+        "sex-crime",
+        "violent-crime",
+        "wrongful-death",
+        "appeals"
       ],
       "enumTitles": [
-        "Any",
+        "Any / infer from query",
         "Criminal Defense",
         "Personal Injury",
-        "Family Law",
+        "Family",
         "Immigration",
         "Estate Planning",
-        "Bankruptcy",
-        "Employment Law",
+        "Bankruptcy & Debt",
+        "Employment & Labor",
         "Real Estate",
-        "Business Law",
-        "Traffic Violations",
+        "Business",
+        "Speeding & Traffic Ticket",
         "Intellectual Property",
-        "Tax Law",
+        "Tax",
         "Civil Rights",
         "Consumer Protection",
         "Medical Malpractice",
-        "Social Security Disability",
+        "Social Security & Disability",
         "Workers' Compensation",
-        "Divorce",
-        "DUI / DWI"
+        "Divorce & Separation",
+        "DUI & DWI",
+        "Car Accidents",
+        "Child Custody",
+        "Child Support",
+        "Contracts & Agreements",
+        "Debt Collection",
+        "Domestic Violence",
+        "Elder Law",
+        "Education",
+        "Federal Crime",
+        "Foreclosure",
+        "General Practice",
+        "Landlord or Tenant",
+        "Lawsuits & Disputes",
+        "Litigation",
+        "Privacy",
+        "Probate",
+        "Residential",
+        "Sex Crime",
+        "Violent Crime",
+        "Wrongful Death",
+        "Appeals"
       ],
       "prefill": "",
       "title": "Practice area",
       "type": "string"
     },
+    "practiceAreaSlug": {
+      "description": "Exact Avvo practice-area slug for niche areas not in the dropdown, e.g. 'mesothelioma-asbestos' or 'chapter-7-bankruptcy'. Overrides Practice area.",
+      "editor": "textfield",
+      "title": "Advanced practice-area slug (optional)",
+      "type": "string"
+    },
     "profileUrls": {
       "default": [],
-      "description": "Specific Avvo attorney profile URLs to scrape (e.g. https://www.avvo.com/attorneys/10175-ny-elena-fast-4628778.html).",
+      "description": "Specific Avvo attorney profile URLs to fetch, e.g. https://www.avvo.com/attorneys/10175-ny-elena-fast-4628778.html",
       "editor": "stringList",
       "prefill": [],
       "title": "Profile URLs (mode=byUrl)",
       "type": "array"
     },
     "searchQuery": {
-      "description": "Free-text query (mode=search). Example: 'criminal defense lawyer' or 'immigration attorney'.",
+      "default": "criminal defense",
+      "description": "Free-text query used by mode=search, e.g. 'criminal defense lawyer' or 'immigration attorney'. The actor maps it to the closest Avvo practice area.",
       "editor": "textfield",
       "prefill": "criminal defense",
       "title": "Search query",
       "type": "string"
     },
+    "sort": {
+      "default": "",
+      "description": "How Avvo orders the directory results.",
+      "editor": "select",
+      "enum": [
+        "",
+        "client_rating",
+        "most_reviewed",
+        "most_experience",
+        "least_experience"
+      ],
+      "enumTitles": [
+        "Best match",
+        "Best reviewed on Avvo",
+        "Most reviewed on Avvo",
+        "Years licensed: most to least",
+        "Years licensed: least to most"
+      ],
+      "prefill": "",
+      "sectionCaption": "2. Filters and sorting",
+      "title": "Sort order",
+      "type": "string"
+    },
     "state": {
       "default": "",
-      "description": "State abbreviation for browsing (mode=byPracticeArea).",
+      "description": "State to browse. Required for mode=byPracticeArea; optional for mode=search (overrides the location).",
       "editor": "select",
       "enum": [
         "",
@@ -129,6 +280,7 @@
         "co",
         "ct",
         "de",
+        "dc",
         "fl",
         "ga",
         "hi",
@@ -173,7 +325,7 @@
         "wy"
       ],
       "enumTitles": [
-        "Any",
+        "Any / infer from location",
         "Alabama",
         "Alaska",
         "Arizona",
@@ -182,6 +334,7 @@
         "Colorado",
         "Connecticut",
         "Delaware",
+        "District of Columbia",
         "Florida",
         "Georgia",
         "Hawaii",
@@ -226,7 +379,7 @@
         "Wyoming"
       ],
       "prefill": "",
-      "title": "US State",
+      "title": "US state",
       "type": "string"
     }
   },

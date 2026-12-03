@@ -4,124 +4,203 @@
 
 # Avvo Attorney Rating & Bar License Extractor
 
-Pull detailed US attorney profiles from [Avvo.com](https://www.avvo.com), a directory of over a million lawyer profiles. Search by free-text query and location, browse top attorneys in a specific practice area and state, or fetch specific profile URLs directly — each one enriched with Avvo Rating, bar license, and client review data.
+Pull structured US lawyer profiles from [Avvo](https://www.avvo.com) — the country's largest attorney directory. Search by keyword and location, browse any practice area across all 50 states and DC (optionally narrowed to a city), or paste specific profile URLs. Every record carries the Avvo Rating and its label, client-review score and star breakdown, bar licenses with status and misconduct text, fees, education, honors, work history, offices and firm contact details.
+
+The actor reads Avvo's public pages through a public page mirror, so it needs **no Avvo account, no cookies, no API key, no browser and no proxy**.
 
 ## What this actor does
 
-- Searches lawyers by free-text query and location, which the actor maps to the closest matching practice area and state.
-- Browses attorneys directly by practice area and US state, optionally narrowed to one city.
-- Fetches specific attorney profile pages directly by URL.
-- Enriches every result with the attorney's full profile — Avvo Rating, bar license state/year, practice areas, languages, and client review score.
-- Empty fields are omitted from records — an attorney who hasn't listed a firm website or education simply won't carry those keys.
+- **Three ways to find lawyers:** `search` by keyword + location, `byPracticeArea` + state (+ optional city), or `byUrl` for exact profile links.
+- **Full profile enrichment:** Avvo Rating + label, review score/count/distribution, bar licenses, fees, education, honors, work experience, associations, legal cases, speaking, publications, languages, offices, social links and geo-coordinates.
+- **Fast listing-only mode:** turn off profile enrichment to collect names, firms, phones, addresses, ratings, review counts and years licensed at the lowest cost.
+- **Real filters:** Avvo's own sort orders, free-consultation filter and spoken-language filter, plus minimum rating, review count and years licensed.
+- **Optional recent reviews:** attach the reviews shown on each profile, with rating, title, text, author, date, hired flag and the attorney's reply.
+- **Works everywhere in the US:** all 50 states plus Washington, DC, and any Avvo practice-area slug.
+- **Clean output:** empty fields are omitted at every depth — records never contain `null`, `""` or empty lists.
 
 ## Output per attorney
 
-- `name`, `lawyerId`, `slug`, `profileUrl` — identity and the Avvo profile link
-- `imageUrl` — professional headshot
-- `avvoRating` — Avvo's own 1–10 score based on experience, recognition, and disciplinary history
-- `reviewScore`, `reviewCount` — client review rating (0–5) and how many reviews it's based on
-- `endorsements` — number of peer endorsements
-- `practiceAreas[]` — listed areas of practice
-- `languages[]` — languages spoken
-- `licenseState`, `licenseYear` — bar license state(s) and the earliest licensing year
-- `education` — `[{school}]` list of law school and undergraduate education
-- `badges[]` — awards and recognitions (e.g. Super Lawyer, Rising Star)
-- `freeConsultation` — whether the attorney offers a free consultation
-- `city`, `state`, `zipCode` — office location
-- `phone` — contact phone number
-- `firmName`, `firmWebsite` — law firm name and website
-- `description` — attorney biography text
-- `scrapedAt`
+**Identity**
+
+- `name`, `lawyerId`, `slug`, `profileUrl`, `imageUrl`, `jobTitle`, `recordType`
+- `primaryPracticeArea` — the attorney's headline practice area
+- `description` — full biography text
+
+**Ratings and reviews**
+
+- `avvoRating` — Avvo's 0–10 rating
+- `avvoRatingLabel` — Avvo's label, e.g. `Superb`, `Excellent`
+- `reviewScore`, `reviewCount` — client-review average (0–5) and count
+- `reviewDistribution[]` — `{stars, count}` for 5→1 stars
+- `reviewTopics[]` — `{topic, count}` review themes
+- `reviews[]` — `{rating, title, text, author, date, hired, reply}` (optional; up to `maxReviews`)
+- `endorsements`, `endorsementsGiven`, `endorsementDetails[]` — peer endorsements
+
+**Bar licenses**
+
+- `licenseState`, `licenseYear`, `licensedSince`, `yearsLicensed`
+- `licenses[]` — `{state, acquiredYear, yearsLicensed, status, misconduct, barOrganization, barUrl}`
+
+**Contact and firm**
+
+- `phone`, `streetAddress`, `city`, `state`, `zipCode`, `country`
+- `latitude`, `longitude`
+- `firmName`, `firmWebsite`
+- `offices[]` — `{firmName, phone, fax, address, website}`
+- `onlinePresence[]`, `sameAs[]`, `socialLinks{}`
+
+**Background**
+
+- `practiceAreas[]`, `languages[]`, `areaServed[]`
+- `priceRange`, `tagline` — the fee range and headline Avvo shows, when present
+- `practiceAreaBreakdown[]` — `{name, percent, years, cases, description}`
+- `education[]` — `{school, degree, year}`
+- `honors[]` — `{title, issuer, year}`
+- `badges[]` — Avvo award strings
+- `workExperience[]` — `{role, organization, period, startYear, endYear}`
+- `associations[]` — `{name, role, period}`
+- `memberships[]`
+- `legalCases[]`, `speakingEngagements[]`, `publications[]`
+- `legalAnswersCount`, `legalGuidesCount`
+
+**Fees and flags**
+
+- `fees{}` — `{freeConsultation, consultationDetails, paymentMethods}`
+- `freeConsultation`, `virtualConsultation`, `isPro`
+- `currenciesAccepted`, `paymentMethods[]`
+
+**Source context**
+
+- `sourcePracticeArea`, `sourceState`, `sourceCity`, `sourceRank`, `scrapedAt`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search`, `byPracticeArea`, or `byUrl`. |
-| `searchQuery` | string | – | Free-text query, e.g. `immigration attorney` (mode `search`). |
-| `location` | string | – | City, state name, or state abbreviation (mode `search`). |
-| `practiceArea` | string | – | One of 19 practice areas (e.g. `personal-injury`, `immigration`, `dui`); required for `byPracticeArea`, optional filter for `search`. |
-| `state` | string | – | Two-letter US state abbreviation; required for `byPracticeArea`. |
-| `city` | string | – | City to narrow results to (mode `byPracticeArea`). |
-| `minRating` | number | – | Keep only attorneys whose Avvo Rating or review score is at least this (0–10). |
-| `profileUrls` | array | `[]` | Specific Avvo profile URLs to fetch directly (mode `byUrl`). |
-| `maxItems` | integer | `50` | Hard cap on emitted records (1–500). |
+| `mode` | select | `search` | `search`, `byPracticeArea` or `byUrl`. |
+| `searchQuery` | text | `criminal defense` | Keyword query for `search`, e.g. `immigration attorney`. |
+| `location` | text | `New York` | City, state name or two-letter state code for `search`. |
+| `practiceArea` | select | – | 40 Avvo practice areas, from Criminal Defense to Appeals. Required for `byPracticeArea`. |
+| `practiceAreaSlug` | text | – | Advanced exact slug for niche areas, e.g. `mesothelioma-asbestos`. Overrides `practiceArea`. |
+| `state` | select | – | US state (50 + DC). Required for `byPracticeArea`. |
+| `city` | text | – | Optional city to narrow a practice-area browse, e.g. `Miami`. |
+| `profileUrls` | array | `[]` | Exact Avvo profile URLs for `byUrl`. |
+| `sort` | select | Best match | Best reviewed, most reviewed, most/least years licensed. |
+| `freeConsultationOnly` | boolean | `false` | Only lawyers whose listing offers a free consultation. |
+| `language` | select | – | Only lawyers who list Arabic, French, German, Hebrew, Italian, Mandarin, Portuguese, Russian or Spanish. |
+| `minRating` | number | – | Minimum Avvo Rating (0–10). |
+| `minReviews` | integer | – | Minimum number of client reviews. |
+| `minYearsLicensed` | integer | – | Minimum years licensed. |
+| `includeProfileDetails` | boolean | `true` | Open each profile for the full record. Turn off for the fastest listing-only pull. |
+| `includeReviews` | boolean | `false` | Attach client reviews (implies profile details). |
+| `maxReviews` | integer | `0` | `0` keeps the recent reviews shown on the profile (up to 5); set 10–100 to fetch more review pages. |
+| `maxItems` | integer | `50` | Hard cap on records (1–5000). Full profile-detail runs are paced per attorney; keep those at 1,000 or less. |
 
-### Example: free-text search by city
+### Example: keyword search
 
 ```json
 {
   "mode": "search",
-  "searchQuery": "criminal defense lawyer",
-  "location": "New York",
+  "searchQuery": "immigration attorney",
+  "location": "Chicago",
+  "minRating": 8,
   "maxItems": 50
 }
 ```
 
-### Example: browse immigration attorneys in one state
-
-```json
-{
-  "mode": "byPracticeArea",
-  "practiceArea": "immigration",
-  "state": "ca",
-  "maxItems": 100
-}
-```
-
-### Example: personal injury lawyers in one city
+### Example: browse a practice area and city with filters
 
 ```json
 {
   "mode": "byPracticeArea",
   "practiceArea": "personal-injury",
   "state": "fl",
-  "city": "miami",
-  "maxItems": 50
+  "city": "Miami",
+  "sort": "client_rating",
+  "freeConsultationOnly": true,
+  "includeReviews": true,
+  "maxItems": 100
 }
 ```
 
-### Example: fetch specific attorney profiles
+### Example: fast listing-only lead pull
+
+```json
+{
+  "mode": "byPracticeArea",
+  "practiceArea": "criminal-defense",
+  "state": "tx",
+  "includeProfileDetails": false,
+  "maxItems": 500
+}
+```
+
+### Example: exact profiles
 
 ```json
 {
   "mode": "byUrl",
   "profileUrls": [
-    "https://www.avvo.com/attorneys/10175-ny-elena-fast-4628778.html"
-  ]
+    "https://www.avvo.com/attorneys/10175-ny-elena-fast-4628778.html",
+    "https://www.avvo.com/attorneys/12571-ny-michael-pollok-925954.html"
+  ],
+  "includeReviews": true
 }
 ```
 
 ## Use cases
 
-- **Legal lead generation** — build a contact list of attorneys by practice area and location.
-- **Legal marketing agencies** — benchmark a firm's Avvo Rating and review score against local competitors.
-- **Market research** — study attorney density and specialization mix across states.
-- **CRM enrichment** — attach bar license, education, and firm details to existing attorney records.
-- **Academic and policy research** — analyze the legal profession's distribution and qualifications by region.
+- **Legal lead generation** — build a contactable list of attorneys by practice area, state and city.
+- **Competitive benchmarking** — compare Avvo Ratings, review volumes and response signals across a market.
+- **CRM enrichment** — attach bar-license states and years, firm websites, phones and office addresses to existing records.
+- **Recruiting and market research** — study practice-area mix, seniority and geographic coverage.
+- **Reputation monitoring** — track ratings, review themes and recent review text over time.
+- **Compliance and licensing review** — collect the license state, acquisition year, status and misconduct text Avvo publishes for each lawyer.
 
 ## FAQ
 
+**Do I need an Avvo account, cookies or a proxy?**
+No. The actor reads public Avvo pages through a public page mirror and needs no credentials or proxy configuration.
+
 **What is the Avvo Rating?**
-A 1–10 score Avvo calculates from a lawyer's experience, professional recognition, and disciplinary history; a 10.0 is labeled "Superb."
+Avvo's own 0–10 score built from experience, recognition and disciplinary history. Avvo also shows a label such as `Superb` or `Excellent`; both are returned when Avvo displays them.
 
-**How does `search` mode decide which practice area and state to use?**
-It maps your `searchQuery` and `location` text to the closest matching practice area and state internally — passing an explicit `practiceArea` or including a recognizable city/state in `location` gives the most predictable results.
+**How is `reviewScore` different from `avvoRating`?**
+`avvoRating` is Avvo's 0–10 rating. `reviewScore` is the separate client star average (0–5) with `reviewCount` reviews.
 
-**How many attorneys can I get per run?**
-Up to 500, set via `maxItems`. Avvo listing pages typically show about 20 attorneys per page, so the actor paginates automatically.
+**How many lawyers can one run return?**
+Up to 5,000 listing-only records. Avvo shows about 20 lawyers per directory page, and each practice-area + state query has a finite source pool (often a few hundred to several thousand). Full profile-detail runs fetch one profile per attorney, so keep those at 1,000 or less, or split by practice area and city.
 
-**Does this require an Avvo account or API key?**
-No. All data is read from Avvo's public profile pages.
+**Why are some fields missing on some lawyers?**
+Unclaimed profiles and sparse profiles do not publish every section. The actor returns what Avvo shows and omits the rest; it never fills placeholders.
 
-**How fresh is the data?**
-Each run reads Avvo's live pages, so ratings, reviews, and profile details reflect their current state at run time.
+**Does `search` really search all of Avvo?**
+`search` maps your keyword to the closest Avvo practice area and your location to a state/city, then walks that directory. For exact control, use `byPracticeArea` or `byUrl`.
 
-**Why are fields like `languages`, `firmWebsite`, or `education` sometimes missing?**
-Not every attorney fills in every section of their Avvo profile. Only fields the attorney has actually published are included.
+**Can I get email addresses?**
+Avvo does not publish attorney emails on its public profiles, so the actor does not fabricate them. It returns the firm website and phone instead.
 
-**What's the difference between `avvoRating` and `reviewScore`?**
-`avvoRating` is Avvo's own calculated 1–10 score; `reviewScore` is the separate client-submitted star rating (0–5), based on `reviewCount` reviews.
+**Are all reviews included?**
+`includeReviews` attaches the reviews shown on the profile (up to 5). Set `maxReviews` to 10, 25, 50 or more to fetch additional review pages in groups of 5. `reviewCount`, `reviewScore`, `reviewDistribution` and `reviewTopics` cover the full review history.
 
-**Is this affiliated with Avvo?**
-No. This is an independent third-party actor and is not affiliated with Avvo.com.
+**Why does a large run take a while?**
+With profile details on, the actor fetches one profile per attorney and paces its requests to stay within the public mirror's limits. Turn off `includeProfileDetails` for a much faster listing-only pull.
+
+**Why did a run return fewer rows than `maxItems`?**
+The source pool for that practice area + state was exhausted, the filters excluded the remaining lawyers, or the filter scan reached its safety limit. The status and log report the source total and any filter stop; split by city or relax the filters to reach the rest.
+
+## Limitations
+
+- Avvo is US-only; the actor covers the 50 states and Washington, DC.
+- A single practice-area + state query is capped by Avvo's own directory pagination (about 6,300 profiles). The actor supports up to 5,000 records per run, so the cap is below the supported maximum; for an exhaustive pull in a huge market, split by city.
+- Avvo's city directory pages can include attorneys whose office is in a nearby town. The `city` filter narrows the directory; `sourceCity` records the query context.
+- `search` maps a free-text keyword to the closest Avvo practice area and maps the location to a state or known city. Avvo's raw search page is not used because it returns a small mixed result set without directory pagination or location scoping.
+- The public mirror is paced to respect its rate limits. If it is temporarily rate-limited, the actor backs off and retries automatically.
+- Full profile-detail runs fetch one profile per attorney; keep them at 1,000 records or fewer per run (or split by city/practice area and raise the timeout).
+- Email addresses and reviewer identities are not published by Avvo and are not included.
+- `profileUrl`, `imageUrl` and firm websites are the canonical Avvo/source URLs. Avvo's Cloudflare can return 403 to plain HTTP clients, so open those links in a browser; the actor's own fetches use the HTML mirror and do not need them to be curl-accessible.
+- Bar discipline beyond the status and `No misconduct found` text shown on the profile lives on separate pages and is not included.
+
+## Disclaimer
+
+This is an independent third-party tool. It is not affiliated with, endorsed by or sponsored by Avvo. All trademarks belong to their respective owners.
