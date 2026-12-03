@@ -1,11 +1,17 @@
 {
   "actorOutputSchemaVersion": 1,
-  "description": "Products scraped from CanadianTire.ca -- titles, prices, sale discounts, ratings, images, feature bullets and specifications.",
+  "description": "Products and reviews scraped from CanadianTire.ca -- prices, sale discounts, ratings, images, stock, specifications, variants and customer reviews.",
   "properties": {
     "products": {
       "description": "Dataset containing all scraped Canadian Tire products.",
       "template": "{{links.apiDefaultDatasetUrl}}/items",
       "title": "Canadian Tire products",
+      "type": "string"
+    },
+    "reviews": {
+      "description": "The same dataset, filtered by recordType=review when mode=reviews (review text, rating, author and date).",
+      "template": "{{links.apiDefaultDatasetUrl}}/items",
+      "title": "Canadian Tire reviews",
       "type": "string"
     }
   },

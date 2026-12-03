@@ -1,9 +1,9 @@
 {
-  "description": "Browse senior living and senior care facilities on Caring.com by state, city, and care type. Filter by rating, distance, and price.",
+  "description": "Browse senior living and senior care facilities on Caring.com by city, ZIP code or facility URL. Filter by rating, distance, price, Caring Star award and website availability.",
   "properties": {
     "careType": {
       "default": "assisted-living",
-      "description": "Type of senior care facility to browse (mode=byCity).",
+      "description": "Care type to search when the Care types list above is empty.",
       "editor": "select",
       "enum": [
         "assisted-living",
@@ -12,7 +12,11 @@
         "independent-living",
         "continuing-care-retirement-communities",
         "adult-day-care",
-        "in-home-care"
+        "in-home-care",
+        "home-health-care",
+        "hospice",
+        "geriatric-care-managers",
+        "senior-apartments"
       ],
       "enumTitles": [
         "Assisted Living",
@@ -21,25 +25,88 @@
         "Independent Living",
         "Continuing Care Retirement Communities (CCRC)",
         "Adult Day Care",
-        "In-Home Care"
+        "In-Home Care",
+        "Home Health Care",
+        "Hospice",
+        "Geriatric Care Managers",
+        "55+ Communities"
       ],
       "prefill": "assisted-living",
-      "title": "Care type",
+      "title": "Care type (single)",
       "type": "string"
+    },
+    "careTypes": {
+      "default": [],
+      "description": "One or more care types to search. Leave empty to use the single Care type below. Every selected care type is combined with every location.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "assisted-living",
+          "memory-care-facilities",
+          "nursing-homes",
+          "independent-living",
+          "continuing-care-retirement-communities",
+          "adult-day-care",
+          "in-home-care",
+          "home-health-care",
+          "hospice",
+          "geriatric-care-managers",
+          "senior-apartments"
+        ],
+        "enumTitles": [
+          "Assisted Living",
+          "Memory Care",
+          "Nursing Homes",
+          "Independent Living",
+          "Continuing Care Retirement Communities (CCRC)",
+          "Adult Day Care",
+          "In-Home Care",
+          "Home Health Care",
+          "Hospice",
+          "Geriatric Care Managers",
+          "55+ Communities"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Care types",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "caringStarOnly": {
+      "default": false,
+      "description": "Only include facilities that have won a Caring Star award.",
+      "prefill": false,
+      "title": "Caring Star winners only",
+      "type": "boolean"
     },
     "city": {
       "default": "Los Angeles",
-      "description": "City name to search in (mode=byCity), e.g. `Los Angeles`.",
+      "description": "City used with the State field below when Locations is empty, e.g. `Los Angeles`.",
       "editor": "textfield",
       "prefill": "Los Angeles",
-      "title": "City",
+      "title": "City (legacy location)",
       "type": "string"
     },
     "fetchFacilityDetails": {
       "default": true,
-      "description": "Visit each facility's detail page to enrich records with amenities, website URL, cost breakdown, and capacity. Slower but more complete.",
-      "prefill": true,
-      "title": "Fetch amenities & website per facility",
+      "description": "Visit each facility profile for pricing by room type, amenities, capacity, website, licenses, Medicare ratings, FAQs and awards. Slower but far more complete.",
+      "prefill": false,
+      "title": "Fetch full facility details",
+      "type": "boolean"
+    },
+    "hasWebsiteOnly": {
+      "default": false,
+      "description": "Only include facilities that publish their own website. Requires full facility details.",
+      "prefill": false,
+      "title": "Only facilities with a website",
+      "type": "boolean"
+    },
+    "includeReviews": {
+      "default": false,
+      "description": "Attach each facility's reviews (author, date, rating, relationship, text and provider response) to its record. Requires full facility details.",
+      "prefill": false,
+      "title": "Include individual reviews",
       "type": "boolean"
     },
     "keyword": {
@@ -48,26 +115,43 @@
       "title": "Keyword filter",
       "type": "string"
     },
+    "locations": {
+      "default": [],
+      "description": "One or more US locations: `City, ST` (e.g. `Los Angeles, CA`), a full state name (e.g. `Los Angeles, California`) or a ZIP code (e.g. `90001`). Each location is combined with every selected care type. Leave empty to use the City and State fields below.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Locations",
+      "type": "array"
+    },
     "maxDistanceMiles": {
       "default": 30,
-      "description": "Search radius around the city center (mode=byCity).",
+      "description": "Only include facilities this many miles or fewer from the searched location. Facilities without a published distance are kept.",
       "maximum": 100,
       "minimum": 1,
       "prefill": 30,
-      "title": "Max distance from city center (miles)",
+      "title": "Maximum distance (miles)",
       "type": "integer"
     },
     "maxItems": {
       "default": 20,
-      "description": "Hard cap on emitted records.",
+      "description": "Hard cap on emitted facility records.",
       "maximum": 1000,
       "minimum": 1,
-      "prefill": 20,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
+    "maxReviewsPerFacility": {
+      "default": 20,
+      "description": "Cap the number of reviews attached to each facility. Set to 0 for no cap. Only used when Include individual reviews is on.",
+      "maximum": 200,
+      "minimum": 0,
+      "prefill": 5,
+      "title": "Max reviews per facility",
+      "type": "integer"
+    },
     "minRating": {
-      "description": "Only include facilities with an average rating of at least this many stars (1-5). Facilities without any reviews are always included.",
+      "description": "Only include facilities rated at least this many stars on the 1-5 scale. Facilities without any reviews are always included.",
       "maximum": 5,
       "minimum": 1,
       "title": "Minimum average rating",
@@ -75,45 +159,69 @@
     },
     "mode": {
       "default": "byCity",
-      "description": "What to fetch.",
+      "description": "Search by location, or look up facilities from direct Caring.com URLs.",
       "editor": "select",
       "enum": [
         "byCity",
         "byUrl"
       ],
       "enumTitles": [
-        "Browse facilities by city/state/care type",
-        "Lookup facilities by detail URL"
+        "Search by city, ZIP code or state",
+        "Scrape these Caring.com URLs"
       ],
       "prefill": "byCity",
       "title": "Mode",
       "type": "string"
     },
     "priceMaxUSD": {
-      "description": "Only include facilities whose disclosed starting price is at most this amount. Facilities that don't disclose pricing are always included.",
+      "description": "Only include facilities whose disclosed starting price is at most this amount. Facilities that do not disclose pricing are always included.",
       "maximum": 50000,
       "minimum": 0,
       "title": "Maximum starting price (USD/month)",
       "type": "integer"
     },
     "priceMinUSD": {
-      "description": "Only include facilities whose disclosed starting price is at least this amount. Facilities that don't disclose pricing are always included.",
+      "description": "Only include facilities whose disclosed starting price is at least this amount. Facilities that do not disclose pricing are always included.",
       "maximum": 50000,
       "minimum": 0,
       "title": "Minimum starting price (USD/month)",
       "type": "integer"
     },
+    "sortBy": {
+      "default": "recommended",
+      "description": "How to order the emitted facilities after collecting and filtering them.",
+      "editor": "select",
+      "enum": [
+        "recommended",
+        "rating",
+        "reviews",
+        "priceLow",
+        "priceHigh",
+        "distance"
+      ],
+      "enumTitles": [
+        "Recommended (site order)",
+        "Highest rating",
+        "Most reviews",
+        "Lowest starting price",
+        "Highest starting price",
+        "Closest first"
+      ],
+      "prefill": "recommended",
+      "title": "Sort results",
+      "type": "string"
+    },
     "startUrls": {
       "default": [],
-      "description": "Caring.com facility detail page URLs to scrape directly.",
+      "description": "Facility profile URLs, or city directory/search URLs. Directory URLs are converted into a location + care-type search automatically.",
       "editor": "requestListSources",
       "prefill": [],
-      "title": "Facility detail URLs (mode=byUrl)",
+      "title": "Caring.com URLs (mode=byUrl)",
       "type": "array"
     },
     "state": {
       "default": "california",
-      "description": "US state to search in (mode=byCity).",
+      "description": "US state used with the City field below when Locations is empty.",
       "editor": "select",
       "enum": [
         "alabama",
@@ -222,7 +330,7 @@
         "Wyoming"
       ],
       "prefill": "california",
-      "title": "State",
+      "title": "State (legacy location)",
       "type": "string"
     }
   },

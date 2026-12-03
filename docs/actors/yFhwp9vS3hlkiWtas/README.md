@@ -4,117 +4,141 @@
 
 # Caring.com Facility Ratings & Pricing Extractor
 
-Extract senior living and senior care facility listings from [Caring.com](https://www.caring.com) - the largest online senior care directory in the US. Browse facilities by city, state, and care type (assisted living, memory care, nursing homes, independent living, CCRC, adult day care, in-home care). Get facility name, address, rating, review count, starting price, phone number, amenities, and website - no login, no cookies, no paid proxy required.
+Collect senior living and senior care communities from [Caring.com](https://www.caring.com) by city, ZIP code, state or direct profile URL. The actor returns names, addresses, care types, ratings, review counts, monthly starting prices, phone numbers, websites and coordinates, and can enrich each record with room-by-room pricing, full reviews, amenities, capacity, licenses, Medicare ratings, FAQs and award history.
+
+Caring.com is a public senior-care directory covering assisted living, memory care, nursing homes, independent living, continuing care retirement communities, adult day care, in-home care, home health, hospice, geriatric care managers and 55+ communities across the United States. No login, cookie, API key or paid proxy is required.
 
 ## What this actor does
 
-- **Browse by location** - pick any US state + city and a care type; the actor geocodes the city and pulls every matching facility within your chosen radius
-- **7 care types** - Assisted Living, Memory Care, Nursing Homes, Independent Living, Continuing Care Retirement Communities (CCRC), Adult Day Care, In-Home Care
-- **Direct URL lookup** - pass Caring.com facility detail-page URLs to scrape them individually
-- **Filters** - minimum rating, price range (USD/month), keyword
-- **Rich per-facility data** - optionally enriches every result with amenities, website URL, cost breakdown, room types, and capacity from the facility's detail page
-- **Empty fields are omitted** - no null/blank noise in the output
+- **Search by location** - city and state (`Los Angeles, CA`), a full state name (`Los Angeles, California`) or a ZIP code (`90001`)
+- **Batch locations and care types** - combine several locations with several care types in one run
+- **All 11 directory care types** - assisted living, memory care, nursing homes, independent living, CCRC, adult day care, in-home care, home health care, hospice, geriatric care managers and 55+ communities
+- **Direct URL mode** - pass facility profile URLs, city directory URLs or Caring.com search URLs
+- **Server-side pagination** - reads the directory API page by page, so large markets are not truncated
+- **Optional deep profiles** - room-type pricing, all visible reviews with provider responses, amenities, capacity, official website, state licenses, Medicare ratings, FAQs and award years
+- **Filters and sorting** - rating, distance, price range, keyword, Caring Star winners, facilities with a website, and six sort orders
+- **Clean output** - empty values are omitted instead of being written as `null`
 
 ## Output per facility
 
-- `name`, `facilityId`, `legacyId`, `slug`
+Core fields:
+
+- `facilityId`, `name`, `slug`, `detailUrl`, `sourceUrl`
 - `careType`, `careTypesOffered[]`
-- `address`, `street`, `city`, `state`, `county`, `zipCode`, `latitude`, `longitude`, `distanceMiles` (mode=byCity - distance from the searched city center)
-- `averageRating`, `reviewCount`, `lastReviewSnippet`
-- `activitiesRating`, `facilitiesRating`, `foodRating`, `staffRating`, `valueRating` (per-category rating breakdown, from the facility's detail page)
+- `address`, `street`, `city`, `state`, `stateCode`, `county`, `zipCode`, `latitude`, `longitude`, `distanceMiles`
+- `averageRating` (5-star scale), `reviewCount`, `lastReviewSnippet`
+- `activitiesRating`, `facilitiesRating`, `foodRating`, `staffRating`, `valueRating`
 - `startingPriceUSD`, `minimumCostUSD`, `maximumCostUSD`
-- `phone`, `websiteUrl`
-- `description`
-- `amenities[]`, `roomTypes[]`, `residentCapacity`, `license`
-- `awards[]` (e.g. `"Caring Stars 2022"`)
-- `nearbyHospitalName`, `nearbyHospitalDistance`
-- `images[]`
-- `isCaringStar`, `isVerified`, `isFeaturedListing`, `hasActivePromotion`
-- `detailUrl`, `sourceUrl`
+- `phone`, `websiteUrl`, `description`, `images[]`
+- `isCaringStar`, `isVerified`, `isFeaturedListing`
 - `recordType: "facility"`, `scrapedAt`
+
+With full facility details enabled, records can also include:
+
+- `pricing[]` - care type, room type, monthly price range and price source
+- `roomTypes[]`, `residentCapacity`, `amenities[]`, `highlights[]`
+- `reviews[]` - author, date, rating, care type, relationship, text and provider response
+- `stateLicenses[]`, `license`
+- `medicare` - overall, health-inspection, quality and staffing ratings, provider number, ownership type, certification, certified beds and rating date
+- `faqs[]`, `awards[]`, `paymentOptions[]`
+- `nearbyHospitalName`, `nearbyHospitalDistance`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `byCity` | `byCity` (browse) or `byUrl` (direct lookup) |
-| `careType` | string | `assisted-living` | Care type to browse (mode=byCity) |
-| `state` | string | `california` | US state (mode=byCity) |
-| `city` | string | `Los Angeles` | City name (mode=byCity) |
-| `startUrls` | array | - | Facility detail URLs (mode=byUrl) |
-| `maxDistanceMiles` | int | `30` | Search radius around the city center (1-100) |
-| `minRating` | int | - | Only facilities rated at least this many stars (1-5) |
-| `priceMinUSD` | int | - | Only facilities with disclosed price >= this |
-| `priceMaxUSD` | int | - | Only facilities with disclosed price <= this |
-| `keyword` | string | - | Only facilities whose name/description contains this text |
-| `fetchFacilityDetails` | bool | `true` | Visit each facility's detail page for amenities/website/cost |
+| `mode` | string | `byCity` | `byCity` searches the directory; `byUrl` scrapes URLs |
+| `locations` | array | `[]` | One or more cities, full state names or ZIP codes |
+| `careTypes` | array | `[]` | One or more care types; empty uses `careType` |
+| `careType` | string | `assisted-living` | Single care type used when `careTypes` is empty |
+| `state` | string | `california` | Legacy state used when `locations` is empty |
+| `city` | string | `Los Angeles` | Legacy city used when `locations` is empty |
+| `startUrls` | array | `[]` | Facility, city directory or Caring.com search URLs |
+| `maxDistanceMiles` | int | `30` | Keep facilities within this distance (1-100 miles) |
+| `minRating` | int | - | Minimum 1-5 star rating |
+| `priceMinUSD` | int | - | Minimum disclosed monthly starting price |
+| `priceMaxUSD` | int | - | Maximum disclosed monthly starting price |
+| `keyword` | string | - | Match text in the facility name or description |
+| `caringStarOnly` | bool | `false` | Only Caring Star award winners |
+| `fetchFacilityDetails` | bool | `true` | Fetch profile pages for the rich fields |
+| `includeReviews` | bool | `false` | Attach individual reviews (implies details) |
+| `maxReviewsPerFacility` | int | `20` | Review cap per facility; `0` means no cap |
+| `hasWebsiteOnly` | bool | `false` | Only facilities with an official website |
+| `sortBy` | string | `recommended` | `recommended`, `rating`, `reviews`, `priceLow`, `priceHigh` or `distance` |
 | `maxItems` | int | `20` | Hard cap on emitted records (1-1000) |
 
-### Example: assisted living in Los Angeles, rated 4+ stars
+### Example: assisted living and memory care in two cities
 
 ```json
 {
   "mode": "byCity",
-  "careType": "assisted-living",
-  "state": "california",
-  "city": "Los Angeles",
+  "locations": ["Los Angeles, CA", "Pasadena, CA"],
+  "careTypes": ["assisted-living", "memory-care-facilities"],
   "minRating": 4,
+  "fetchFacilityDetails": true,
+  "includeReviews": true,
+  "maxReviewsPerFacility": 10,
+  "maxItems": 100
+}
+```
+
+### Example: ZIP-code search under a monthly budget
+
+```json
+{
+  "mode": "byCity",
+  "locations": ["90210"],
+  "careType": "independent-living",
+  "priceMaxUSD": 6000,
+  "maxDistanceMiles": 15,
+  "sortBy": "priceLow",
   "maxItems": 50
 }
 ```
 
-### Example: in-home care agencies near Chicago under $6,000/month
-
-```json
-{
-  "mode": "byCity",
-  "careType": "in-home-care",
-  "state": "illinois",
-  "city": "Chicago",
-  "priceMaxUSD": 6000,
-  "maxItems": 30
-}
-```
-
-### Example: direct facility URL lookup
+### Example: direct profile URLs
 
 ```json
 {
   "mode": "byUrl",
   "startUrls": [
-    { "url": "https://www.caring.com/senior-living/california/los-angeles/calligraphy-westwood-village" }
-  ]
+    { "url": "https://www.caring.com/senior-living/california/los-angeles/calligraphy-westwood-village" },
+    { "url": "https://www.caring.com/local/search?keyword=Chicago%2C+IL&care-type=memory-care" }
+  ],
+  "includeReviews": true,
+  "maxItems": 25
 }
 ```
 
 ## Use cases
 
-- **Family caregivers** - compare assisted living, memory care, and nursing home options in a target city
-- **Senior placement agencies** - bulk-collect facility contact info and pricing for a service area
-- **Market research** - analyze pricing, amenities, and rating distribution across markets
-- **Lead generation** - build a contact list of senior care providers by region and care type
-- **Competitive analysis** - track a competitor's amenities, pricing tier, and review count over time
+- **Family research** - compare care types, ratings, review themes and disclosed prices in one market
+- **Placement and referral teams** - build a current facility list with phone and website details
+- **Market and pricing analysis** - measure starting prices, room-type prices and capacity by city or ZIP
+- **Lead generation** - export senior care providers with verified contact and location fields
+- **Reputation monitoring** - schedule recurring runs and compare review counts, ratings and provider responses
+
+## Data source and compatibility
+
+- Search results come from Caring.com's public directory search endpoint; profile fields come from each facility's public page.
+- City directory and profile URLs both work in `byUrl` mode. A search URL is converted into the matching location and care-type search.
+- If you have a saved task from an older version, its existing `city`, `state`, `careType`, `startUrls`, `maxItems` and filter fields continue to work unchanged.
+- Published distances are the site's own rounded distance values. Profiles that do not publish a price, phone, rating, website or capacity simply omit those fields.
 
 ## FAQ
 
-**What's Caring.com?** The largest online destination for family caregivers to find and evaluate eldercare, with over 500,000 senior living and senior care listings across the US.
+**Do I need a Caring.com account or proxy?** No. The actor reads public pages directly and uses no cookies or user-supplied credentials.
 
-**How does city search work?** The actor resolves your `city`/`state` to geographic coordinates via the free OpenStreetMap geocoding service, then searches Caring.com's own facility directory within `maxDistanceMiles` of that point.
+**Why is a rating or price missing?** Caring.com does not publish a rating until a community has reviews, and not every community discloses pricing. The actor omits missing fields rather than inventing values.
 
-**Why do some facilities have no `averageRating`?** Caring.com only publishes a rating once a facility has at least one review. Facilities with zero reviews omit the rating field rather than showing a misleading `0`.
+**What is the difference between `startingPriceUSD` and `minimumCostUSD`/`maximumCostUSD`?** `startingPriceUSD` is the headline monthly price shown in search results. The minimum and maximum come from the profile page and reflect the disclosed range across care levels and room types.
 
-**Why do some facilities have no `startingPriceUSD` or `phone`?** Not every provider discloses pricing or a direct phone number publicly on Caring.com; the field is simply omitted rather than shown as empty.
+**Why do some room types appear more than once in `pricing`?** Caring.com can receive pricing from more than one source for the same room type. Each entry keeps its `source` so the data stays traceable.
 
-**What's the difference between `startingPriceUSD` and `minimumCostUSD`/`maximumCostUSD`?** `startingPriceUSD` comes from the facility's directory listing. `minimumCostUSD`/`maximumCostUSD` come from the facility's detail page and reflect the full disclosed price range across all care levels/room types offered (only populated when `fetchFacilityDetails` is enabled).
+**How many reviews can I get?** The actor reads the reviews displayed on the public profile page, which is the complete review set the site exposes without an account. Use `maxReviewsPerFacility` to cap the array.
 
-**What are `activitiesRating`/`facilitiesRating`/`foodRating`/`staffRating`/`valueRating`?** Caring.com breaks its overall `averageRating` down into five reviewer-scored categories on the facility's detail page. Each is only populated when at least one reviewer scored that category (only populated when `fetchFacilityDetails` is enabled).
+**What are the Medicare fields?** For skilled nursing communities, Caring.com publishes Medicare star ratings, certification, ownership and bed counts. Those values appear in the nested `medicare` object when available.
 
-**What's `nearbyHospitalName`/`nearbyHospitalDistance`?** The closest hospital to the facility, as identified by Caring.com, with its distance (only populated when `fetchFacilityDetails` is enabled).
+**Can I search a whole state?** State-level directory pages are not offered by the site. Add one or more city or ZIP locations; each search paginates automatically.
 
-**Does this need a login or proxy?** No. All data comes from Caring.com's public directory pages and JSON search API, plus the free OpenStreetMap geocoding API. No cookies, no paid proxy, no API key.
-
-**Is `websiteUrl` always reachable?** `detailUrl`/`sourceUrl` (Caring.com's own pages) and `images[]` (Caring.com's own CDN) are always live. `websiteUrl` is the facility's own independently-operated website, scraped as-is from Caring.com's listing — like any third-party link, it can occasionally be down, DNS-broken, or bot-blocked on the facility's end, outside Caring.com's and this actor's control.
-
-**What if my city isn't found?** The actor uses OpenStreetMap to resolve city names, which covers essentially every incorporated US city and town. Double-check spelling, or try the nearest larger city and increase `maxDistanceMiles`.
-
-**Why might a niche care type (e.g. CCRC) in a smaller market return fewer results than expected?** Caring.com's own search backend occasionally under-serves very sparse category/location combinations (a handful of facilities) even though its own result-count metadata says more exist. The actor automatically falls back to recover as many of those facilities as the backend will actually serve; this is an upstream data-availability quirk, not a scraping limitation.
+**Are images and profile URLs stable?** `detailUrl` and `images[]` point to Caring.com's own pages and CDN. A facility's own `websiteUrl` is a third-party site and can occasionally be unavailable.

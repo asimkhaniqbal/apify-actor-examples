@@ -4,121 +4,215 @@
 
 # Canadian Tire Product Price & Stock Extractor
 
-Extract product data from [CanadianTire.ca](https://www.canadiantire.ca) -- one of Canada's largest retailers, covering tools, automotive, sports, home, and outdoor living products. Get product titles, prices, sale discounts, ratings, images, feature bullets, and specifications from keyword search, category browsing, or exact product codes.
+Extract product and review data from [CanadianTire.ca](https://www.canadiantire.ca) -- one of Canada's largest retailers, covering tools, automotive, sports, home and outdoor living. Get titles, prices, sale discounts, ratings, images, descriptions, full specifications, variants, store-level stock and customer reviews.
 
-## What does this scraper do?
+## What can this actor do?
 
-- **Search by keyword** -- find products matching any search term (e.g. "hammer", "garden hose", "bbq").
-- **Browse a category** -- pull every product listed under a Canadian Tire category code.
-- **Get exact products** -- fetch specific products by their Canadian Tire product code.
-- **Filter results** -- by price range, minimum rating, on-sale status, in-stock status, brand, deal type, availability type, and featured badge.
-- **Sort results** -- by relevance, price, newest arrivals, rating, or best seller.
-- **Choose a reference store** -- report stock/availability against any specific Canadian Tire store location instead of a fixed default.
+- **Search by keyword** -- one or many search terms in a single run.
+- **Browse categories** -- paste category codes or full category URLs.
+- **Get exact products** -- paste product codes or product URLs.
+- **Paste any product, category or search URL** -- the actor detects the type automatically.
+- **Fetch customer reviews** -- review text, title, stars, author, date, photos, verified-purchase flags, pros and cons.
+- **Add full product details** -- long description, complete specifications, breadcrumbs, videos and manual links.
+- **Add variants** -- size, colour and SKU variants with option values and part numbers.
+- **Compare stores** -- one row per product per store, with that store's price, shelf stock and pickup/ship estimates.
+- **Filter and sort** -- price, rating, sale, stock, brand, deal type, availability, featured badge, and seven sort orders.
+- **Use English or French** product data.
 
-No login, cookies, or paid proxy required.
+No login, cookies, account or proxy setup is required.
+
+## Modes
+
+| Mode | What it does | Inputs to use |
+|---|---|---|
+| `search` | Keyword search across the catalogue | `searchQueries`, filters, `sortBy` |
+| `category` | Browse one or many categories | `categoryCodes` (codes or URLs) |
+| `byProductCodes` | Fetch exact products | `productCodes` (codes or URLs) |
+| `byUrls` | Paste product, category and search-results URLs together | `startUrls` |
+| `reviews` | Fetch reviews for products | `productCodes` and/or product URLs in `startUrls` |
 
 ## Output
 
-Each result is a JSON record with:
+### Product records (`recordType: "product"`)
 
 | Field | Description |
 |---|---|
-| `productCode` | Canadian Tire's product code (e.g. `0574127P`) |
+| `productCode` | Canadian Tire product code (e.g. `0574127P`) |
 | `title` | Product name |
 | `brand` | Brand name |
-| `price` | Current price (CAD) |
-| `priceIsStartingFrom` | `true` when `price` is the lowest price across a multi-variant product's SKUs rather than a single fixed price |
-| `priceRangeMax` | Highest price across variants, when the product's price varies by SKU (size/color) and `priceIsStartingFrom` is `true` |
-| `originalPrice` | Original price before discount, when the product is on sale |
-| `discountPercent` | Discount percentage, when on sale |
-| `currency` | Always `CAD` (Canadian dollar) |
-| `isOnSale` | Whether the product is currently on sale/clearance |
-| `rating` | Average customer rating (0-5) |
-| `ratingsCount` | Number of customer ratings |
-| `badges` | Merchandising badges (e.g. `EXCLUSIVE`, `TOPRATED`, `CLEARANCE`) |
-| `partNumber` | Manufacturer part number |
-| `skuId` | Canadian Tire SKU identifier |
-| `stockQuantity` | Available stock quantity at the reference store |
-| `onlineStockQuantity` | Available stock quantity for online/ship-to-home fulfillment |
-| `sellable` / `orderable` | Whether the product can currently be sold / ordered |
-| `isUrgentLowStock` | Whether the product is flagged as urgently low on stock |
-| `warrantyMessage` | Manufacturer/Canadian Tire warranty terms, when provided |
+| `productUrl` | Product page URL |
 | `images` | Product image URLs |
-| `productUrl` | Link to the product page |
-| `featureBullets` | Key product feature/benefit bullet points |
-| `specifications` | Name/value technical specification pairs, when available |
+| `price` | Current price in CAD |
+| `priceIsStartingFrom` | `true` when `price` is the lowest price across variants |
+| `priceRangeMax` | Highest variant price when the product has a price range |
+| `originalPrice` / `discountPercent` | Pre-discount price and percentage off |
+| `currency` | `CAD` |
+| `isOnSale` | Whether the product is on sale/clearance |
+| `rating` / `ratingsCount` | Average rating (0-5) and number of ratings |
+| `badges` | Merchandising badges (e.g. `EXCLUSIVE`, `TOPRATED`, `CLEARANCE`) |
+| `partNumber` / `skuId` | Manufacturer part number and Canadian Tire SKU |
+| `stockQuantity` | Units at the reference store |
+| `onlineStockQuantity` | Units available for online fulfilment |
+| `storeShelfLocation` | Shelf/aisle location when the store exposes it |
+| `shipDaysMin` / `shipDaysMax` | Estimated delivery window in days |
+| `sellable` / `orderable` / `isUrgentLowStock` | Fulfilment flags |
+| `warrantyMessage` | Warranty text when provided |
+| `featureBullets` | Feature and benefit bullets |
+| `specifications` | Full name/value specification pairs |
+| `description` / `shortDescription` | Long and short product descriptions |
+| `breadcrumbs` | Category path with names, URLs and category codes |
+| `categoryName` / `categoryCode` | Deepest category |
+| `isMultiSku` / `variantCount` / `variants` | Variant summary and per-SKU metadata |
+| `options` | Variant option groups and values |
+| `videos` / `productManualLink` | Product videos and manual/document links |
+| `productStatus` / `launchDate` / `vendorName` / `vendorNumber` | Detail metadata |
+| `storeId` / `storeName` / `storeAddress` / `storeCity` / `storeProvince` / `storePostalCode` | Reference store |
+| `source` / `sourceQuery` / `sourceCategory` / `language` | Where the record came from |
 | `recordType` | `product` |
-| `scrapedAt` | UTC timestamp of when the record was scraped |
+| `scrapedAt` | UTC scrape timestamp |
 
-Only fields that Canadian Tire actually provides for a given product are included -- no blank or placeholder values.
+Only fields Canadian Tire actually provides are included -- no blank or placeholder values.
+
+### Review records (`recordType: "review"`)
+
+| Field | Description |
+|---|---|
+| `reviewId` | Review identifier |
+| `productCode` / `productName` | Reviewed product |
+| `title` / `reviewText` | Review headline and body |
+| `rating` | Star rating |
+| `author` | Public reviewer nickname |
+| `submissionTime` | Review date/time (UTC) |
+| `isVerifiedPurchaser` / `isRecommended` / `isSyndicated` | Review flags |
+| `contentLocale` | Review language |
+| `photos` / `videos` | Review media URLs |
+| `pros` / `cons` | Review pros and cons |
+| `helpfulCount` | Positive helpfulness votes |
+| `productUrl` / `productBrand` / `productRating` / `productRatingsCount` / `productPrice` / `currency` / `productImage` | Product context |
+| `source` | `reviews` |
+| `scrapedAt` | UTC scrape timestamp |
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search`, `category`, or `byProductCodes` |
-| `searchQuery` | string | – | Keyword to search for (mode=search) |
-| `categoryCode` | string | – | Canadian Tire category code, e.g. `DC0002027` (mode=category) |
-| `productCodes` | array | – | Exact Canadian Tire product codes (mode=byProductCodes) |
-| `sortBy` | string | `relevance` | `relevance`, `priceAsc`, `priceDesc`, `newest`, `ratingDesc`, `bestseller` (mode=search/category) |
-| `minPrice` / `maxPrice` | number | – | Price range filter in CAD (mode=search/category) |
-| `minRating` | number | – | Minimum customer rating, 0-5 (mode=search/category) |
-| `onSaleOnly` | boolean | `false` | Only include products on sale/clearance (mode=search/category) |
-| `inStockOnly` | boolean | `false` | Only include products with available stock (mode=search/category) |
-| `brand` | string | – | Filter to brand names containing this text (mode=search/category) |
-| `dealType` | string | – | Server-side filter to a specific deal type: `clearance`, `sale`, `limitedTimeOffer`, `specialBuy` (mode=search/category) |
-| `availabilityType` | string | – | Server-side filter to a specific availability type: `inStoreOnly`, `onlineOnly`, `inStockAtMyStore` (mode=search/category) |
-| `featuredType` | string | – | Server-side filter to a specific merchandising badge: `exclusive`, `topRated`, `bestSeller`, `testedForLife`, `newArrivals` (mode=search/category) |
-| `storeId` | string | – | Canadian Tire store ID used as the stock/availability reference; defaults to a Toronto reference store when left blank |
-| `maxItems` | integer | `48` | Maximum number of records to return |
-| `maxPages` | integer | `20` | Maximum result pages to scan (mode=search/category) |
+| `mode` | string | `search` | `search`, `category`, `byProductCodes`, `byUrls`, `reviews` |
+| `searchQueries` | array | `["hammer"]` | Keywords to search (mode=search) |
+| `categoryCodes` | array | – | Category codes or full category URLs (mode=category) |
+| `productCodes` | array | – | Product codes or product URLs (mode=byProductCodes / reviews) |
+| `startUrls` | array | – | Product, category or search-results URLs (mode=byUrls / reviews) |
+| `sortBy` | string | `relevance` | `relevance`, `priceAsc`, `priceDesc`, `newest`, `ratingDesc`, `bestseller`, `topDeals` |
+| `minPrice` / `maxPrice` | number | – | Price range in CAD |
+| `minRating` | number | – | Minimum rating (0-5) |
+| `onSaleOnly` | boolean | `false` | Only discounted products |
+| `inStockOnly` | boolean | `false` | Only products with stock |
+| `brand` | string | – | Brand name contains this text |
+| `brands` | array | – | Exact brand names, queried server-side one by one |
+| `dealType` | string | – | `clearance`, `sale`, `limitedTimeOffer`, `specialBuy` |
+| `availabilityType` | string | – | `inStoreOnly`, `onlineOnly`, `inStockAtMyStore` |
+| `featuredType` | string | – | `exclusive`, `topRated`, `bestSeller`, `testedForLife`, `newArrivals` |
+| `storeIds` | array | `["144"]` | Reference stores; each gets its own row |
+| `language` | string | `en` | `en` or `fr` |
+| `includeDetails` | boolean | `false` | Add description, specifications, breadcrumbs, videos, manual |
+| `includeVariants` | boolean | `false` | Add variant/SKU metadata (also enables details) |
+| `maxItems` | integer | `48` | Total records to return (max 50,000) |
+| `maxPages` | integer | `20` | Result pages per query/store (120 products/page, max 1,000) |
+| `maxItemsPerQuery` | integer | – | Optional cap per keyword/category/URL/store |
+| `maxReviews` | integer | `100` | Total review records (mode=reviews) |
+| `maxReviewsPerProduct` | integer | – | Optional review cap per product |
+| `oldestReviewDate` | string | – | Skip reviews older than `YYYY-MM-DD` |
+| `reviewSort` | string | `newest` | `newest`, `oldest`, `highestRated`, `lowestRated`, `mostHelpful` |
 
-### Finding a category code
+The legacy keys `searchQuery`, `categoryCode` and `storeId` from older saved tasks are still accepted and mapped automatically.
 
-Open any category page on Canadian Tire, e.g. `https://www.canadiantire.ca/en/cat/tools-hardware/power-tools/drills-accessories/drills-DC0002027.html` -- the category code is `DC0002027`.
+### Finding a category, store or product code
 
-### Finding a store ID
+- **Category:** open a category page such as `.../drills-DC0002027.html` and use `DC0002027`, or paste the full URL.
+- **Store:** open the Store Locator, pick a store and use the number at the end of its page URL (e.g. `...-144.html` → `144`).
+- **Product:** open a product page; the code is at the end of the URL (e.g. `...-0574127p.html` → `0574127P`), or paste the full URL.
 
-Open [Canadian Tire's Store Locator](https://www.canadiantire.ca/en/store-locator.html), select a store, and note the numeric ID at the end of the store-details page URL (e.g. `.../store-details/on/toronto-store-144.html` -- the store ID is `144`). Pass either the bare number or the full store-details URL as `storeId`.
+## Examples
 
-### Finding a product code
+### Search several terms and compare two stores
 
-Open any product page, e.g. `.../mastercraft-claw-hammer-forged-steel-with-fibreglass-handle-16-oz-0574127p.html` -- the product code is `0574127P`.
+```json
+{
+  "mode": "search",
+  "searchQueries": ["cordless drill", "hammer"],
+  "storeIds": ["144", "600"],
+  "maxItemsPerQuery": 24,
+  "maxItems": 48
+}
+```
 
-## Example use cases
+### Paste product, category and search URLs together
 
-- **Price monitoring** -- track prices and sale discounts for specific products or categories over time.
-- **Market research** -- analyze brand presence, ratings, and pricing across a product category.
-- **Deal hunting** -- filter for on-sale products or the best-rated items in a category.
-- **Catalog enrichment** -- pull full specifications, feature bullets, and images for a list of known product codes.
+```json
+{
+  "mode": "byUrls",
+  "startUrls": [
+    "https://www.canadiantire.ca/en/pdp/maximum-16-oz-magnetic-claw-hammer-0574166p.html",
+    "https://www.canadiantire.ca/en/cat/tools-hardware/power-tools/drills-accessories/drills-DC0002027.html",
+    "https://www.canadiantire.ca/en/search-results.html?q=hammer&sort=price+asc"
+  ],
+  "includeDetails": true,
+  "includeVariants": true,
+  "maxItems": 50
+}
+```
+
+### Fetch reviews
+
+```json
+{
+  "mode": "reviews",
+  "productCodes": ["0574127P", "4994567P"],
+  "maxReviews": 200,
+  "maxReviewsPerProduct": 50,
+  "reviewSort": "newest"
+}
+```
+
+## Use cases
+
+- **Price monitoring** -- track prices, sale prices and discounts by product or category.
+- **Regional pricing and stock** -- compare the same products across several stores.
+- **Market and assortment research** -- analyse brands, ratings and pricing in a category.
+- **Deal hunting** -- filter to sale/clearance products and top deals.
+- **Catalogue enrichment** -- pull descriptions, specifications, variants and images for known products.
+- **Voice of customer** -- export reviews for sentiment, quality and product-feedback analysis.
 
 ## FAQ
 
-**Does this scraper require login or cookies?**
-No. All data is scraped from Canadian Tire's own public product search API -- no account or Canadian Tire Triangle Rewards login needed.
+**Does this actor require login, cookies or a proxy?**
+No. It reads Canadian Tire's public product, category, store and review endpoints without an account or cookie. Proxy handling is automatic when needed.
 
 **What currency are prices in?**
-Canadian dollars (CAD), Canadian Tire's home market currency.
+Canadian dollars (CAD).
 
-**Why do some products lack a `rating` or `originalPrice` field?**
-Canadian Tire only returns rating/discount data for products that actually have it. Fields are omitted rather than filled with placeholder values, in line with real-data accuracy.
+**Why do some products lack a rating, discount or warranty field?**
+Canadian Tire only returns those values for products that have them. Missing values are omitted rather than filled with placeholders.
 
-**Can I filter by my local store's stock instead of a fixed reference store?**
-Yes -- set `storeId` to your store's numeric ID (see "Finding a store ID" above). `stockQuantity`, `onlineStockQuantity`, `isUrgentLowStock`, and the `inStockOnly` filter will then reflect that specific store.
+**Why do some products lack variants?**
+`variants` is populated for multi-SKU products. Single-SKU products have no variant list.
 
-**Why does `price` sometimes represent a range instead of one fixed value?**
-Some Canadian Tire products come in multiple variants (size, weight, color) priced individually. For these, `price` reports the lowest variant price with `priceIsStartingFrom: true`, and `priceRangeMax` reports the highest, so price filters and sorting still work meaningfully.
+**Why is a per-variant price not included?**
+Canadian Tire's variant-level price/availability endpoint is protected from direct public requests. The actor ships the family price and full variant metadata (SKU, options, part number, variant URL). See Limitations.
 
-**What's the difference between `onSaleOnly`/`dealType` and `availabilityType`?**
-`onSaleOnly` is a broad client-side check for any current discount. `dealType` is a precise, Canadian-Tire-defined deal category (Store Clearance, Sale, Limited Time Offer, or Special Buy) applied server-side by their own search API -- use it when you need one specific deal type rather than "any deal". `availabilityType` filters by where a product can be fulfilled (in-store only, online only, or in stock at your reference store), independent of pricing.
+**Why is the price sort not perfectly monotonic?**
+Canadian Tire's own price sort blends product-family grouping and relevance across a large result set. Individual price filters are exact; the source's global ordering may not be strictly monotonic.
 
-**Does stock/availability reflect a specific store?**
-Yes -- `stockQuantity` reflects a reference Canadian Tire store location. Availability can vary by store across Canada; this actor reports a representative national reference point.
+**How many products can I get?**
+Up to 50,000 records per run, 1,000 pages per input (120 products/page). The live catalogue has tens of thousands of products per large category and paginates normally.
 
-**How many products can I scrape per run?**
-Up to `maxItems` (default 48, max 2000) per run for search/category modes.
+**Does `maxItems` apply per store or in total?**
+`maxItems` is the total across the run. When using several stores or queries, set `maxItemsPerQuery` so each input/store gets its own share.
 
 ## Limitations
 
-- Canadian Tire's site challenges plain, non-browser HTTP requests with a 403. This actor is built to pass that check reliably, so `productUrl` values in the output always resolve to the real product page in an actual browser -- a manual `curl` HEAD check from a non-browser client may show a 403 instead, which is expected behavior on Canadian Tire's site and not a broken link. Image URLs (`images`) are always directly accessible from any client.
-- Canadian Tire's own `priceAsc`/`priceDesc` sort (confirmed directly against their raw API response) is not a strict global ascending/descending order across the full result set -- prices are correctly ordered within local runs but the sort appears to blend in relevance/product-family grouping. Every individual filter (price range, rating, sale, brand) is honored exactly; only the overall sort order across a large result set may not be perfectly monotonic. This is an upstream characteristic, not an actor defect.
+- **Per-SKU price and stock:** Canadian Tire's variant-level PriceAvailability endpoint rejects direct public requests. Product-level price, store-level stock and full variant metadata are provided; per-variant price/stock is not.
+- **Postal-code nearest store:** the public store search needs latitude/longitude (the site geocodes postal codes separately). Use `storeIds` with the store number from the Store Locator.
+- **Sport Chek, Mark's and Party City:** these are separate banners/sites and are not covered by this actor; it is Canadian Tire only.
+- **Price sorting:** Canadian Tire's own price sort is not guaranteed to be globally monotonic across a very large result set; filters are exact.
+- **Cross-run price tracking:** this actor returns current prices per run; it does not keep price history between runs.
+- **Product page HTML:** Canadian Tire challenges plain non-browser requests to product pages. Product URLs in the output resolve normally in a browser; images are directly accessible.

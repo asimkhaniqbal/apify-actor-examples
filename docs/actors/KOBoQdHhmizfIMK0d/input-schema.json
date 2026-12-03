@@ -1,9 +1,9 @@
 {
-  "description": "Scrape products from CanadianTire.ca by search keyword, category, or exact product code.",
+  "description": "Scrape products from CanadianTire.ca by keyword, category, exact product code, or URL. Add full details, variants and customer reviews.",
   "properties": {
     "availabilityType": {
       "default": "",
-      "description": "Only include products matching this availability category, applied server-side by Canadian Tire's own search API. Leave unset for no availability filter.",
+      "description": "Only include products matching this availability category, applied server-side by Canadian Tire's search API.",
       "editor": "select",
       "enum": [
         "",
@@ -27,16 +27,25 @@
       "title": "Brand contains",
       "type": "string"
     },
-    "categoryCode": {
-      "description": "Canadian Tire category code to browse, e.g. 'DC0002027' (Drills). Find it in a category page URL: canadiantire.ca/en/cat/.../{slug}-{categoryCode}.html.",
-      "editor": "textfield",
-      "prefill": "DC0002027",
-      "title": "Category code (mode=category)",
-      "type": "string"
+    "brands": {
+      "description": "Only include these exact brand names, e.g. ['DEWALT', 'Mastercraft']. Each brand is queried separately with Canadian Tire's own brand filter.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Exact brands (server-side)",
+      "type": "array"
+    },
+    "categoryCodes": {
+      "description": "Canadian Tire category codes or full category URLs. A code looks like 'DC0002027' (Drills) at the end of a category page URL.",
+      "editor": "stringList",
+      "prefill": [
+        "DC0002027"
+      ],
+      "title": "Categories (mode=category)",
+      "type": "array"
     },
     "dealType": {
       "default": "",
-      "description": "Only include products matching this specific deal type, applied server-side by Canadian Tire's own search API. Leave unset for no deal filter.",
+      "description": "Only include products matching this deal type, applied server-side by Canadian Tire's search API.",
       "editor": "select",
       "enum": [
         "",
@@ -58,7 +67,7 @@
     },
     "featuredType": {
       "default": "",
-      "description": "Only include products carrying this merchandising badge, applied server-side by Canadian Tire's own search API. Leave unset for no badge filter.",
+      "description": "Only include products carrying this merchandising badge, applied server-side by Canadian Tire's search API.",
       "editor": "select",
       "enum": [
         "",
@@ -82,27 +91,64 @@
     },
     "inStockOnly": {
       "default": false,
-      "description": "Only include products with available stock quantity.",
+      "description": "Only include products with available stock.",
       "prefill": false,
       "title": "Only in-stock products",
       "type": "boolean"
     },
+    "includeDetails": {
+      "default": false,
+      "description": "Fetch each product's detail page data: description, full specifications, breadcrumbs, videos and manual links. Adds one request per product.",
+      "prefill": false,
+      "title": "Include full details",
+      "type": "boolean"
+    },
+    "includeVariants": {
+      "default": false,
+      "description": "Add size/colour/SKU variants with option values and part numbers (when the product has variants). Also turns on full details.",
+      "prefill": false,
+      "title": "Include variants",
+      "type": "boolean"
+    },
+    "language": {
+      "default": "en",
+      "description": "English or French product data, titles, specifications and breadcrumbs.",
+      "editor": "select",
+      "enum": [
+        "en",
+        "fr"
+      ],
+      "enumTitles": [
+        "English",
+        "French"
+      ],
+      "prefill": "en",
+      "title": "Language",
+      "type": "string"
+    },
     "maxItems": {
       "default": 48,
-      "description": "Maximum number of records to return.",
-      "maximum": 2000,
+      "description": "Maximum number of records to return in total (products or reviews).",
+      "maximum": 50000,
       "minimum": 1,
-      "prefill": 48,
+      "prefill": 3,
       "title": "Max items",
+      "type": "integer"
+    },
+    "maxItemsPerQuery": {
+      "description": "Optional cap per keyword, category or URL when running several inputs. Leave blank for no per-input cap.",
+      "maximum": 50000,
+      "minimum": 1,
+      "title": "Max items per query",
       "type": "integer"
     },
     "maxPages": {
       "default": 20,
-      "description": "Maximum number of result pages (48 products/page) to walk before stopping.",
-      "maximum": 100,
+      "description": "Maximum result pages (120 products/page) to walk per query, category or search URL.",
+      "maximum": 1000,
       "minimum": 1,
-      "prefill": 20,
-      "title": "Max pages to scan (mode=search / category)",
+      "prefill": 1,
+      "title": "Max pages per query",
       "type": "integer"
     },
     "maxPrice": {
@@ -112,6 +158,22 @@
       "title": "Maximum price (CAD)",
       "type": "number"
     },
+    "maxReviews": {
+      "default": 100,
+      "description": "Maximum number of review records to return.",
+      "maximum": 5000,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max reviews (mode=reviews)",
+      "type": "integer"
+    },
+    "maxReviewsPerProduct": {
+      "description": "Optional cap on reviews per product when several products are supplied. Leave blank for no per-product cap.",
+      "maximum": 5000,
+      "minimum": 1,
+      "title": "Max reviews per product (mode=reviews)",
+      "type": "integer"
+    },
     "minPrice": {
       "description": "Only include products priced at or above this amount, in Canadian dollars (CAD).",
       "maximum": 100000,
@@ -120,7 +182,7 @@
       "type": "number"
     },
     "minRating": {
-      "description": "Only include products with a customer rating at or above this value (0-5). Products with no rating data are always included.",
+      "description": "Only include products with a customer rating at or above this value (0-5). Products with no rating data are kept.",
       "maximum": 5,
       "minimum": 0,
       "title": "Minimum rating",
@@ -128,48 +190,85 @@
     },
     "mode": {
       "default": "search",
-      "description": "search = keyword search. category = browse a category listing. byProductCodes = fetch exact products by their Canadian Tire product code.",
+      "description": "search = keyword search. category = browse categories. byProductCodes = exact products by code. byUrls = paste product, category or search URLs. reviews = customer reviews for products.",
       "editor": "select",
       "enum": [
         "search",
         "category",
-        "byProductCodes"
+        "byProductCodes",
+        "byUrls",
+        "reviews"
       ],
       "enumTitles": [
         "Search by keyword",
-        "Browse a category",
-        "Get products by exact code"
+        "Browse categories",
+        "Get products by code",
+        "Paste product/category/search URLs",
+        "Get customer reviews"
       ],
       "prefill": "search",
       "title": "Mode",
       "type": "string"
     },
+    "oldestReviewDate": {
+      "description": "Optional cut-off date in YYYY-MM-DD format. Older reviews are skipped.",
+      "editor": "textfield",
+      "title": "Oldest review date (mode=reviews)",
+      "type": "string"
+    },
     "onSaleOnly": {
       "default": false,
-      "description": "Only include products currently marked on sale/clearance.",
+      "description": "Only include products currently marked on sale or clearance.",
       "prefill": false,
       "title": "Only on-sale products",
       "type": "boolean"
     },
     "productCodes": {
-      "description": "Exact Canadian Tire product codes to fetch, e.g. '0574127P'. Find it at the end of a product page URL.",
+      "description": "Exact Canadian Tire product codes (e.g. '0574127P') or full product URLs. In reviews mode these select the products whose reviews are fetched.",
       "editor": "stringList",
       "prefill": [
         "0574127P"
       ],
-      "title": "Product codes (mode=byProductCodes)",
+      "title": "Product codes or product URLs (mode=byProductCodes / reviews)",
       "type": "array"
     },
-    "searchQuery": {
-      "description": "Keyword to search for on Canadian Tire, e.g. 'hammer' or 'garden hose'.",
-      "editor": "textfield",
-      "prefill": "hammer",
-      "title": "Search query (mode=search)",
+    "reviewSort": {
+      "default": "newest",
+      "description": "How reviews are ordered.",
+      "editor": "select",
+      "enum": [
+        "newest",
+        "oldest",
+        "highestRated",
+        "lowestRated",
+        "mostHelpful"
+      ],
+      "enumTitles": [
+        "Newest first",
+        "Oldest first",
+        "Highest rating first",
+        "Lowest rating first",
+        "Most helpful first"
+      ],
+      "prefill": "newest",
+      "title": "Review order (mode=reviews)",
       "type": "string"
+    },
+    "searchQueries": {
+      "default": [
+        "hammer"
+      ],
+      "description": "One or more keywords to search for, e.g. 'hammer', 'garden hose', 'dewalt drill'. Each query is run separately.",
+      "editor": "stringList",
+      "prefill": [
+        "hammer"
+      ],
+      "title": "Search queries (mode=search)",
+      "type": "array"
     },
     "sortBy": {
       "default": "relevance",
-      "description": "How results are ordered by Canadian Tire before client-side filters are applied.",
+      "description": "How Canadian Tire orders results before filters are applied.",
       "editor": "select",
       "enum": [
         "relevance",
@@ -177,7 +276,8 @@
         "priceDesc",
         "newest",
         "ratingDesc",
-        "bestseller"
+        "bestseller",
+        "topDeals"
       ],
       "enumTitles": [
         "Relevance (recommended)",
@@ -185,18 +285,31 @@
         "Price: high to low",
         "Newest arrivals",
         "Best rated",
-        "Best seller"
+        "Best seller",
+        "Top deals"
       ],
       "prefill": "relevance",
       "title": "Sort order (mode=search / category)",
       "type": "string"
     },
-    "storeId": {
-      "description": "Canadian Tire store ID to use as the reference store for stock quantity and availability fields, e.g. '144'. Find it via Canadian Tire's Store Locator (canadiantire.ca/en/store-locator.html) -- the numeric ID appears at the end of the store-details page URL. Defaults to a Toronto reference store if left blank.",
-      "editor": "textfield",
-      "prefill": "144",
-      "title": "Store ID (stock/availability reference)",
-      "type": "string"
+    "startUrls": {
+      "description": "Paste Canadian Tire product, category or search-results URLs. The actor detects each URL type automatically. In reviews mode, product URLs are used.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Start URLs (mode=byUrls / reviews)",
+      "type": "array"
+    },
+    "storeIds": {
+      "default": [
+        "144"
+      ],
+      "description": "Canadian Tire store IDs, e.g. ['144', '600']. Each store gets its own price and stock rows. Find IDs via the Store Locator; the number is at the end of a store page URL.",
+      "editor": "stringList",
+      "prefill": [
+        "144"
+      ],
+      "title": "Store IDs (stock/availability reference)",
+      "type": "array"
     }
   },
   "required": [
