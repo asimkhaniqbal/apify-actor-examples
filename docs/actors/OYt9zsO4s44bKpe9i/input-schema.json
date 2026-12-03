@@ -1,0 +1,248 @@
+{
+  "description": "Search bienici.com — one of France's largest real-estate portals — for flats, houses and more, for sale or rent. Or fetch specific listings by ID/URL.",
+  "properties": {
+    "adIds": {
+      "default": [],
+      "description": "Bien'ici ad IDs (e.g. `immo-facile-60587888`) or full listing URLs (e.g. `https://www.bienici.com/annonce/immo-facile-60587888`).",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Listing IDs or URLs (mode=byIds)",
+      "type": "array"
+    },
+    "areaMax": {
+      "description": "Maximum livable surface area (Loi Carrez) in square meters.",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Max surface area (m²)",
+      "type": "integer"
+    },
+    "areaMin": {
+      "description": "Minimum livable surface area (Loi Carrez) in square meters.",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Min surface area (m²)",
+      "type": "integer"
+    },
+    "balconyOnly": {
+      "default": false,
+      "description": "Only include listings with a balcony.",
+      "prefill": false,
+      "title": "Balcony only (mode=search)",
+      "type": "boolean"
+    },
+    "bedroomsMin": {
+      "description": "Drop listings with fewer bedrooms than this.",
+      "maximum": 50,
+      "minimum": 0,
+      "title": "Min number of bedrooms",
+      "type": "integer"
+    },
+    "cellarOnly": {
+      "default": false,
+      "description": "Only include listings with a cellar/storage room.",
+      "prefill": false,
+      "title": "Cellar only (mode=search)",
+      "type": "boolean"
+    },
+    "elevatorOnly": {
+      "default": false,
+      "description": "Only include listings whose building has an elevator.",
+      "prefill": false,
+      "title": "Elevator only (mode=search)",
+      "type": "boolean"
+    },
+    "fireplaceOnly": {
+      "default": false,
+      "description": "Only include listings with a fireplace.",
+      "prefill": false,
+      "title": "Fireplace only (mode=search)",
+      "type": "boolean"
+    },
+    "furnishedOnly": {
+      "default": false,
+      "description": "Only include furnished listings (mainly relevant for rentals).",
+      "prefill": false,
+      "title": "Furnished only (mode=search)",
+      "type": "boolean"
+    },
+    "gardenOnly": {
+      "default": false,
+      "description": "Only include listings with a garden.",
+      "prefill": false,
+      "title": "Garden only (mode=search)",
+      "type": "boolean"
+    },
+    "keyword": {
+      "description": "Only keep listings whose title/description/city/district contains this text (case-insensitive).",
+      "editor": "textfield",
+      "title": "Keyword filter",
+      "type": "string"
+    },
+    "locationQuery": {
+      "default": "Paris",
+      "description": "Free-text French place name, e.g. `Paris`, `Lyon`, `Bordeaux`. Leave empty to search all of France.",
+      "editor": "textfield",
+      "prefill": "Paris",
+      "title": "Location (city, district, region)",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 30,
+      "description": "Maximum number of listings to scrape.",
+      "maximum": 2000,
+      "minimum": 1,
+      "prefill": 30,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "Search listings by filters, or fetch specific listing IDs/URLs.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byIds"
+      ],
+      "enumTitles": [
+        "Search listings",
+        "Fetch specific listings by ID/URL"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "newPropertyOnly": {
+      "default": false,
+      "description": "Only include new-build (off-plan / newly built) properties.",
+      "prefill": false,
+      "title": "New properties only",
+      "type": "boolean"
+    },
+    "parkingOnly": {
+      "default": false,
+      "description": "Only include listings with at least one parking space.",
+      "prefill": false,
+      "title": "Parking only (mode=search)",
+      "type": "boolean"
+    },
+    "poolOnly": {
+      "default": false,
+      "description": "Only include listings with a swimming pool.",
+      "prefill": false,
+      "title": "Swimming pool only (mode=search)",
+      "type": "boolean"
+    },
+    "priceMax": {
+      "description": "Maximum price (total price for sale, monthly rent for rentals).",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "Max price (EUR)",
+      "type": "integer"
+    },
+    "priceMin": {
+      "description": "Minimum price (total price for sale, monthly rent for rentals).",
+      "maximum": 100000000,
+      "minimum": 0,
+      "title": "Min price (EUR)",
+      "type": "integer"
+    },
+    "propertyTypes": {
+      "default": [
+        "flat"
+      ],
+      "description": "Leave empty for all types.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "flat",
+          "house",
+          "loft",
+          "castle",
+          "townhouse",
+          "building",
+          "premises",
+          "parking"
+        ],
+        "enumTitles": [
+          "Flat/apartment",
+          "House",
+          "Loft",
+          "Castle/manor",
+          "Townhouse",
+          "Building",
+          "Commercial premises",
+          "Parking space"
+        ],
+        "type": "string"
+      },
+      "prefill": [
+        "flat"
+      ],
+      "title": "Property types (mode=search)",
+      "type": "array"
+    },
+    "roomsMin": {
+      "description": "Drop listings with fewer total rooms than this.",
+      "maximum": 50,
+      "minimum": 0,
+      "title": "Min number of rooms",
+      "type": "integer"
+    },
+    "separateToiletOnly": {
+      "default": false,
+      "description": "Only include listings with a separate toilet (WC separated from the bathroom).",
+      "prefill": false,
+      "title": "Separate toilet only (mode=search)",
+      "type": "boolean"
+    },
+    "sortBy": {
+      "default": "relevance",
+      "description": "Order to return results in.",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "priceAsc",
+        "priceDesc",
+        "dateDesc",
+        "surfaceDesc"
+      ],
+      "enumTitles": [
+        "Relevance",
+        "Price: low to high",
+        "Price: high to low",
+        "Newest first",
+        "Largest surface first"
+      ],
+      "prefill": "relevance",
+      "title": "Sort by",
+      "type": "string"
+    },
+    "terraceOnly": {
+      "default": false,
+      "description": "Only include listings with a terrace.",
+      "prefill": false,
+      "title": "Terrace only (mode=search)",
+      "type": "boolean"
+    },
+    "transactionType": {
+      "default": "buy",
+      "description": "Buy (for sale) or rent.",
+      "editor": "select",
+      "enum": [
+        "buy",
+        "rent"
+      ],
+      "enumTitles": [
+        "For sale",
+        "For rent"
+      ],
+      "prefill": "buy",
+      "title": "Transaction type (mode=search)",
+      "type": "string"
+    }
+  },
+  "required": [],
+  "schemaVersion": 1,
+  "title": "Bien'ici Scraper Input",
+  "type": "object"
+}

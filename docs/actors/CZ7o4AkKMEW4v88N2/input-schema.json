@@ -1,0 +1,86 @@
+{
+  "description": "Scrape posts and info from any public Buttondown newsletter (buttondown.com/{newsletter}) via its public archive pages. No login required.",
+  "properties": {
+    "dateFrom": {
+      "default": "",
+      "description": "ISO date, e.g. `2024-01-01`. Only posts published on or after this date.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Published on/after",
+      "type": "string"
+    },
+    "dateTo": {
+      "default": "",
+      "description": "ISO date, e.g. `2024-12-31`. Only posts published on or before this date.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Published on/before",
+      "type": "string"
+    },
+    "includeFullBody": {
+      "default": false,
+      "description": "Fetch each post's individual page for full HTML body, exact timestamps, and author info. Slower — one extra request per post.",
+      "prefill": false,
+      "title": "Include full post body (mode=posts)",
+      "type": "boolean"
+    },
+    "keyword": {
+      "default": "",
+      "description": "Case-insensitive substring match against the title and excerpt.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Must contain keyword",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on emitted records.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "posts",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "posts",
+        "byPostUrls",
+        "newsletterInfo"
+      ],
+      "enumTitles": [
+        "Browse a newsletter's public archive (newest first)",
+        "Lookup specific posts by URL",
+        "Newsletter info (name, description, icon)"
+      ],
+      "prefill": "posts",
+      "title": "Mode",
+      "type": "string"
+    },
+    "newsletterSlug": {
+      "default": "buttondown",
+      "description": "The newsletter's Buttondown slug, e.g. `buttondown` for buttondown.com/buttondown. Also accepts a full URL.",
+      "editor": "textfield",
+      "prefill": "buttondown",
+      "title": "Newsletter slug",
+      "type": "string"
+    },
+    "postUrls": {
+      "default": [],
+      "description": "Full Buttondown archive post URLs, e.g. `https://buttondown.com/buttondown/archive/updates-from-july-4795/`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Post URLs (mode=byPostUrls)",
+      "type": "array"
+    }
+  },
+  "required": [
+    "mode",
+    "newsletterSlug"
+  ],
+  "schemaVersion": 1,
+  "title": "Buttondown Newsletter Scraper Input",
+  "type": "object"
+}

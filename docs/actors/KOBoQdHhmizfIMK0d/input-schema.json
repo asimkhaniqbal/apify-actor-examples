@@ -1,0 +1,208 @@
+{
+  "description": "Scrape products from CanadianTire.ca by search keyword, category, or exact product code.",
+  "properties": {
+    "availabilityType": {
+      "default": "",
+      "description": "Only include products matching this availability category, applied server-side by Canadian Tire's own search API. Leave unset for no availability filter.",
+      "editor": "select",
+      "enum": [
+        "",
+        "inStoreOnly",
+        "onlineOnly",
+        "inStockAtMyStore"
+      ],
+      "enumTitles": [
+        "(none)",
+        "In-store only",
+        "Online only",
+        "In stock at my store"
+      ],
+      "prefill": "",
+      "title": "Availability type (mode=search / category)",
+      "type": "string"
+    },
+    "brand": {
+      "description": "Only include products whose brand name contains this text (case-insensitive), e.g. 'mastercraft'.",
+      "editor": "textfield",
+      "title": "Brand contains",
+      "type": "string"
+    },
+    "categoryCode": {
+      "description": "Canadian Tire category code to browse, e.g. 'DC0002027' (Drills). Find it in a category page URL: canadiantire.ca/en/cat/.../{slug}-{categoryCode}.html.",
+      "editor": "textfield",
+      "prefill": "DC0002027",
+      "title": "Category code (mode=category)",
+      "type": "string"
+    },
+    "dealType": {
+      "default": "",
+      "description": "Only include products matching this specific deal type, applied server-side by Canadian Tire's own search API. Leave unset for no deal filter.",
+      "editor": "select",
+      "enum": [
+        "",
+        "clearance",
+        "sale",
+        "limitedTimeOffer",
+        "specialBuy"
+      ],
+      "enumTitles": [
+        "(none)",
+        "Store Clearance",
+        "Sale",
+        "Limited Time Offer",
+        "Special Buy"
+      ],
+      "prefill": "",
+      "title": "Deal type (mode=search / category)",
+      "type": "string"
+    },
+    "featuredType": {
+      "default": "",
+      "description": "Only include products carrying this merchandising badge, applied server-side by Canadian Tire's own search API. Leave unset for no badge filter.",
+      "editor": "select",
+      "enum": [
+        "",
+        "exclusive",
+        "topRated",
+        "bestSeller",
+        "testedForLife",
+        "newArrivals"
+      ],
+      "enumTitles": [
+        "(none)",
+        "Exclusive",
+        "Top Rated",
+        "Best Seller",
+        "Tested For Life",
+        "New Arrivals"
+      ],
+      "prefill": "",
+      "title": "Featured badge (mode=search / category)",
+      "type": "string"
+    },
+    "inStockOnly": {
+      "default": false,
+      "description": "Only include products with available stock quantity.",
+      "prefill": false,
+      "title": "Only in-stock products",
+      "type": "boolean"
+    },
+    "maxItems": {
+      "default": 48,
+      "description": "Maximum number of records to return.",
+      "maximum": 2000,
+      "minimum": 1,
+      "prefill": 48,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxPages": {
+      "default": 20,
+      "description": "Maximum number of result pages (48 products/page) to walk before stopping.",
+      "maximum": 100,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max pages to scan (mode=search / category)",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Only include products priced at or below this amount, in Canadian dollars (CAD).",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Maximum price (CAD)",
+      "type": "number"
+    },
+    "minPrice": {
+      "description": "Only include products priced at or above this amount, in Canadian dollars (CAD).",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Minimum price (CAD)",
+      "type": "number"
+    },
+    "minRating": {
+      "description": "Only include products with a customer rating at or above this value (0-5). Products with no rating data are always included.",
+      "maximum": 5,
+      "minimum": 0,
+      "title": "Minimum rating",
+      "type": "number"
+    },
+    "mode": {
+      "default": "search",
+      "description": "search = keyword search. category = browse a category listing. byProductCodes = fetch exact products by their Canadian Tire product code.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "category",
+        "byProductCodes"
+      ],
+      "enumTitles": [
+        "Search by keyword",
+        "Browse a category",
+        "Get products by exact code"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "onSaleOnly": {
+      "default": false,
+      "description": "Only include products currently marked on sale/clearance.",
+      "prefill": false,
+      "title": "Only on-sale products",
+      "type": "boolean"
+    },
+    "productCodes": {
+      "description": "Exact Canadian Tire product codes to fetch, e.g. '0574127P'. Find it at the end of a product page URL.",
+      "editor": "stringList",
+      "prefill": [
+        "0574127P"
+      ],
+      "title": "Product codes (mode=byProductCodes)",
+      "type": "array"
+    },
+    "searchQuery": {
+      "description": "Keyword to search for on Canadian Tire, e.g. 'hammer' or 'garden hose'.",
+      "editor": "textfield",
+      "prefill": "hammer",
+      "title": "Search query (mode=search)",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "relevance",
+      "description": "How results are ordered by Canadian Tire before client-side filters are applied.",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "priceAsc",
+        "priceDesc",
+        "newest",
+        "ratingDesc",
+        "bestseller"
+      ],
+      "enumTitles": [
+        "Relevance (recommended)",
+        "Price: low to high",
+        "Price: high to low",
+        "Newest arrivals",
+        "Best rated",
+        "Best seller"
+      ],
+      "prefill": "relevance",
+      "title": "Sort order (mode=search / category)",
+      "type": "string"
+    },
+    "storeId": {
+      "description": "Canadian Tire store ID to use as the reference store for stock quantity and availability fields, e.g. '144'. Find it via Canadian Tire's Store Locator (canadiantire.ca/en/store-locator.html) -- the numeric ID appears at the end of the store-details page URL. Defaults to a Toronto reference store if left blank.",
+      "editor": "textfield",
+      "prefill": "144",
+      "title": "Store ID (stock/availability reference)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Canadian Tire Scraper",
+  "type": "object"
+}
