@@ -1,0 +1,272 @@
+{
+  "description": "Search Cointelegraph articles, browse a category, tag, author or curated feed, look up exact articles, or page through the full archive. All 15 language editions are supported without login.",
+  "properties": {
+    "articleIds": {
+      "default": [],
+      "description": "Numeric article IDs (e.g. `100711`) or URL slugs (mode = byId). Full body text is always included.",
+      "editor": "stringList",
+      "sectionCaption": "Look up exact articles",
+      "title": "Article IDs or slugs",
+      "type": "array"
+    },
+    "author": {
+      "description": "Author slug or profile URL (mode = byAuthor), for example `sam-bourgi` or `https://cointelegraph.com/authors/sam-bourgi`.",
+      "editor": "textfield",
+      "title": "Author",
+      "type": "string"
+    },
+    "category": {
+      "description": "News category to browse (mode = byCategory).",
+      "editor": "select",
+      "enum": [
+        "latest-news",
+        "markets",
+        "opinion",
+        "analysis",
+        "magazine",
+        "research",
+        "features",
+        "feature-articles",
+        "ai-eye",
+        "archive",
+        "asia-express",
+        "commissioned",
+        "crypto-around-the-world",
+        "crypto-culture",
+        "crypto-people",
+        "devhub",
+        "expert-take",
+        "hodlers-digest",
+        "interview",
+        "learn",
+        "multimedia",
+        "press-releases",
+        "research-editorial123",
+        "reviews",
+        "thought-leadership"
+      ],
+      "enumTitles": [
+        "Latest News",
+        "Markets",
+        "Opinion",
+        "Analysis",
+        "Magazine",
+        "Research",
+        "Features",
+        "Feature articles",
+        "AI Eye",
+        "Archive",
+        "Asia Express",
+        "Commissioned",
+        "Crypto Around The World",
+        "Crypto Culture",
+        "Crypto People",
+        "DevHub",
+        "Expert Take",
+        "Hodler's Digest",
+        "Interview",
+        "Learn",
+        "Multimedia",
+        "Press Releases",
+        "Research (Editorial)",
+        "Reviews",
+        "Thought Leadership"
+      ],
+      "sectionCaption": "Browse",
+      "title": "Category",
+      "type": "string"
+    },
+    "contentType": {
+      "default": "",
+      "description": "Optional filter for tag, category and archive modes: editorial articles or sponsored content.",
+      "editor": "select",
+      "enum": [
+        "",
+        "editorial",
+        "sponsored"
+      ],
+      "enumTitles": [
+        "Any",
+        "Editorial",
+        "Sponsored"
+      ],
+      "title": "Article type",
+      "type": "string"
+    },
+    "dateRangeFrom": {
+      "description": "Only emit articles published on or after this date, e.g. `2025-01-01`.",
+      "editor": "textfield",
+      "title": "Published from (date)",
+      "type": "string"
+    },
+    "dateRangeTo": {
+      "description": "Only emit articles published on or before this date, e.g. `2025-12-31`.",
+      "editor": "textfield",
+      "title": "Published until (date)",
+      "type": "string"
+    },
+    "fetchFullText": {
+      "default": false,
+      "description": "Add the full body text, editor, tags, topic and SEO metadata to every record in list modes. Off by default to keep runs fast and small; detail modes (IDs/URLs) always include full text.",
+      "prefill": false,
+      "title": "Include full article text",
+      "type": "boolean"
+    },
+    "fromYear": {
+      "description": "Only emit articles published in this year or later.",
+      "maximum": 2100,
+      "minimum": 2013,
+      "title": "Published from (year)",
+      "type": "integer"
+    },
+    "locale": {
+      "default": "en",
+      "description": "Cointelegraph language edition used for search, browsing and lookups. Article URLs are built on the matching edition domain. The legacy `id` value is accepted for saved tasks but Cointelegraph has no Indonesian edition, so English is returned.",
+      "editor": "select",
+      "enum": [
+        "en",
+        "de",
+        "es",
+        "fr",
+        "it",
+        "ru",
+        "tr",
+        "ar",
+        "br",
+        "cn",
+        "tw",
+        "in",
+        "jp",
+        "kr",
+        "vn",
+        "id"
+      ],
+      "enumTitles": [
+        "English (cointelegraph.com)",
+        "German (cointelegraph.de)",
+        "Spanish (cointelegraph.es)",
+        "French (cointelegraph.fr)",
+        "Italian (cointelegraph.it)",
+        "Russian (cointelegraph-ru.com)",
+        "Turkish (cointelegraph-tr.com)",
+        "Arabic (cointelegraph.com.ar)",
+        "Portuguese (cointelegraph.com.br)",
+        "Chinese (cointelegraph-cn.com)",
+        "Taiwan (cointelegraph-tw.com)",
+        "Hindi (cointelegraph.in)",
+        "Japanese (cointelegraph.jp)",
+        "Korean (cointelegraph-kr.com)",
+        "Vietnamese (cointelegraph-vn.com)",
+        "Indonesian (legacy — no such edition; English is returned)"
+      ],
+      "prefill": "en",
+      "sectionCaption": "Options",
+      "title": "Language edition",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on emitted records. The archive mode can page through the entire Cointelegraph corpus.",
+      "maximum": 100000,
+      "minimum": 1,
+      "prefill": 3,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to collect. Search covers the article index; archive pages through the full historical corpus and is the right choice for large pulls.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byCategory",
+        "byTag",
+        "byAuthor",
+        "byId",
+        "byUrl",
+        "latest",
+        "mostRead",
+        "editorsChoice",
+        "archive"
+      ],
+      "enumTitles": [
+        "Search articles by keyword",
+        "Browse a news category",
+        "Browse a topic tag",
+        "Browse an author's articles",
+        "Look up exact article IDs or slugs",
+        "Look up exact article URLs",
+        "Latest news",
+        "Most-read / trending",
+        "Editors' choice",
+        "Full archive (with optional date range)"
+      ],
+      "prefill": "search",
+      "sectionCaption": "What to scrape",
+      "title": "Mode",
+      "type": "string"
+    },
+    "searchQueries": {
+      "default": [],
+      "description": "Optional list of keyword searches used instead of the single search query. Duplicate articles are emitted once.",
+      "editor": "stringList",
+      "title": "Search queries (multiple)",
+      "type": "array"
+    },
+    "searchQuery": {
+      "default": "bitcoin",
+      "description": "Keyword or phrase to search for (mode = search), for example `bitcoin ETF` or `regulation`.",
+      "editor": "textfield",
+      "prefill": "bitcoin",
+      "sectionCaption": "Search",
+      "title": "Search query",
+      "type": "string"
+    },
+    "sort": {
+      "default": "NEWEST",
+      "description": "Ordering for search and archive results. Relevance applies to search only; archive treats it as newest first.",
+      "editor": "select",
+      "enum": [
+        "NEWEST",
+        "OLDEST",
+        "RELEVANCE"
+      ],
+      "enumTitles": [
+        "Newest first",
+        "Oldest first",
+        "Relevance"
+      ],
+      "prefill": "NEWEST",
+      "title": "Sort order",
+      "type": "string"
+    },
+    "tag": {
+      "default": "bitcoin",
+      "description": "Topic tag slug to browse (mode = byTag), for example `bitcoin`, `ethereum`, `nft`, `defi` or `regulation`.",
+      "editor": "textfield",
+      "prefill": "bitcoin",
+      "title": "Tag",
+      "type": "string"
+    },
+    "toYear": {
+      "description": "Only emit articles published in this year or earlier.",
+      "maximum": 2100,
+      "minimum": 2013,
+      "title": "Published until (year)",
+      "type": "integer"
+    },
+    "urls": {
+      "default": [],
+      "description": "Article URLs from any Cointelegraph edition (mode = byUrl). The edition is detected from the domain. Full body text is always included.",
+      "editor": "stringList",
+      "title": "Article URLs",
+      "type": "array"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Cointelegraph Scraper Input",
+  "type": "object"
+}

@@ -1,0 +1,310 @@
+{
+  "properties": {
+    "auditedOnly": {
+      "default": false,
+      "description": "When enabled, the ranking includes only coins with at least one audit listed by CoinMarketCap.",
+      "prefill": false,
+      "sectionCaption": "Trending",
+      "title": "Only audited coins",
+      "type": "boolean"
+    },
+    "autoProxyFallback": {
+      "default": true,
+      "description": "When a direct request is blocked, retry through Apify Proxy (datacenter first, residential only if needed). Turn off to guarantee zero proxy spend.",
+      "prefill": true,
+      "title": "Auto-retry when blocked",
+      "type": "boolean"
+    },
+    "coinSlugs": {
+      "description": "One CoinMarketCap coin slug per entry (e.g. 'bitcoin', 'ethereum', 'solana'). Tickers like 'BTC' and full coin URLs are also accepted. Used by Coins mode; leave empty to use the Top ranking.",
+      "editor": "stringList",
+      "prefill": [
+        "bitcoin"
+      ],
+      "title": "Coins to scrape",
+      "type": "array"
+    },
+    "cryptoType": {
+      "default": "all",
+      "description": "Limit the ranking to coins, tokens, or include both.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "coins",
+        "tokens"
+      ],
+      "enumTitles": [
+        "Coins and tokens",
+        "Coins only",
+        "Tokens only"
+      ],
+      "prefill": "all",
+      "title": "Asset type",
+      "type": "string"
+    },
+    "enrichDetails": {
+      "default": false,
+      "description": "In Top mode, fetch each coin's detail page for websites, socials, platforms and descriptions. Slower; limited to 500 rows per run.",
+      "prefill": false,
+      "title": "Enrich Top rows with coin details",
+      "type": "boolean"
+    },
+    "historyInterval": {
+      "default": "auto",
+      "description": "Candle size. Auto uses 15m for 1D, hourly for 7D-90D and daily for 1Y-All.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "15m",
+        "hourly",
+        "daily"
+      ],
+      "enumTitles": [
+        "Auto",
+        "15 minutes",
+        "Hourly",
+        "Daily"
+      ],
+      "prefill": "auto",
+      "title": "History interval",
+      "type": "string"
+    },
+    "historyMaxPoints": {
+      "default": 2000,
+      "description": "Cap on candles per coin. If the requested range has more candles, the most recent ones are kept and historyTruncated is set.",
+      "maximum": 20000,
+      "minimum": 1,
+      "prefill": 2000,
+      "title": "Maximum history points",
+      "type": "integer"
+    },
+    "historyRange": {
+      "default": "30D",
+      "description": "Window of price history to download.",
+      "editor": "select",
+      "enum": [
+        "1D",
+        "7D",
+        "30D",
+        "90D",
+        "1Y",
+        "All"
+      ],
+      "enumTitles": [
+        "1 day",
+        "7 days",
+        "30 days",
+        "90 days",
+        "1 year",
+        "All available history"
+      ],
+      "prefill": "30D",
+      "title": "History range",
+      "type": "string"
+    },
+    "includeAuditInfo": {
+      "default": true,
+      "description": "Include the per-coin security/audit reports array (auditor, status, completion date, report URL) for coins that have audit data.",
+      "prefill": true,
+      "title": "Include audit info",
+      "type": "boolean"
+    },
+    "includeDescription": {
+      "default": false,
+      "description": "Add the CoinMarketCap project description. Only available when a coin detail is fetched (Coins mode or enrichDetails).",
+      "prefill": false,
+      "title": "Include project description",
+      "type": "boolean"
+    },
+    "includeHistory": {
+      "default": false,
+      "description": "Add OHLCV candles for each coin in Coins mode. Full history is downloaded in windows and capped by Maximum history points.",
+      "prefill": false,
+      "title": "Include price history",
+      "type": "boolean"
+    },
+    "includeHolders": {
+      "default": false,
+      "description": "Add holder count, daily active addresses and top holders when CoinMarketCap publishes them (mostly tokens).",
+      "prefill": false,
+      "title": "Include holder data",
+      "type": "boolean"
+    },
+    "includeMarketPairs": {
+      "default": false,
+      "description": "Add the top exchange pairs for each coin in Coins mode (exchange, pair, price, volume, liquidity, link).",
+      "prefill": false,
+      "title": "Include market pairs",
+      "type": "boolean"
+    },
+    "marketPairsPerCoin": {
+      "default": 10,
+      "description": "How many exchange pairs to include per coin when Include market pairs is on.",
+      "maximum": 200,
+      "minimum": 1,
+      "prefill": 10,
+      "title": "Market pairs per coin",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "coins",
+      "description": "Coins reads full details for the coins you list. Top ranks the market by market cap or any other metric. Trending reads CoinMarketCap's 1h or 24h trending board. When Coins is selected but no coins are listed, the actor falls back to Top.",
+      "editor": "select",
+      "enum": [
+        "coins",
+        "top",
+        "trending"
+      ],
+      "enumTitles": [
+        "Coins by slug, ticker or URL",
+        "Top / full market ranking",
+        "Trending coins"
+      ],
+      "prefill": "coins",
+      "sectionCaption": "Mode and coins",
+      "title": "What to scrape",
+      "type": "string"
+    },
+    "quoteCurrencies": {
+      "default": [
+        "USD",
+        "BTC",
+        "ETH"
+      ],
+      "description": "Up to five currencies to include in each record. USD, BTC and ETH keep the legacy priceUsd, priceBtc and priceEth fields filled.",
+      "editor": "stringList",
+      "maxItems": 5,
+      "prefill": [
+        "USD",
+        "BTC",
+        "ETH"
+      ],
+      "title": "Quote currencies",
+      "type": "array"
+    },
+    "sortBy": {
+      "default": "market_cap",
+      "description": "Metric used to order the Top ranking. Price changes sort by the selected period.",
+      "editor": "select",
+      "enum": [
+        "market_cap",
+        "market_cap_strict",
+        "rank",
+        "price",
+        "volume_24h",
+        "volume_7d",
+        "volume_30d",
+        "percent_change_1h",
+        "percent_change_24h",
+        "percent_change_7d",
+        "percent_change_30d",
+        "percent_change_60d",
+        "percent_change_90d",
+        "circulating_supply",
+        "total_supply",
+        "max_supply",
+        "num_market_pairs",
+        "date_added",
+        "name",
+        "symbol"
+      ],
+      "enumTitles": [
+        "Market cap",
+        "Market cap (strict)",
+        "CMC rank",
+        "Price",
+        "24h volume",
+        "7d volume",
+        "30d volume",
+        "1h price change",
+        "24h price change",
+        "7d price change",
+        "30d price change",
+        "60d price change",
+        "90d price change",
+        "Circulating supply",
+        "Total supply",
+        "Max supply",
+        "Market pairs",
+        "Date added (newest first)",
+        "Name",
+        "Symbol"
+      ],
+      "prefill": "market_cap",
+      "title": "Sort ranking by",
+      "type": "string"
+    },
+    "sortType": {
+      "default": "desc",
+      "description": "Ascending or descending order for the selected metric.",
+      "editor": "select",
+      "enum": [
+        "desc",
+        "asc"
+      ],
+      "enumTitles": [
+        "Descending (largest first)",
+        "Ascending (smallest first)"
+      ],
+      "prefill": "desc",
+      "title": "Sort direction",
+      "type": "string"
+    },
+    "start": {
+      "default": 1,
+      "description": "First rank to return in Top mode. 1 starts at the top of the sorted ranking.",
+      "maximum": 20000,
+      "minimum": 1,
+      "prefill": 1,
+      "sectionCaption": "Ranking controls",
+      "sectionDescription": "These controls apply to Top and Trending modes.",
+      "title": "Start position",
+      "type": "integer"
+    },
+    "tagSlugs": {
+      "description": "One or more CoinMarketCap category or tag slugs, e.g. 'defi', 'layer-1', 'stablecoin', 'memes'. Leave empty for all categories.",
+      "editor": "stringList",
+      "title": "Category / tag filters",
+      "type": "array"
+    },
+    "topN": {
+      "default": 20,
+      "description": "Maximum number of coin records to return. Used by Top and Trending, and by Coins when the coin list is empty (legacy top-N behavior).",
+      "maximum": 20000,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Maximum coins",
+      "type": "integer"
+    },
+    "trendingInterval": {
+      "default": "24h",
+      "description": "Time window for the trending board.",
+      "editor": "select",
+      "enum": [
+        "1h",
+        "24h"
+      ],
+      "enumTitles": [
+        "Last hour",
+        "Last 24 hours"
+      ],
+      "prefill": "24h",
+      "title": "Trending window",
+      "type": "string"
+    },
+    "trendingPage": {
+      "default": 1,
+      "description": "First trending page to read. Each page holds up to 100 coins.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 1,
+      "sectionCaption": "Enrichment",
+      "title": "Trending start page",
+      "type": "integer"
+    }
+  },
+  "required": [],
+  "schemaVersion": 1,
+  "title": "CoinMarketCap Crypto Scraper Input",
+  "type": "object"
+}

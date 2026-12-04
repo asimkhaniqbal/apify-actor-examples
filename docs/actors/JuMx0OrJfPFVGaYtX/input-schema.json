@@ -1,0 +1,418 @@
+{
+  "description": "Search Docker Hub images, look up exact repositories, list tags, browse categories and namespaces, and read user or organization profiles. Pull counts, stars, publishers, digests, architectures and OS support are returned as structured JSON. No login, cookies or proxy required.",
+  "properties": {
+    "architectures": {
+      "default": [],
+      "description": "Keep images or tags that support ANY selected architecture. Leave empty to skip the filter.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "amd64",
+          "arm64",
+          "arm",
+          "386",
+          "ppc64le",
+          "s390x",
+          "riscv64",
+          "mips64le"
+        ],
+        "enumTitles": [
+          "x86-64 (amd64)",
+          "ARM 64 (arm64)",
+          "ARM (arm)",
+          "386",
+          "ppc64le",
+          "IBM Z (s390x)",
+          "riscv64",
+          "mips64le"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Architectures",
+      "type": "array"
+    },
+    "category": {
+      "default": "",
+      "description": "Docker Hub category. Required for topByCategory and also filters search results.",
+      "editor": "select",
+      "enum": [
+        "",
+        "api-management",
+        "content-management-system",
+        "data-science",
+        "databases-and-storage",
+        "developer-tools",
+        "integration-and-delivery",
+        "internet-of-things",
+        "languages-and-frameworks",
+        "machine-learning-and-ai",
+        "message-queues",
+        "monitoring-and-observability",
+        "networking",
+        "operating-systems",
+        "security",
+        "web-analytics",
+        "web-servers"
+      ],
+      "enumTitles": [
+        "(none)",
+        "API management",
+        "Content management system",
+        "Data science",
+        "Databases & storage",
+        "Developer tools",
+        "Integration & delivery",
+        "Internet of things",
+        "Languages & frameworks",
+        "Machine learning & AI",
+        "Message queues",
+        "Monitoring & observability",
+        "Networking",
+        "Operating systems",
+        "Security",
+        "Web analytics",
+        "Web servers"
+      ],
+      "prefill": "",
+      "title": "Category",
+      "type": "string"
+    },
+    "containsKeyword": {
+      "default": "",
+      "description": "Case-insensitive substring filter over the image name, short description and full description.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Description or name contains",
+      "type": "string"
+    },
+    "imageNames": {
+      "default": [],
+      "description": "Exact repositories for mode=byImages. Accepts `namespace/repo`, an official name such as `nginx`, or a Docker Hub URL. Examples: `library/nginx`, `bitnami/redis`, `https://hub.docker.com/r/jenkins/jenkins`.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Image names or URLs",
+      "type": "array"
+    },
+    "includeDetails": {
+      "default": true,
+      "description": "Fetch each image's detail record for exact pull counts, storage size, categories, registration date and publisher. Adds one request per emitted image. Enabled automatically up to 1,000 images; set true explicitly for larger runs, or false for a faster search-only export.",
+      "editor": "checkbox",
+      "prefill": true,
+      "title": "Fetch exact repository details",
+      "type": "boolean"
+    },
+    "includeFullDescription": {
+      "default": true,
+      "description": "Include the publisher's long description or README markdown on image records when the source provides it. Turn off for smaller datasets.",
+      "editor": "checkbox",
+      "prefill": true,
+      "title": "Include full description / README",
+      "type": "boolean"
+    },
+    "includeSignatureTags": {
+      "default": false,
+      "description": "Include non-runnable signature tags such as `sha256-...`. Off by default so tags mode returns runnable image tags.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Include signature / attestation tags",
+      "type": "boolean"
+    },
+    "includeTags": {
+      "default": false,
+      "description": "When enabled, each image record carries its most recent tags (name, digest, size, status and platforms). Adds one tags request per image.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Include tags on image records",
+      "type": "boolean"
+    },
+    "includeUserRepos": {
+      "default": true,
+      "description": "For mode=userProfile, also collect the user or organization's public repositories.",
+      "editor": "checkbox",
+      "prefill": true,
+      "title": "Include repositories in profiles",
+      "type": "boolean"
+    },
+    "isOfficial": {
+      "default": false,
+      "description": "Keep only Docker Official Images.",
+      "editor": "checkbox",
+      "prefill": false,
+      "sectionCaption": "Filters",
+      "title": "Official images only",
+      "type": "boolean"
+    },
+    "isVerifiedPublisher": {
+      "default": false,
+      "description": "Keep only images from Docker Verified Publishers.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Verified publishers only",
+      "type": "boolean"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on emitted records. The actor partitions Docker Hub queries to go past the anonymous per-query caps and reports any remaining source limit.",
+      "maximum": 100000,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Maximum records",
+      "type": "integer"
+    },
+    "maxPullCount": {
+      "description": "Drop images with more pulls than this. Leave empty for no maximum.",
+      "maximum": 1000000000000,
+      "minimum": 0,
+      "title": "Maximum pulls",
+      "type": "integer"
+    },
+    "maxStarCount": {
+      "description": "Drop images with more stars than this. Leave empty for no maximum.",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Maximum stars",
+      "type": "integer"
+    },
+    "maxTagsPerImage": {
+      "default": 5,
+      "description": "How many recent tags to attach when Include tags is enabled.",
+      "maximum": 100,
+      "minimum": 1,
+      "prefill": 5,
+      "title": "Max tags per image",
+      "type": "integer"
+    },
+    "minPullCount": {
+      "default": 0,
+      "description": "Drop images with fewer pulls than this.",
+      "maximum": 1000000000000,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Minimum pulls",
+      "type": "integer"
+    },
+    "minStarCount": {
+      "default": 0,
+      "description": "Drop images with fewer stars than this.",
+      "maximum": 1000000,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Minimum stars",
+      "type": "integer"
+    },
+    "minTagSize": {
+      "default": 0,
+      "description": "Drop tags smaller than this compressed size. Leave empty or 0 to keep all tags.",
+      "maximum": 1000000000000,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Minimum tag size (bytes)",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "Choose what the run should collect.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byImages",
+        "repoTags",
+        "topByCategory",
+        "userProfile",
+        "namespaceRepos"
+      ],
+      "enumTitles": [
+        "Search images by keyword",
+        "Look up specific images",
+        "List repository tags",
+        "Top images in a category",
+        "User or organization profile",
+        "All repositories in a namespace"
+      ],
+      "prefill": "search",
+      "sectionCaption": "What to scrape",
+      "title": "What to scrape",
+      "type": "string"
+    },
+    "namespace": {
+      "default": "",
+      "description": "Docker Hub user or organization slug (for example `bitnami`, `jenkins`, `torvalds`). Used by userProfile, namespaceRepos and repoTags when no tag targets are given.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Namespace / user / organization",
+      "type": "string"
+    },
+    "operatingSystems": {
+      "default": [],
+      "description": "Keep images or tags that support ANY selected operating system. Leave empty to skip the filter.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "linux",
+          "windows"
+        ],
+        "enumTitles": [
+          "Linux",
+          "Windows"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Operating systems",
+      "type": "array"
+    },
+    "repository": {
+      "default": "",
+      "description": "Repository name without the namespace (for example `nginx`). Used by repoTags when no tag targets are given. For official images use `library` as the namespace.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Repository name",
+      "type": "string"
+    },
+    "searchQueries": {
+      "default": [
+        "postgres"
+      ],
+      "description": "One or more keywords to search in image names and descriptions (mode=search). Leave empty together with a filter to browse the catalogue. Each query returns its own matches; duplicates are removed.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [
+        "postgres"
+      ],
+      "title": "Search keywords",
+      "type": "array"
+    },
+    "sortBy": {
+      "default": "relevance",
+      "description": "How to order results. Relevance is Docker Hub's default search order.",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "pull_count",
+        "star_count",
+        "updated_at",
+        "name"
+      ],
+      "enumTitles": [
+        "Relevance",
+        "Pull count",
+        "Star count",
+        "Last updated",
+        "Name"
+      ],
+      "prefill": "relevance",
+      "title": "Sort by",
+      "type": "string"
+    },
+    "sortDirection": {
+      "default": "desc",
+      "description": "Ascending or descending order for the selected sort.",
+      "editor": "select",
+      "enum": [
+        "desc",
+        "asc"
+      ],
+      "enumTitles": [
+        "Descending",
+        "Ascending"
+      ],
+      "prefill": "desc",
+      "title": "Sort direction",
+      "type": "string"
+    },
+    "tagExact": {
+      "default": "",
+      "description": "Return one specific tag for the selected repository, for example `16` or `latest`. Works with tagTargets or namespace + repository.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Exact tag",
+      "type": "string"
+    },
+    "tagNameContains": {
+      "default": "",
+      "description": "Only return tags whose name contains this text (case-insensitive substring, for example `alpine` or `3.12`).",
+      "editor": "textfield",
+      "prefill": "",
+      "sectionCaption": "Tag options",
+      "title": "Tag name contains",
+      "type": "string"
+    },
+    "tagOrdering": {
+      "default": "last_updated_desc",
+      "description": "How to order tags before applying the item cap.",
+      "editor": "select",
+      "enum": [
+        "last_updated_desc",
+        "last_updated_asc",
+        "name_asc",
+        "name_desc"
+      ],
+      "enumTitles": [
+        "Newest first",
+        "Oldest first",
+        "Name A to Z",
+        "Name Z to A"
+      ],
+      "prefill": "last_updated_desc",
+      "title": "Tag order",
+      "type": "string"
+    },
+    "tagStatus": {
+      "default": "any",
+      "description": "Filter tags by Docker Hub's status: active means pushed or pulled in the past month.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "active",
+        "inactive"
+      ],
+      "enumTitles": [
+        "Any status",
+        "Active",
+        "Inactive"
+      ],
+      "prefill": "any",
+      "title": "Tag status",
+      "type": "string"
+    },
+    "tagTargets": {
+      "default": [],
+      "description": "Repositories for mode=repoTags, each optionally pinned to a tag. Accepts `namespace/repo`, `namespace/repo:tag`, or a Docker Hub URL. Examples: `library/postgres:16`, `bitnami/redis:latest`, `https://hub.docker.com/r/library/nginx`. Leave empty to use the namespace and repository fields below.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Tag targets (repositories and optional tags)",
+      "type": "array"
+    },
+    "tagUpdatedAfter": {
+      "default": "",
+      "description": "Only tags last pushed on or after this date (YYYY-MM-DD, UTC).",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Tag pushed after",
+      "type": "string"
+    },
+    "tagUpdatedBefore": {
+      "default": "",
+      "description": "Only tags last pushed on or before this date (YYYY-MM-DD, UTC).",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Tag pushed before",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Docker Hub Scraper Input",
+  "type": "object"
+}
