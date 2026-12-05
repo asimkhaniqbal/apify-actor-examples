@@ -1,0 +1,104 @@
+{
+  "actorSpecification": 1,
+  "fields": {
+    "properties": {
+      "full": {
+        "description": "Combined host:port",
+        "type": "string"
+      },
+      "host": {
+        "description": "Proxy IP address",
+        "type": "string"
+      },
+      "port": {
+        "description": "Proxy port number",
+        "type": "string"
+      },
+      "scrapedAt": {
+        "description": "ISO 8601 scrape timestamp",
+        "type": "string"
+      },
+      "source": {
+        "description": "Source list where proxy was found",
+        "type": "string"
+      },
+      "type": {
+        "description": "Proxy type (HTTP, HTTPS, SOCKS4, SOCKS5)",
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
+  "title": "Free Proxies",
+  "views": {
+    "detailed": {
+      "display": {
+        "component": "table",
+        "properties": {
+          "full": {
+            "format": "text",
+            "label": "Proxy"
+          },
+          "host": {
+            "format": "text",
+            "label": "Host"
+          },
+          "port": {
+            "format": "text",
+            "label": "Port"
+          },
+          "scrapedAt": {
+            "format": "text",
+            "label": "Scraped At"
+          },
+          "source": {
+            "format": "text",
+            "label": "Source"
+          },
+          "type": {
+            "format": "text",
+            "label": "Type"
+          }
+        }
+      },
+      "title": "Detailed Results",
+      "transformation": {
+        "fields": [
+          "host",
+          "port",
+          "full",
+          "type",
+          "source",
+          "scrapedAt"
+        ]
+      }
+    },
+    "overview": {
+      "display": {
+        "component": "table",
+        "properties": {
+          "full": {
+            "format": "text",
+            "label": "Proxy"
+          },
+          "source": {
+            "format": "text",
+            "label": "Source"
+          },
+          "type": {
+            "format": "text",
+            "label": "Type"
+          }
+        }
+      },
+      "title": "Overview",
+      "transformation": {
+        "fields": [
+          "full",
+          "type",
+          "source"
+        ]
+      }
+    }
+  }
+}

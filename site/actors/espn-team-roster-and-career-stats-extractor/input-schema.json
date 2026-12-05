@@ -1,0 +1,52 @@
+{
+  "properties": {
+    "fetchPlayerStats": {
+      "default": false,
+      "description": "If enabled, makes one extra API call per player to fetch career statistics (points, rebounds, assists, goals, tackles, etc. depending on sport). Significantly slower for large leagues.",
+      "editor": "checkbox",
+      "title": "Fetch Player Career Stats",
+      "type": "boolean"
+    },
+    "leagues": {
+      "default": [
+        "nba"
+      ],
+      "description": "League codes to scrape. Supported: nba, nfl, mlb, nhl, mls, wnba, ncaam, ncaaw, ncaaf, epl, laliga, ucl, bundesliga, seriea, ligue1, ligamx.",
+      "editor": "stringList",
+      "prefill": [
+        "nba"
+      ],
+      "title": "Leagues",
+      "type": "array"
+    },
+    "maxItems": {
+      "default": 500,
+      "description": "Maximum number of player records to return across all leagues (1–50,000).",
+      "editor": "number",
+      "maximum": 50000,
+      "minimum": 1,
+      "title": "Max Items",
+      "type": "integer"
+    },
+    "season": {
+      "description": "Year the season ends (e.g. 2026 for NBA 2025-26). Leave empty for current season.",
+      "editor": "number",
+      "maximum": 2100,
+      "minimum": 1990,
+      "title": "Season (optional)",
+      "type": "integer"
+    },
+    "teams": {
+      "description": "Optional filter by team abbreviation (case-insensitive, e.g. 'LAL') or ESPN numeric team ID. Omit to fetch all teams in the selected leagues.",
+      "editor": "stringList",
+      "title": "Teams (optional)",
+      "type": "array"
+    }
+  },
+  "required": [
+    "leagues"
+  ],
+  "schemaVersion": 1,
+  "title": "ESPN Rosters & Player Stats Input",
+  "type": "object"
+}

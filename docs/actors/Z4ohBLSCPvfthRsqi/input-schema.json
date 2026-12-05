@@ -1,0 +1,192 @@
+{
+  "description": "Search edX courses, browse by subject or university, or fetch a specific course URL.",
+  "properties": {
+    "courseUrls": {
+      "default": [],
+      "description": "List of edX course URLs to scrape. E.g. https://www.edx.org/learn/python/the-university-of-california-san-diego-python-for-data-science",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Course URLs (mode=byUrl)",
+      "type": "array"
+    },
+    "filterCourseType": {
+      "default": "",
+      "description": "Only include courses of this type.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Course",
+        "Professional Certificate",
+        "MicroMasters",
+        "MicroBachelors",
+        "Executive Education",
+        "Boot Camp",
+        "Degree"
+      ],
+      "enumTitles": [
+        "Any type",
+        "Course",
+        "Professional Certificate",
+        "MicroMasters",
+        "MicroBachelors",
+        "Executive Education",
+        "Boot Camp",
+        "Degree"
+      ],
+      "prefill": "",
+      "title": "Filter by course type",
+      "type": "string"
+    },
+    "filterIsFree": {
+      "default": false,
+      "description": "If true, only return courses that are free to audit.",
+      "prefill": false,
+      "title": "Free courses only",
+      "type": "boolean"
+    },
+    "filterLanguage": {
+      "description": "2-letter ISO 639-1 language code. E.g. 'en', 'es', 'fr', 'de', 'zh'. Leave empty for all languages.",
+      "editor": "textfield",
+      "title": "Filter by language (ISO 639-1)",
+      "type": "string"
+    },
+    "filterLevel": {
+      "default": "",
+      "description": "Only include courses of this difficulty level.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Introductory",
+        "Intermediate",
+        "Advanced"
+      ],
+      "enumTitles": [
+        "Any level",
+        "Introductory",
+        "Intermediate",
+        "Advanced"
+      ],
+      "prefill": "",
+      "title": "Filter by level",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Maximum number of course records to output.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to scrape.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "bySubject",
+        "byUniversity",
+        "byUrl"
+      ],
+      "enumTitles": [
+        "Search courses (text search)",
+        "Browse by subject/topic",
+        "Browse by university/institution",
+        "Scrape a specific course URL"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "searchQuery": {
+      "default": "python programming",
+      "description": "Free-text search query (mode=search). E.g. 'python programming', 'machine learning', 'data science'.",
+      "editor": "textfield",
+      "prefill": "python programming",
+      "title": "Search query",
+      "type": "string"
+    },
+    "subject": {
+      "default": "computer-science",
+      "description": "edX subject slug to browse. Used when mode=bySubject.",
+      "editor": "select",
+      "enum": [
+        "artificial-intelligence",
+        "business-management",
+        "chemistry",
+        "communication",
+        "computer-science",
+        "data-analysis",
+        "design",
+        "economics-finance",
+        "education-teacher-training",
+        "electronics",
+        "energy-earth-sciences",
+        "engineering",
+        "environmental-studies",
+        "ethics",
+        "food-nutrition",
+        "health-safety",
+        "history",
+        "humanities",
+        "language",
+        "law",
+        "literature",
+        "math",
+        "medicine",
+        "music",
+        "philosophy-ethics",
+        "physics",
+        "science",
+        "social-sciences",
+        "statistics-data-science"
+      ],
+      "enumTitles": [
+        "Artificial Intelligence",
+        "Business & Management",
+        "Chemistry",
+        "Communication",
+        "Computer Science",
+        "Data Analysis & Statistics",
+        "Design",
+        "Economics & Finance",
+        "Education & Teacher Training",
+        "Electronics",
+        "Energy & Earth Sciences",
+        "Engineering",
+        "Environmental Studies",
+        "Ethics",
+        "Food & Nutrition",
+        "Health & Safety",
+        "History",
+        "Humanities",
+        "Language",
+        "Law",
+        "Literature",
+        "Math",
+        "Medicine",
+        "Music",
+        "Philosophy & Ethics",
+        "Physics",
+        "Science",
+        "Social Sciences",
+        "Statistics & Data Science"
+      ],
+      "title": "Subject / topic (mode=bySubject)",
+      "type": "string"
+    },
+    "universitySlug": {
+      "description": "edX university/institution slug, e.g. 'harvardx', 'mitx', 'berkeleyx', 'microsoft', 'ibm'. Used when mode=byUniversity.",
+      "editor": "textfield",
+      "title": "University slug (mode=byUniversity)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "edX Course Scraper Input",
+  "type": "object"
+}
