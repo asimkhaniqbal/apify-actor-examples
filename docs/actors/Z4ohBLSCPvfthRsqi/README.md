@@ -4,140 +4,191 @@
 
 # edX Course Catalog Search by Subject & University
 
-Pull course listings from [edX](https://www.edx.org/), the online learning platform featuring courses from universities and companies worldwide. Search by keyword, browse by subject or by university, or fetch specific course pages directly, with pricing, duration, enrollment and skills data per course.
+Collect online course and program listings from [edX](https://www.edx.org/) — the learning marketplace founded by Harvard and MIT — without cookies, logins, API keys or proxy setup. Search the catalog by keyword, browse a subject or a university, pull the whole catalog, or fetch specific edX course and program pages.
+
+Every record is real edX data. Optional course-detail enrichment adds instructors, course runs and start dates, prerequisites, syllabus, audit pricing, ratings and program membership.
 
 ## What this actor does
 
-- Searches the edX catalog by free-text keyword, or looks up courses listed under a chosen subject or university
-- Fetches one or more specific edX course pages directly by URL
-- Filters results by difficulty level, course type, free-to-audit status, and language
-- Returns pricing, duration, effort, enrollment, skills and partner-institution data per course
-- Leaves out any field a course listing doesn't have, rather than returning it empty
-
-## Output per course
-
-| Field | Description |
-|---|---|
-| `courseId` | edX product UUID |
-| `objectId` | edX catalog object ID |
-| `title` | Course title |
-| `description` | Full course description (HTML stripped) |
-| `institution` | Primary university/institution name |
-| `institutions` | All partner institution names, for multi-partner courses |
-| `institutionLogoUrl` | Partner institution logo image URL |
-| `subject` | Primary subject |
-| `subjects` | All subject categories the course is listed under |
-| `level` | `Introductory`, `Intermediate`, or `Advanced` |
-| `durationWeeks` | Total duration in weeks |
-| `durationWeeksMin` / `durationWeeksMax` | Minimum/maximum weeks to complete, for self-paced ranges |
-| `effortHoursPerWeekMin` / `effortHoursPerWeekMax` | Expected effort range, in hours per week |
-| `pacing` | `self_paced` or `instructor_paced` |
-| `language` | Primary course language |
-| `languages` | All available languages, when the course offers more than one |
-| `availability` | Current enrollment status, e.g. `Current`, `Archived` |
-| `availabilityList` | All availability states, when a course has multiple active runs |
-| `activeRunKey` | Identifier of the currently active course run |
-| `isFree` | Whether the course is free to audit |
-| `price` | Full price in USD |
-| `originalPrice` | Original price before a discount, when the course is discounted |
-| `currency` | Currency code, e.g. `USD` |
-| `enrollmentCount` | Recent enrollment count |
-| `skills` | Skills covered in the course |
-| `courseType` | `Course`, `Professional Certificate`, `MicroMasters`, `MicroBachelors`, `Executive Education`, `Boot Camp`, or `Degree` |
-| `imageUrl` | Course thumbnail image URL |
-| `courseUrl` | Full edX course page URL |
-| `startDate` | Course go-live date, ISO format |
-| `productSource` | Content source label for the listing, e.g. `edX` |
-| `sourceUrl` | URL this record was fetched from |
-| `recordType` | Always `course` |
-| `scrapedAt` | UTC timestamp of the scrape |
+- Searches the editable edX catalog by keyword, with automatic pagination
+- Browses every offering under a subject category or a university partner
+- Walks the full catalog (courses, professional certificates, executive education, XSeries, MicroMasters, MicroBachelors, bachelor's, master's and doctoral programs)
+- Fetches individual edX course, certificate, program, master's or executive-education URLs
+- Filters by difficulty level, course type, language, availability and free-to-audit status
+- Loads edX detail data for instructors, course runs, start/end dates, enrollment windows, audit and verified prices, prerequisites, syllabus, learning outcomes and FAQs
+- Omits fields a particular listing doesn't have instead of returning null or empty values
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search`, `bySubject`, `byUniversity`, or `byUrl` |
-| `searchQuery` | string | `python programming` | Free-text search query (mode=search) |
-| `subject` | string | `computer-science` | Subject slug to browse (mode=bySubject) |
-| `universitySlug` | string | – | University/institution slug, e.g. `harvardx`, `mitx`, `ibm` (mode=byUniversity) |
-| `courseUrls` | array | – | edX course URLs to scrape directly (mode=byUrl) |
-| `filterLevel` | string | – | Only include `Introductory`, `Intermediate`, or `Advanced` courses |
-| `filterCourseType` | string | – | Only include a specific course type, e.g. `Professional Certificate`, `MicroMasters` |
-| `filterIsFree` | boolean | `false` | Only return courses that are free to audit |
-| `filterLanguage` | string | – | ISO 639-1 language code, e.g. `en`, `es`, `fr` |
-| `maxItems` | integer | `50` | Maximum number of course records to return (1-1000) |
+| `mode` | string | `search` | `search`, `bySubject`, `byUniversity`, `byUrl`, or `all` |
+| `searchQuery` | string | `python programming` | Keyword for `mode=search` |
+| `subject` | string | `computer-science` | Subject slug for `mode=bySubject` |
+| `universitySlug` | string | – | Partner slug, key or full name, e.g. `harvardx`, `mitx`, `ibm`, `Harvard University` (`mode=byUniversity`) |
+| `courseUrls` | array | – | Public edX URLs for `mode=byUrl` |
+| `filterLevel` | string | – | `Introductory`, `Intermediate`, or `Advanced` |
+| `filterCourseType` | string | – | `Course`, `Professional Certificate`, `Executive Education`, `Masters`, `XSeries`, `MicroMasters`, `MicroBachelors`, `Bachelors`, `Certificate`, `Doctorate`, or `Professional Program` |
+| `filterIsFree` | boolean | `false` | Only courses that can be audited for free |
+| `filterLanguage` | string | – | ISO 639-1 code or language name, e.g. `en`, `es`, `fr`, `Chinese` |
+| `filterAvailability` | string | – | `Current`, `Upcoming`, or `Archived` |
+| `includeDetails` | boolean | `true` | Load instructors, runs, syllabus, prerequisites and audit pricing |
+| `maxItems` | integer | `50` | Maximum records to return (1–10,000) |
 
-### Example: search for Python courses
+`mode=byUrl` accepts course pages (`/learn/...`), professional certificates, XSeries, MicroMasters, MicroBachelors, master's, bachelor's, doctorate and executive-education pages on `www.edx.org`.
+
+### Examples
+
+Keyword search:
 
 ```json
 {
   "mode": "search",
-  "searchQuery": "python programming",
-  "maxItems": 20
+  "searchQuery": "machine learning",
+  "maxItems": 100
 }
 ```
 
-### Example: free computer science courses from Harvard
+Free introductory computer-science courses:
+
+```json
+{
+  "mode": "bySubject",
+  "subject": "computer-science",
+  "filterLevel": "Introductory",
+  "filterIsFree": true,
+  "maxItems": 200
+}
+```
+
+Everything Harvard offers, with instructors and start dates:
 
 ```json
 {
   "mode": "byUniversity",
   "universitySlug": "harvardx",
-  "filterCourseType": "Course",
-  "filterIsFree": true,
-  "maxItems": 50
+  "includeDetails": true,
+  "maxItems": 300
 }
 ```
 
-### Example: intermediate AI courses
-
-```json
-{
-  "mode": "bySubject",
-  "subject": "artificial-intelligence",
-  "filterLevel": "Intermediate",
-  "maxItems": 30
-}
-```
-
-### Example: specific course pages
+Specific course and program pages:
 
 ```json
 {
   "mode": "byUrl",
   "courseUrls": [
-    "https://www.edx.org/learn/python/the-university-of-california-san-diego-python-for-data-science"
+    "https://www.edx.org/learn/computer-science/harvard-university-cs50-s-introduction-to-computer-science",
+    "https://www.edx.org/certificates/professional-certificate/harvardx-computer-science-for-python-programming"
   ]
 }
 ```
 
+## Output per record
+
+| Field | Description |
+|---|---|
+| `courseId` | edX product UUID |
+| `objectId` | edX catalog object ID |
+| `title` | Course or program title |
+| `description` | Full description, HTML stripped |
+| `institution` | Primary university or company |
+| `institutions` | All partner institutions for multi-partner offerings |
+| `institutionLogoUrl` | Partner logo URL |
+| `institutionSlugs` | Partner URL slugs |
+| `partnerKeys` | edX partner keys, e.g. `HarvardX` |
+| `subject` | Primary subject |
+| `subjects` | All subject categories |
+| `subjectSlugs` | Subject URL slugs |
+| `level` | `Introductory`, `Intermediate`, or `Advanced` |
+| `levels` | All levels when a program spans several |
+| `durationWeeks` | Typical duration in weeks |
+| `durationWeeksMin` / `durationWeeksMax` | Duration range when edX publishes one |
+| `effortHoursPerWeekMin` / `effortHoursPerWeekMax` | Weekly effort range |
+| `pacing` | `self_paced` or `instructor_paced` |
+| `pacingTypes` | All pacing modes when more than one |
+| `language` | Primary language name |
+| `languages` | All languages |
+| `languageCode` | Run language code, e.g. `en-us` |
+| `transcriptLanguages` | Available transcript languages |
+| `availability` | Current enrollment status, e.g. `Current`, `Upcoming`, `Archived` |
+| `availabilityList` | All availability states |
+| `activeRunKey` | Identifier of the advertised course run |
+| `auditAvailable` | Whether an audit seat exists |
+| `isFree` | Whether the course can be audited for free |
+| `price` | Current price in `currency` |
+| `originalPrice` | Pre-discount price when discounted |
+| `currency` | Currency code, usually `USD` |
+| `priceRanges` | Program price range(s) |
+| `enrollmentCount` | Recent enrollment count |
+| `totalEnrollmentCount` | Lifetime enrollment count |
+| `ratingAverage` | Average learner rating |
+| `ratingCount` | Number of ratings |
+| `skills` | Skills covered |
+| `courseType` | `Course`, `Professional Certificate`, `Masters`, `MicroMasters`, `MicroBachelors`, `XSeries`, `Certificate`, `Bachelors`, `Doctorate`, `Executive Education`, or `Professional Program` |
+| `productCategory` | High-level edX product category |
+| `courseCount` | Number of courses in a program |
+| `courseUuids` | Course UUIDs inside a program |
+| `courses` | Courses inside a program, with title, ID and URL |
+| `programs` | Programs that contain a course, with title, type, URL and price |
+| `instructors` | Instructor objects with `name`, `title`, `bioUrl`, `imageUrl`, `slug` and `institution` |
+| `courseRuns` | Runs with key, start/end dates, enrollment window, pacing, effort, seats, prices, language, transcripts and instructors |
+| `prerequisites` | Prerequisite text |
+| `syllabus` | Syllabus text |
+| `whatYoullLearn` | Learning outcomes |
+| `faq` | Frequently asked questions text |
+| `videoUrl` | Course or program video URL |
+| `jobOutlook` | Program career-outlook statements |
+| `imageUrl` | Course or program image URL |
+| `courseUrl` | Public edX page URL |
+| `externalUrl` | External partner page when edX links one |
+| `startDate` | Course go-live/start date, ISO format |
+| `productCreatedAt` / `modifiedAt` / `lastUpdatedAt` | Catalog timestamps, ISO format |
+| `productSource` | Source label, usually `edX` |
+| `tags` | edX catalog tags |
+| `isPartOfProgram` / `isBundle` | Catalog membership flags |
+| `enrollmentOpen` | Whether a published run is currently enrollable |
+| `sourceUrl` | Page or search this record was discovered from |
+| `recordType` | Always `course` |
+| `scrapedAt` | UTC scrape timestamp |
+
 ## Use cases
 
-- **Course discovery tools** — power a search or comparison feature over edX's catalog
-- **EdTech market research** — compare pricing, duration and enrollment across subjects or institutions
-- **Curriculum planning** — survey what universities and companies teach on a given topic and at what level
-- **Skills-gap analysis** — aggregate the `skills` field across many courses to map what a subject actually teaches
-- **Lead generation for corporate training** — pull Professional Certificate and Executive Education listings by subject
+- **Course aggregators** — keep an internal catalog of edX courses, certificates and degrees up to date
+- **Market and curriculum research** — compare price, duration, effort and enrollment across subjects or universities
+- **Skills-gap analysis** — aggregate `skills` and `whatYoullLearn` across a subject
+- **Partner monitoring** — track a university's complete edX portfolio, new launches and archived courses
+- **Lead generation** — pull Professional Certificate, Executive Education and degree listings by subject
+
+## Data source and reliability
+
+The actor reads edX's public catalog search index and public detail endpoints. It needs no user credentials and no proxy configuration. Requests retry automatically on rate limits and transient server errors, and course-detail batches are re-fetched individually if edX returns a partial batch.
 
 ## FAQ
 
-**Which subjects can I browse?**
-Any of edX's subject categories, including Computer Science, Data Analysis & Statistics, Artificial Intelligence, Business & Management, Engineering, Health & Safety, Math, Physics, Social Sciences, and Language, selectable via the `subject` dropdown.
+**Do I need a proxy or an edX account?**
+No. The actor reads public edX catalog data and runs with zero credentials and zero proxy setup.
 
-**How do I get courses from one specific university?**
-Use `mode: "byUniversity"` with that institution's slug, e.g. `harvardx`, `mitx`, `berkeleyx`, `microsoft`, `ibm`.
+**Which universities can I browse?**
+Any edX partner — use the partner slug or key (`harvardx`, `mitx`, `berkeleyx`, `ibm`, `microsoft`) or the full institution name.
 
-**Are free courses available?**
-Many edX courses are free to audit, typically with a paid option for a certificate. Set `filterIsFree: true` to return only the free ones.
+**Does it cover programs and degrees, not just single courses?**
+Yes. The catalog modes and URL mode include professional certificates, XSeries, MicroMasters, MicroBachelors, Executive Education, bachelor's, master's and doctoral programs, with `filterCourseType` to narrow to one.
 
-**Does this cover Professional Certificates, MicroMasters, Boot Camps and Degrees, not just single courses?**
-Yes — edX lists all of these course types in the same catalog, and `filterCourseType` lets you narrow results to one of them.
+**Why do some records lack `instructors`, `syllabus` or `prerequisites`?**
+edX doesn't publish every field for every listing. Missing fields are omitted rather than returned as null. Set `includeDetails: false` for a faster listing-only run.
 
-**Why do some records lack `price`, `enrollmentCount`, or `skills`?**
-edX doesn't publish every field for every course — for example, some courses don't disclose enrollment numbers, and not every listing has an associated skills list. Missing fields are simply left out of the record.
+**What does `filterIsFree` mean?**
+It returns courses with a free audit seat. Paid verified certificates, programs and degrees are excluded.
 
-**Is this affiliated with edX or 2U?**
-No. This is an independent tool that reads edX's own publicly published course listings; it isn't operated by, or affiliated with, edX or 2U.
+**How many records can one run return?**
+Up to 10,000. Below 1,000 results the actor pages the edX search index in relevance order. Above 1,000 it partitions the catalog by creation date so every matching record can be collected.
+
+**Why is a very large run not relevance-ranked?**
+The search index caps offset paging at 1,000 hits. For larger requests the actor partitions the catalog and collects every partition; the resulting order is the partition order, not a single global relevance ranking.
 
 **How fresh is the data?**
-Every run reads the current catalog state directly from edX, so pricing, availability and enrollment reflect what's live at run time.
+Each run reads the current edX catalog and detail endpoints, so prices, runs, dates and enrollment reflect the live site at run time.
+
+**Is this affiliated with edX or 2U?**
+No. This is an independent tool that reads edX's publicly published catalog data.

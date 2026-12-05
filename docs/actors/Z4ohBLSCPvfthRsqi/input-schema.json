@@ -1,58 +1,92 @@
 {
-  "description": "Search edX courses, browse by subject or university, or fetch a specific course URL.",
+  "description": "Search the edX catalog by keyword, subject or university, browse the full catalog, or fetch specific edX course and program pages. Add level, course type, language, availability and free-audit filters.",
   "properties": {
     "courseUrls": {
       "default": [],
-      "description": "List of edX course URLs to scrape. E.g. https://www.edx.org/learn/python/the-university-of-california-san-diego-python-for-data-science",
+      "description": "Public edX course, program, certificate, masters or executive-education URLs to scrape. Used when mode=byUrl.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Course URLs (mode=byUrl)",
+      "title": "edX URLs",
       "type": "array"
+    },
+    "filterAvailability": {
+      "default": "",
+      "description": "Only include offerings with this enrollment status.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Current",
+        "Upcoming",
+        "Archived"
+      ],
+      "enumTitles": [
+        "Any availability",
+        "Currently open",
+        "Upcoming",
+        "Archived"
+      ],
+      "prefill": "",
+      "title": "Availability",
+      "type": "string"
     },
     "filterCourseType": {
       "default": "",
-      "description": "Only include courses of this type.",
+      "description": "Only include this type of edX offering.",
       "editor": "select",
       "enum": [
         "",
         "Course",
         "Professional Certificate",
+        "Executive Education",
+        "Masters",
+        "XSeries",
         "MicroMasters",
         "MicroBachelors",
-        "Executive Education",
-        "Boot Camp",
-        "Degree"
+        "Bachelors",
+        "Certificate",
+        "Doctorate",
+        "Professional Program",
+        "Degree",
+        "Boot Camp"
       ],
       "enumTitles": [
         "Any type",
         "Course",
         "Professional Certificate",
-        "MicroMasters",
-        "MicroBachelors",
         "Executive Education",
-        "Boot Camp",
-        "Degree"
+        "Master's degree",
+        "XSeries program",
+        "MicroMasters program",
+        "MicroBachelors program",
+        "Bachelor's degree",
+        "Certificate",
+        "Doctorate",
+        "Professional Program",
+        "Degree (legacy: bachelors, masters, doctorate)",
+        "Boot Camp (no longer offered)"
       ],
       "prefill": "",
-      "title": "Filter by course type",
+      "title": "Course type",
       "type": "string"
     },
     "filterIsFree": {
       "default": false,
-      "description": "If true, only return courses that are free to audit.",
+      "description": "If true, only return courses that can be audited for free. Paid programs and degrees are excluded.",
       "prefill": false,
-      "title": "Free courses only",
+      "title": "Free-to-audit only",
       "type": "boolean"
     },
     "filterLanguage": {
-      "description": "2-letter ISO 639-1 language code. E.g. 'en', 'es', 'fr', 'de', 'zh'. Leave empty for all languages.",
+      "default": "",
+      "description": "ISO 639-1 language code, e.g. 'en', 'es', 'fr', 'zh'. Full language names such as 'Spanish' are also accepted. Leave empty for all languages.",
       "editor": "textfield",
-      "title": "Filter by language (ISO 639-1)",
+      "prefill": "",
+      "title": "Language",
       "type": "string"
     },
     "filterLevel": {
       "default": "",
-      "description": "Only include courses of this difficulty level.",
+      "description": "Only include courses and programs at this level.",
       "editor": "select",
       "enum": [
         "",
@@ -67,33 +101,42 @@
         "Advanced"
       ],
       "prefill": "",
-      "title": "Filter by level",
+      "title": "Difficulty level",
       "type": "string"
+    },
+    "includeDetails": {
+      "default": true,
+      "description": "Fetch edX detail pages for instructors, course runs, start dates, prerequisites, syllabus, audit pricing and program membership. Turn off for a faster, lighter listing-only run.",
+      "prefill": true,
+      "title": "Load course details",
+      "type": "boolean"
     },
     "maxItems": {
       "default": 50,
-      "description": "Maximum number of course records to output.",
-      "maximum": 1000,
+      "description": "Maximum number of course or program records to output.",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
     "mode": {
       "default": "search",
-      "description": "What to scrape.",
+      "description": "Choose how to find edX courses and programs.",
       "editor": "select",
       "enum": [
         "search",
         "bySubject",
         "byUniversity",
-        "byUrl"
+        "byUrl",
+        "all"
       ],
       "enumTitles": [
-        "Search courses (text search)",
-        "Browse by subject/topic",
-        "Browse by university/institution",
-        "Scrape a specific course URL"
+        "Search by keyword",
+        "Browse by subject",
+        "Browse by university",
+        "Scrape specific edX URLs",
+        "Browse the whole catalog"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -101,7 +144,7 @@
     },
     "searchQuery": {
       "default": "python programming",
-      "description": "Free-text search query (mode=search). E.g. 'python programming', 'machine learning', 'data science'.",
+      "description": "Keyword to search for, e.g. 'python programming', 'machine learning', 'data science'. Used when mode=search.",
       "editor": "textfield",
       "prefill": "python programming",
       "title": "Search query",
@@ -109,10 +152,12 @@
     },
     "subject": {
       "default": "computer-science",
-      "description": "edX subject slug to browse. Used when mode=bySubject.",
+      "description": "edX subject category to browse. Used when mode=bySubject.",
       "editor": "select",
       "enum": [
+        "art-culture",
         "artificial-intelligence",
+        "biology-life-sciences",
         "business-management",
         "chemistry",
         "communication",
@@ -140,15 +185,20 @@
         "physics",
         "science",
         "social-sciences",
+        "sustainability",
+        "philanthropy",
+        "architecture",
         "statistics-data-science"
       ],
       "enumTitles": [
+        "Art & Culture",
         "Artificial Intelligence",
+        "Biology & Life Sciences",
         "Business & Management",
         "Chemistry",
-        "Communication",
+        "Communications",
         "Computer Science",
-        "Data Analysis & Statistics",
+        "Data Analysis",
         "Design",
         "Economics & Finance",
         "Education & Teacher Training",
@@ -170,16 +220,19 @@
         "Philosophy & Ethics",
         "Physics",
         "Science",
-        "Social Sciences",
-        "Statistics & Data Science"
+        "Social Science",
+        "Sustainability",
+        "Philanthropy",
+        "Architecture",
+        "Data Analysis (legacy)"
       ],
-      "title": "Subject / topic (mode=bySubject)",
+      "title": "Subject",
       "type": "string"
     },
     "universitySlug": {
-      "description": "edX university/institution slug, e.g. 'harvardx', 'mitx', 'berkeleyx', 'microsoft', 'ibm'. Used when mode=byUniversity.",
+      "description": "edX university/institution slug, partner key or full name, e.g. 'harvardx', 'mitx', 'berkeleyx', 'microsoft', 'ibm', 'Harvard University'. Used when mode=byUniversity.",
       "editor": "textfield",
-      "title": "University slug (mode=byUniversity)",
+      "title": "University",
       "type": "string"
     }
   },
@@ -187,6 +240,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "edX Course Scraper Input",
+  "title": "edX Course Catalog Input",
   "type": "object"
 }

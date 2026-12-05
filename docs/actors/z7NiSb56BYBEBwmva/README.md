@@ -4,127 +4,181 @@
 
 # EstateSales.net Estate & Moving Sale Listings Scraper
 
-Scrape **EstateSales.net** — the largest directory of estate sales, moving sales, and auctions across the US. Search by state, city, or ZIP code, filter by the site's real sale-type taxonomy (estate sales, auctions, moving sales, online-only auctions, and more), filter by date range, or pull the site's nationally-featured sales. No login, no API key.
+Find US estate sales, moving sales, auctions, and online estate auctions on **EstateSales.net** — by state, city, ZIP code, map radius, or keyword. Get sale dates, company contact details, released street addresses, full descriptions, terms, every sale session, photo galleries, and live status. Or run it on a schedule as a new-sale watcher with Slack and webhook alerts. No login, no API key, no browser.
 
-## What this actor does
+## What you can do
 
-- **Two modes:** `search` (state / city / ZIP) and `nationallyFeatured` (curated cross-country list, no location required)
-- **15 real sale types** — the site's own taxonomy, from "Estate Sales" to "Online-Only Auctions"
-- **Date-range filtering** — only return sales active within a given window
-- **All 50 US states + DC**
-- **Empty fields are omitted** — every record only contains what EstateSales.net actually published for that sale
+- **Search by location** — one state, several states, a city, one ZIP, several ZIPs, or a latitude/longitude point with a radius up to 500 miles
+- **Search by keyword** — titles and descriptions, e.g. "mid century", "jewelry", "tools", combined with any location filter
+- **Search the whole country** — set the state to "All US states" and leave city/ZIP/keyword empty to fetch every active US sale
+- **Nationally featured sales** — this week's curated list, or every sale ever nationally featured
+- **Paste sale links or IDs** — fetch exact sales, including expired ones you still have the link for
+- **15 real sale types** — the site's own categories, from Estate Sales to Online-Only Auctions
+- **Date-range filtering** — only sales running inside a given window
+- **Four sort orders** — date then time, distance, date then distance, or newest listings
+- **Monitor mode** — on a schedule, emits only sales that were not in the previous run for the same search
+- **Alerts** — optional webhook and Slack messages for each new sale
+- **Complete photos** — exact photo count always, plus gallery URLs up to a cap you choose
 
-## Output per sale listing
+## Output per sale
 
-- `saleId` — EstateSales.net's internal sale ID
-- `title` — sale title
-- `description` — full sale description
-- `saleTypeName` — real sale-type category (Estate Sales, Moving Sales, Auctions, etc.)
-- `startDate`, `endDate` — sale date range (`YYYY-MM-DD`)
-- `startDateTime`, `endDateTime` — full local start/end timestamps
-- `lengthInDays` — how many days the sale runs
-- `sessions[]` — per-day date/start-time/end-time breakdown, for multi-day sales
-- `statusMessage` — human-readable status (e.g. "starts today!")
-- `terms` — the seller's stated payment/sale terms
-- `auctionUrl` — link to the external auction platform, for auction-hosted sales
-- `videoUrl` — walkthrough video link, when the seller provided one
-- `isMarketplaceSale` — true for EstateSales.net's own online marketplace/bidding sales
-- `city`, `state`, `zipCode` — sale location
-- `address` — street address, only once the seller has made it public
-- `latitude`, `longitude` — coordinates, when published
-- `sellerName`, `sellerPhone`, `sellerIsCompany` — seller/company contact info, when shown
-- `photoCount` — number of photos in the sale's gallery
-- `thumbnailUrl` — preview image
-- `isFeatured` — true if locally, regionally, or nationally featured
-- `sourceUrl` — canonical EstateSales.net listing URL
-- `recordType: "estateSale"`, `scrapedAt`
+- `saleId`, `title`, `sourceUrl`, `recordType`, `scrapedAt`
+- `saleTypeName`, `saleTypeCode`, `description`, `descriptionExcerpt`, `terms`
+- `startDate`, `endDate`, `startDateTime`, `endDateTime` (local), `startUtcDateTime`, `endUtcDateTime`, `lengthInDays`, `sessions[]`
+- `statusMessage`, `saleScheduleName`, `hasStarted`, `isOver`
+- `city`, `state`, `zipCode`, `address`, `fullAddress`, `directions`, `latitude`, `longitude`, `distanceMiles`
+- `sellerName`, `sellerPhone`, `phoneNumbers[]`, `sellerIsCompany`
+- `companyId`, `companyWebsite`, `companyLogoUrl`, `companyPageUrl`, `companyIsTrusted`, `companyHasConsignment`, `companyRecentSalesCount`, `companyTotalSalesCount`
+- `auctionUrl`, `videoUrl`, `itemCount`, `isMarketplaceSale`
+- `photoCount`, `mainImageUrl`, `thumbnailUrl`, `imageUrls[]`
+- `isFeatured`, `isNationallyFeaturedThisWeek`, `isRegionallyFeaturedThisWeek`, `isLocallyFeatured`
+- `firstPublishedAt`, `lastModifiedAt`, `addressRevealedAt`
+- Monitor mode adds `isNew` and `firstSeenAt`
+
+Empty fields are omitted — every record contains only what EstateSales.net actually published for that sale.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search` / `nationallyFeatured` |
-| `state` | string | `CA` | 2-letter US state code (mode=search) |
-| `city` | string | `Los Angeles` | City name within the state; leave blank to browse the whole state |
-| `zipCode` | string | – | 5-digit ZIP; sorts results by distance (requires `city`) |
-| `saleType` | string | `all` | One of the 15 real EstateSales.net sale-type categories, or `all` |
-| `dateFrom` | string | – | Only include sales active on/after this date (`YYYY-MM-DD`) |
-| `dateTo` | string | – | Only include sales active on/before this date (`YYYY-MM-DD`) |
-| `maxItems` | int | `20` | Hard cap on emitted listings (1–200) |
-| `proxyConfiguration` | object | AUTO | Apify proxy configuration (optional; the site has no anti-bot protection) |
+| `mode` | string | `search` | `search`, `nationallyFeatured`, or `byUrls` |
+| `searchTerm` | string | – | Keyword over sale titles/descriptions; combine with location or search nationwide |
+| `state` | string | `ALL` | Two-letter US state code, or `ALL` for every active US state |
+| `states` | array | `[]` | Fetch several states; replaces `state` when non-empty |
+| `city` | string | – | City name within the state |
+| `zipCode` | string | – | One 5-digit ZIP; works alone or with a city for distance |
+| `zipCodes` | array | `[]` | Several 5-digit ZIPs |
+| `latitude`, `longitude` | number | – | Map point for a radius search |
+| `radiusMiles` | integer | `0` | Miles around the point/ZIP/city; `0` = exact location |
+| `featuredScope` | string | `thisWeek` | `thisWeek` or `anyWeek` (featured mode) |
+| `saleType` | string | `all` | 15 real EstateSales.net sale types |
+| `dateFrom`, `dateTo` | string | – | Sale window (`YYYY-MM-DD`) |
+| `sortBy` | string | `dateThenTime` | `dateThenTime`, `distance`, `dateThenDistance`, `newlyListed` |
+| `maxItems` | integer | `20` | Hard cap; `0` = every matching sale |
+| `fetchDetails` | boolean | `true` | Add description, terms, every session, photo gallery |
+| `includePictures` | boolean | `true` | Emit gallery image URLs when details are on |
+| `maxPicturesPerSale` | integer | `20` | Gallery URL cap; `0` = every picture |
+| `monitorMode` | boolean | `false` | Emit only sales new since the previous run of this search |
+| `alertOnNewSale` | boolean | `false` | Send alerts for new sales in monitor mode |
+| `webhookUrl` | string | – | One JSON body per new sale |
+| `slackWebhookUrl` | string | – | Slack incoming-webhook message per new sale |
+| `saleUrls` | array | `[]` | Sale links or numeric IDs (byUrls mode) |
+| `requestConcurrency` | integer | `5` | Parallel detail fetches (1–10) |
+| `proxyConfiguration` | object | AUTO | Optional; the site works without a proxy |
 
-### Example: browse a city
+### Examples
+
+Sales near a ZIP this weekend:
 
 ```json
 {
   "mode": "search",
-  "state": "CA",
-  "city": "Los Angeles",
-  "maxItems": 20
-}
-```
-
-### Example: estate sales near a ZIP code this weekend
-
-```json
-{
-  "mode": "search",
-  "state": "CA",
-  "city": "Beverly Hills",
   "zipCode": "90210",
-  "saleType": "estateSales",
-  "dateFrom": "2026-07-04",
-  "dateTo": "2026-07-05",
-  "maxItems": 30
+  "radiusMiles": 25,
+  "dateFrom": "2026-12-05",
+  "dateTo": "2026-12-07",
+  "maxItems": 50
 }
 ```
 
-### Example: browse an entire state
+Keyword search across two states:
+
+```json
+{
+  "mode": "search",
+  "states": ["CA", "TX"],
+  "searchTerm": "mid century",
+  "saleType": "estateSales",
+  "maxItems": 100
+}
+```
+
+A map-radius sweep around Dallas:
+
+```json
+{
+  "mode": "search",
+  "latitude": 32.7767,
+  "longitude": -96.7970,
+  "radiusMiles": 50,
+  "sortBy": "distance",
+  "maxItems": 200
+}
+```
+
+New-sale watcher for one city, with Slack:
 
 ```json
 {
   "mode": "search",
   "state": "TX",
-  "maxItems": 50
+  "city": "Dallas",
+  "monitorMode": true,
+  "alertOnNewSale": true,
+  "slackWebhookUrl": "https://hooks.slack.com/services/…"
 }
 ```
 
-### Example: nationally-featured sales
+Exact sales from links:
 
 ```json
 {
-  "mode": "nationallyFeatured",
-  "maxItems": 25
+  "mode": "byUrls",
+  "saleUrls": [
+    "https://www.estatesales.net/CA/Beverly-Hills/90210/5156532",
+    "5175129"
+  ]
 }
 ```
 
+## Monitor mode and alerts
+
+Turn on `monitorMode` and run the actor on a schedule (for example every 6–12 hours). The first run records every sale in the scope; later runs emit only sales that were not seen before for that same search. Add `alertOnNewSale` plus a `webhookUrl` or `slackWebhookUrl` to be notified per new sale. The scope is fingerprinted from all search fields, so different saved searches keep independent state.
+
+For email alerts, use an Apify integration or a webhook endpoint that forwards to email. This actor sends webhook and Slack alerts directly.
+
 ## Use cases
 
-- **Estate-sale hunting** — find upcoming sales near you by city or ZIP
-- **Auction discovery** — filter specifically for auctions or online-only auctions
-- **Reseller sourcing** — track moving sales, buyouts, and liquidations for resale inventory
-- **Market research** — monitor estate-sale company activity by state or metro area
-- **Weekend planning** — filter by date range to find sales happening this weekend
+- **Estate-sale hunting** — catch new sales near home before the weekend crowd
+- **Reseller sourcing** — monitor liquidations, buyouts, and online auctions by keyword
+- **Auction discovery** — filter to auctions or online-only auctions in a radius
+- **Market research** — compare sale volume and company activity across states and metros
+- **Lead generation** — build lists of estate-sale companies with phone, website, and profile links
 
 ## FAQ
 
 **What is the data source?**
-EstateSales.net, a public directory of estate sales, moving sales, and auctions across the US.
+EstateSales.net, a public US directory of estate, moving, and auction sales.
 
-**Do I need an account?**
-No. All listing data returned by this actor is publicly visible without logging in. EstateSales.net offers optional free registration for email alerts, which this actor does not use or require.
+**Do I need an account or a login?**
+No. Only publicly visible listing data is returned.
 
-**Why do some listings have no address?**
-Sellers can choose to reveal the exact address only after a set time (often the morning of the sale). Until then, `address` is omitted and only city/state/ZIP are available.
+**Why is the street address missing on some sales?**
+Sellers can schedule when the exact address becomes public, often the morning of the sale. Until then the site itself shows only city/state/ZIP, so the actor omits `address` and still returns `city`, `state`, `zipCode`, and coordinates. `addressRevealedAt` shows the scheduled reveal time when one is set.
 
-**What does searching by state only (no city) return?**
-It browses across the state's metro areas, collecting sales from each until `maxItems` is reached — useful for a broad statewide sweep.
+**Why is a company phone missing?**
+The site only publishes a phone when the company chooses to show it. Private sellers are never identified beyond city/state/ZIP.
 
-**How current is the data?**
-Listings reflect what's live on EstateSales.net at the time the actor runs.
+**Can I search only ZIP without a city?**
+Yes. `zipCode` works on its own. Add `radiusMiles` to widen the search around that ZIP.
+
+**Can I search by keyword and location together?**
+Yes. Set both and the keyword is applied inside the chosen state, city, ZIP, or radius. With full details on, every emitted row is checked against the full description and terms (all query words must appear). With full details off, matching uses the visible listing text and title only.
+
+**What happens if there are more new sales than `maxItems` in monitor mode?**
+Nothing is dropped. Delivered sales are remembered; the rest stay pending and are emitted on the next runs, even if newer sales appear in between. Set `maxItems` to `0` to drain the whole backlog in one run.
+
+**How many photos can I get?**
+`photoCount` is always the exact total. `imageUrls` returns up to `maxPicturesPerSale` gallery links; set it to `0` for every picture. Very large galleries (hundreds of photos) make the output much bigger, so the cap is on by default.
+
+**Does monitor mode re-send old sales?**
+No. It keeps its own record of the sales already seen for that search and emits only new ones. The first run is the baseline.
+
+**Can I fetch an expired sale?**
+Yes, if you have its link or numeric ID — use `byUrls` mode.
+
+**Can I get marketplace items or company directories?**
+This actor focuses on sale listings. Marketplace item lots and the company directory are separate datasets and are not included.
 
 **Is this affiliated with EstateSales.net?**
-No, this is an independent third-party actor that reads EstateSales.net's public pages.
-
-**Can I combine sale type and date filters?**
-Yes — `saleType`, `dateFrom`, and `dateTo` all combine with `state`/`city`/`zipCode` in `search` mode.
+No, this is an independent third-party tool that reads publicly available listing pages.

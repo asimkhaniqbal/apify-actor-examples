@@ -4,15 +4,15 @@
 
 # Clutch.co Agency Profile & Review Lookup
 
-Look up full agency profiles from [Clutch.co](https://clutch.co), the B2B marketplace where companies review software developers, marketing agencies and other service providers. Paste a list of Clutch profile URLs and get back ratings, verified reviews, pricing, service mix, industry focus and contact details for each one.
+Pull structured B2B agency data from [Clutch.co](https://clutch.co): ratings, verified client reviews, pricing, offices, social profiles, services, industries and client mix. Start from agencies you already know, or walk any Clutch category or location directory and turn it into a lead list.
 
 ## What this actor does
 
-- Fetches one or more Clutch.co agency profile pages directly by URL
-- Returns ratings, review counts, verified client reviews, pricing and location for each agency
-- Breaks down each agency's service lines, industries served, client-size mix and technology focus areas by percentage
-- Skips URLs that redirect away from a real profile page (e.g. to a listing or homepage) instead of saving a junk record
-- Leaves out any field an agency's profile page doesn't provide, rather than returning it empty
+- **Look up agencies by profile URL** — paste `https://clutch.co/profile/<agency>` links and get one full record per agency.
+- **Export directory pages** — paste category, location or filtered directory URLs (for example `https://clutch.co/developers` or a URL copied after choosing filters) and the actor follows the directory's own pagination.
+- **Enrich directory results** — open every agency found in a listing to add its offices, social profiles, pricing snapshot and reviews. Turn this off for a fast card-only export.
+- **Read client reviews** — review text, reviewer role, industry, location, client size, project size and length, overall rating plus quality, schedule, cost and willingness-to-refer scores, and the full interview sections when Clutch publishes them.
+- **Skip junk** — redirects, blocked pages and non-profile pages are not saved as fake records. Fields an agency does not publish are omitted, not filled with placeholders.
 
 ## Output per agency
 
@@ -20,39 +20,58 @@ Look up full agency profiles from [Clutch.co](https://clutch.co), the B2B market
 |---|---|
 | `name` | Agency name |
 | `url` | Clutch profile URL |
-| `tagline` | Agency tagline / headline |
-| `website` | Agency's own website URL |
+| `tagline` | Headline shown on the profile |
+| `website` | Agency's own website |
 | `logo` | Logo image URL |
-| `description` | Full company description |
-| `rating` | Overall rating, 0-5 |
-| `reviewCount` | Total number of reviews on Clutch |
-| `verificationStatus` | Clutch verification status, e.g. `Clutch Verified` |
+| `description` | Company description from the profile |
+| `rating` | Overall client rating, 0–5 |
+| `reviewCount` | Total reviews on Clutch |
+| `verificationStatus` | Clutch verification / badge shown on the profile |
 | `minProjectSize` | Minimum project size, e.g. `$50,000+` |
-| `averageHourlyRate` | Hourly rate range, e.g. `$100 - $149 / hr` |
-| `priceRange` | Price range as published in the profile's structured data |
-| `employees` | Employee count range, e.g. `1-10 Employees` |
+| `averageHourlyRate` | Hourly rate band, e.g. `$100 - $149 / hr` |
+| `employees` | Employee range |
+| `priceRange` | Price band from the profile's structured data |
+| `telephone` | Primary phone number |
 | `foundingDate` | Year founded |
-| `country` | Country code, e.g. `US` |
-| `city` | City |
-| `region` | State / region |
-| `postalCode` | Postal code |
-| `streetAddress` | Street address |
-| `telephone` | Contact phone number |
-| `services` | Service lines with `{name, percent}` breakdown |
-| `focus` | Technology focus groups as `{title, values: [{name, percent}]}` — AI expertise, mobile platforms, frameworks, etc. |
-| `industries` | Industries served, as `{name, percent}` |
-| `clientSizes` | Client size breakdown, e.g. Small Business, Midmarket, Enterprise, each with a `percent` |
-| `reviews` | Up to 10 recent reviews, as `{name, datePublished, author, rating, reviewBody}` |
-| `scrapedAt` | ISO 8601 timestamp of the scrape |
+| `country`, `city`, `region`, `postalCode`, `streetAddress` | Primary office |
+| `locations` | Every office with label, address parts, phone and employee range |
+| `socialLinks` | LinkedIn, Facebook, X, Instagram and other profile links |
+| `services` | Service lines with percentage of work and certification flag |
+| `focus` | Technology focus groups with percentage breakdowns |
+| `industries` | Industries served with percentage breakdowns |
+| `clientSizes` | Small business, midmarket and enterprise mix |
+| `costRating` | Average client rating for cost, 0–5 |
+| `pricingSummary` | Clutch's summary of what clients say about pricing |
+| `mostCommonProjectSize` | Most frequently reported project size |
+| `mostCommonProjectSizeReviews` | Number of reviews behind that project-size figure |
+| `reviews` | Client reviews, newest first (see below) |
+| `isSponsored` | `true` when the agency was a sponsored directory placement |
+| `scrapedAt` | ISO 8601 scrape timestamp |
+
+### Review fields
+
+Each review includes `name` (project title), `datePublished`, `author`, `rating`, `reviewBody`,
+`quote`, `summary`, `feedback`, `services`, `focusAreas`, `projectSize`, `projectLength`,
+`qualityRating`, `scheduleRating`, `costRating`, `willingnessToReferRating`, `verified`,
+`reviewerName`, `reviewerPosition`, `reviewerIndustry`, `reviewerLocation`, `reviewerClientSize`,
+`reviewType`, `url`, and — when Clutch publishes the interview — `background`, `challenge`,
+`solution` and `results`.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `companyUrls` | array | – | Clutch.co profile URLs to scrape |
-| `maxItems` | integer | `20` | Maximum number of profiles to scrape (1-500) |
+| `companyUrls` | array | – | Agency profile URLs to scrape |
+| `directoryUrls` | array | – | Clutch category, location or filtered directory URLs |
+| `maxItems` | integer | `20` | Maximum agency records to save (1–1000) |
+| `includeProfileDetails` | boolean | `true` | Load each directory result's full profile |
+| `includeReviews` | boolean | `true` | Add client reviews |
+| `maxReviewsPerProfile` | integer | `20` | Reviews per agency (0–200, newest first) |
 
-### Example input
+Provide at least one `companyUrls` or `directoryUrls` value. Both can be used in the same run;
+duplicate agencies are saved once.
+
+### Example input — agencies you know
 
 ```json
 {
@@ -60,40 +79,67 @@ Look up full agency profiles from [Clutch.co](https://clutch.co), the B2B market
     "https://clutch.co/profile/toptal",
     "https://clutch.co/profile/cleveroad"
   ],
-  "maxItems": 5
+  "maxItems": 10,
+  "maxReviewsPerProfile": 20
+}
+```
+
+### Example input — a filtered directory
+
+```json
+{
+  "directoryUrls": [
+    "https://clutch.co/developers/united-states"
+  ],
+  "maxItems": 100,
+  "includeProfileDetails": true,
+  "includeReviews": false
 }
 ```
 
 ## Use cases
 
-- **B2B lead generation** — build a shortlist of agencies by service line and rating
-- **Competitive intelligence** — compare pricing, size and specialization against named competitors
-- **Market research** — study service, industry and client-size trends across a set of agencies
-- **Partnership discovery** — identify verified agencies serving a specific industry
-- **Procurement and vendor research** — gather structured profile data to support an RFQ shortlist
+- **B2B lead generation** — build a shortlist of agencies from a category, country or city.
+- **Vendor benchmarking** — compare rates, minimum project sizes, team sizes and review scores.
+- **Competitive intelligence** — track how competing agencies present services and pricing.
+- **Review research** — mine reviewer roles, project sizes and interview text for buyer pain points.
+- **Procurement** — export a structured dataset for an RFQ long list.
 
 ## FAQ
 
-**How many reviews does this return per agency?**
-Up to 10 recent reviews per profile, from the data Clutch itself publishes on the profile page. The agency's full review total is still reported in `reviewCount`.
+**How do I filter a directory by country, city, budget or service?**
+Open the directory on Clutch, choose the filters in the page UI, then copy the URL from your
+browser into `directoryUrls`. The actor keeps every filter encoded in that URL.
 
-**What happens if a URL doesn't point to a real profile?**
-URLs that redirect to a category listing or the Clutch homepage are detected and skipped — only genuine agency profiles are saved.
+**How many agencies can one run return?**
+Up to your `maxItems` setting (1–1000). Clutch category directories contain more than a thousand
+pages; the actor walks them in order until it reaches `maxItems` or the directory ends.
 
-**Can I browse a Clutch category or location directory instead of listing URLs?**
-Not with this actor — it's built for looking up specific agencies you already know the profile URL for. Provide each profile's URL in `companyUrls`.
+**How many reviews are available per agency?**
+Clutch renders reviews ten at a time. The actor follows those pages up to
+`maxReviewsPerProfile`, newest first. Set it to `0` or turn off `includeReviews` for faster runs.
 
-**Why do some agencies have no `minProjectSize`, `averageHourlyRate`, or `foundingDate`?**
-Not every agency discloses these details on Clutch. The field is left out of the record rather than shown as empty.
+**Why do some agencies have no reviews, social links or pricing summary?**
+Those sections are optional on Clutch and are omitted when the agency hasn't published them.
+Every saved record has the fields that were actually present on the page.
 
-**What are `services`, `focus`, `industries`, and `clientSizes`?**
-These are the percentage breakdowns Clutch agencies self-report on their profile — which service lines they do the most work in, their technology specialties, which industries they serve, and what size of client they typically work with.
+**Do I need a Clutch account, cookie or API key?**
+No. The actor reads public profile and directory pages and picks its own connection method.
+
+**What happens if Clutch blocks the run?**
+The actor tries direct access first, then automatic proxy rotation, and only then a browser
+fallback. If every page is refused, the run fails with a clear status message instead of saving a
+fake "blocked" record.
+
+**Does this return email addresses or decision-maker names?**
+No. Clutch does not publish agency email addresses or named decision-makers on public profiles.
+The actor returns the website, phone numbers and social profiles that are public. Reviewer names
+are only shown when Clutch itself publishes them (many are anonymous).
+
+**Can I use Clutch search-result pages?**
+The actor is built for category, location and filtered directory URLs plus direct profile URLs.
+Clutch's keyword search page is rendered client-side and only shows a handful of agencies per
+query, so use the matching category directory instead for complete coverage.
 
 **Is this affiliated with Clutch.co?**
-No. This is an independent tool that reads Clutch's own publicly published profile pages; it isn't operated by, or affiliated with, Clutch.co.
-
-**Do I need a Clutch account or API key?**
-No — profile pages are publicly viewable, and this actor needs no login or key to read them.
-
-**What happens if Clutch blocks every URL in a run?**
-If none of the requested profiles can be fetched, the run saves a single record noting that Clutch.co blocked access (`status`, `site`, `reason`, `scrapedAt`) instead of returning an empty dataset with no explanation.
+No. It is an independent tool that reads Clutch's publicly published pages.

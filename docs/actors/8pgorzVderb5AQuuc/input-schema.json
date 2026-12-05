@@ -1,7 +1,7 @@
 {
   "properties": {
     "companyUrls": {
-      "description": "Direct Clutch.co profile URLs to scrape (e.g., https://clutch.co/profile/toptal).",
+      "description": "Clutch.co agency profile URLs to scrape, e.g. https://clutch.co/profile/toptal. Each URL returns one full agency record.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -9,22 +9,51 @@
       "prefill": [
         "https://clutch.co/profile/toptal"
       ],
-      "title": "Company Profile URLs",
+      "title": "Agency Profile URLs",
       "type": "array"
+    },
+    "directoryUrls": {
+      "description": "Clutch.co category, location or filtered directory URLs, e.g. https://clutch.co/developers or https://clutch.co/developers/united-states. Copy the URL from your browser after choosing filters. The actor follows the directory's pagination automatically.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "title": "Directory Page URLs",
+      "type": "array"
+    },
+    "includeProfileDetails": {
+      "default": true,
+      "description": "When on, every agency found in a directory page is opened and enriched with its full profile: all offices, social links, services, pricing snapshot and reviews. Turn off for a fast listing export with the fields shown on the directory card.",
+      "prefill": true,
+      "title": "Load Full Profiles for Directory Results",
+      "type": "boolean"
+    },
+    "includeReviews": {
+      "default": true,
+      "description": "Add the written client reviews shown on each profile, with reviewer details, project details and quality, schedule, cost and referral scores.",
+      "prefill": true,
+      "title": "Include Client Reviews",
+      "type": "boolean"
     },
     "maxItems": {
       "default": 20,
-      "description": "Maximum number of profiles to scrape.",
-      "maximum": 500,
+      "description": "Maximum number of agency records to save across all URLs. Each record is one agency.",
+      "maximum": 1000,
       "minimum": 1,
       "prefill": 1,
-      "title": "Max Items",
+      "title": "Max Records",
+      "type": "integer"
+    },
+    "maxReviewsPerProfile": {
+      "default": 20,
+      "description": "How many recent client reviews to read per agency. Set to 0 to skip review pages while keeping the rest of the profile.",
+      "maximum": 200,
+      "minimum": 0,
+      "prefill": 5,
+      "title": "Max Reviews per Agency",
       "type": "integer"
     }
   },
-  "required": [
-    "companyUrls"
-  ],
   "schemaVersion": 1,
   "title": "Clutch.co Scraper Input",
   "type": "object"

@@ -1,52 +1,138 @@
 {
+  "description": "Choose team rosters or player search, then optionally add career or season-by-season statistics.",
   "properties": {
     "fetchPlayerStats": {
       "default": false,
-      "description": "If enabled, makes one extra API call per player to fetch career statistics (points, rebounds, assists, goals, tackles, etc. depending on sport). Significantly slower for large leagues.",
+      "description": "Legacy alias for Statistics scope = Career. When enabled it forces career stats unless Statistics scope is set to Season or Both.",
       "editor": "checkbox",
-      "title": "Fetch Player Career Stats",
+      "prefill": false,
+      "title": "Fetch player stats (legacy)",
+      "type": "boolean"
+    },
+    "includeBioDetails": {
+      "default": false,
+      "description": "Adds draft information, awards, former teams, and richer profile fields from ESPN's core profile. Makes 2-3 extra requests per player.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Include extra bio details",
       "type": "boolean"
     },
     "leagues": {
       "default": [
         "nba"
       ],
-      "description": "League codes to scrape. Supported: nba, nfl, mlb, nhl, mls, wnba, ncaam, ncaaw, ncaaf, epl, laliga, ucl, bundesliga, seriea, ligue1, ligamx.",
+      "description": "League codes to sweep. Supported: nba, wnba, ncaam, ncaaw, nba-development, nbl, nfl, ncaaf, mlb, caribbean-series, nhl, mls, epl, laliga, ucl, bundesliga, seriea, ligue1, ligamx, eredivisie, primeira, superlig, scottish, belgian, austrian, greek, russian, argentina, brasileirao, chile, uruguay, colombia, peru, paraguay, ecuador, venezuela, bolivia, jleague, csl, saudi, indian, rsa, aleague, denmark, norway, sweden, europa, conference, libertadores, sudamericana, concacaf, nwsl, usl, eng2, esp2, ger2, ita2, fra2, mex2, bra2, arg2, wsl, espw, fraw, uwcl, wvolleyball, afl. You can also paste an ESPN sport/league path such as soccer/ken.1.",
       "editor": "stringList",
       "prefill": [
         "nba"
       ],
-      "title": "Leagues",
+      "title": "Leagues (team rosters mode)",
       "type": "array"
     },
     "maxItems": {
       "default": 500,
-      "description": "Maximum number of player records to return across all leagues (1–50,000).",
+      "description": "Maximum number of player or player-season rows to return across all leagues (1-50,000). In season mode each season counts as one row. The legacy maxRows key is also accepted.",
       "editor": "number",
       "maximum": 50000,
       "minimum": 1,
-      "title": "Max Items",
+      "prefill": 3,
+      "title": "Max rows",
       "type": "integer"
     },
+    "maxSeasonsPerPlayer": {
+      "default": 30,
+      "description": "Maximum season stat rows returned per player, newest first. Also caps the seasons used for soccer career aggregation.",
+      "editor": "number",
+      "maximum": 50,
+      "minimum": 1,
+      "title": "Max seasons per player",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "teamRosters",
+      "description": "What to fetch: rosters for whole leagues/teams, or specific players found by name or ESPN player URL.",
+      "editor": "select",
+      "enum": [
+        "teamRosters",
+        "playerSearch"
+      ],
+      "enumTitles": [
+        "Team rosters (whole leagues or selected teams)",
+        "Search players by name or URL"
+      ],
+      "prefill": "teamRosters",
+      "title": "Mode",
+      "type": "string"
+    },
+    "players": {
+      "description": "Player names ('LeBron James'), 'league:id' pairs ('nba:1966'), or ESPN player URLs. Returns matching players with bio and optional stats. Leave empty in team rosters mode.",
+      "editor": "stringList",
+      "title": "Players (player search mode)",
+      "type": "array"
+    },
+    "searchLeagues": {
+      "description": "Optional filter for player search, using the same league codes as the Leagues field. Leave empty to search all ESPN sports and leagues.",
+      "editor": "stringList",
+      "title": "Limit player search to leagues (optional)",
+      "type": "array"
+    },
     "season": {
-      "description": "Year the season ends (e.g. 2026 for NBA 2025-26). Leave empty for current season.",
+      "description": "Season ending year (e.g. 2027 for the 2026-27 NBA season). Leave empty for the current season. Historical rosters are available for soccer; most other sports return the current roster even when a past year is requested.",
       "editor": "number",
       "maximum": 2100,
       "minimum": 1990,
       "title": "Season (optional)",
       "type": "integer"
     },
+    "statsScope": {
+      "default": "none",
+      "description": "No stats, one row per player with career stats, one row per player-season, or both. Season rows are newest first and capped by Max Seasons per Player.",
+      "editor": "select",
+      "enum": [
+        "none",
+        "career",
+        "season",
+        "both"
+      ],
+      "enumTitles": [
+        "No statistics",
+        "Career totals/averages",
+        "Season-by-season totals/averages",
+        "Both career and season rows"
+      ],
+      "prefill": "none",
+      "title": "Statistics scope",
+      "type": "string"
+    },
+    "statsType": {
+      "default": "totals",
+      "description": "Totals, per-game/per-appearance averages, or both. Averages are official where ESPN publishes them and computed from totals otherwise.",
+      "editor": "select",
+      "enum": [
+        "totals",
+        "averages",
+        "both"
+      ],
+      "enumTitles": [
+        "Totals",
+        "Per-game / per-appearance averages",
+        "Both totals and averages"
+      ],
+      "prefill": "totals",
+      "title": "Statistics type",
+      "type": "string"
+    },
     "teams": {
-      "description": "Optional filter by team abbreviation (case-insensitive, e.g. 'LAL') or ESPN numeric team ID. Omit to fetch all teams in the selected leagues.",
+      "description": "Optional team filter. Accepts an abbreviation ('LAL'), numeric ESPN ID ('13'), name/slug ('lakers', 'los-angeles-lakers'), 'league team' pair ('nba lakers'), or an ESPN team URL. Omit to fetch every team in the selected leagues.",
       "editor": "stringList",
       "title": "Teams (optional)",
       "type": "array"
     }
   },
   "required": [
-    "leagues"
+    "mode"
   ],
   "schemaVersion": 1,
-  "title": "ESPN Rosters & Player Stats Input",
+  "title": "ESPN Team Roster & Player Stats Input",
   "type": "object"
 }

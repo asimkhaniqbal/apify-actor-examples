@@ -4,87 +4,108 @@
 
 # Free HTTP & SOCKS Proxy List Aggregator
 
-Aggregate free public **HTTP, HTTPS, SOCKS4 and SOCKS5** proxies from 7 community-maintained sources (11 list feeds combined) into one deduplicated list, ready to drop into your own scrapers, bots, or privacy tools.
+Collect free public proxies from **50 list feeds maintained by 16 communities** in one run. The actor merges every feed by `host:port`, removes duplicates and invalid addresses, and can send a live request through each candidate so the output separates working proxies from stale ones.
 
-## What this actor does
+No login, API key, cookie or proxy configuration is needed.
 
-- Combines 11 separate proxy list feeds from 7 community sources into a single run
-- Supports all four common proxy types — HTTP, HTTPS, SOCKS4, SOCKS5
-- Deduplicates by `host:port` so the same proxy never appears twice, even when it's listed by more than one source
-- Lets you restrict output to only the proxy types you want via the `types` input
-- No login, API key, or proxy configuration of your own is needed
+## What it does
 
-## Sources
-
-| Source | Site | Types contributed |
-|---|---|---|
-| TheSpeedX | github.com/TheSpeedX/PROXY-List | HTTP, SOCKS4, SOCKS5 |
-| ShiftyTR | github.com/ShiftyTR/Proxy-List | SOCKS4, SOCKS5 |
-| clarketm | github.com/clarketm/proxy-list | HTTP |
-| spys.me | spys.me | HTTP, SOCKS4 |
-| roosterkid | github.com/roosterkid/openproxylist | HTTPS |
-| hideip.me | github.com/zloi-user/hideip.me | HTTPS |
-| mmpx12 | github.com/mmpx12/proxy-list | HTTPS |
-
-## Output per proxy
-
-| Field | Description |
-|---|---|
-| `host` | Proxy IP address |
-| `port` | Proxy port |
-| `full` | `host:port` combined |
-| `type` | `HTTP`, `HTTPS`, `SOCKS4`, or `SOCKS5` |
-| `source` | Which of the 7 sources this proxy came from |
-| `scrapedAt` | ISO 8601 timestamp of the fetch |
+- Reads 50 plain-text and JSON feeds from 16 public proxy-list projects
+- Supports **HTTP, HTTPS (CONNECT), SOCKS4 and SOCKS5**
+- Merges the same `host:port` across feeds and keeps every protocol and source it was found in
+- Optionally checks live connectivity, measures latency, records the exit IP, tests HTTPS support and inspects forwarding headers to label anonymity
+- Enriches every row with country, ASN and ISP from the free DB-IP Lite databases; checked rows use the exit IP, unchecked rows use the proxy host
+- Filters by protocol, source community, country, anonymity and maximum latency
+- Rejects private, loopback, reserved and malformed IPv4 addresses before output
 
 ## Input
 
-| Field | Type | Default | Description |
+| Field | Type | Default | What it does |
 |---|---|---|---|
-| `maxItems` | integer | `500` | Maximum number of unique proxies to output (1-20000) |
-| `types` | array | `["HTTP","HTTPS","SOCKS4","SOCKS5"]` | Which proxy types to include |
+| `maxItems` | integer | `500` | Output cap (1–20,000) |
+| `types` | multi-select | `["HTTP", "HTTPS", "SOCKS4", "SOCKS5"]` | Protocols to include |
+| `sources` | multi-select | `["speedx", "shifty", "clarketm", "spys", "roosterkid", "hideip", "mmpx12", "monosans", "aliilapro", "iplocate", "prxchk", "hookzof", "proxifly", "thordata", "proxylistdl", "geonode"]` | Communities to read; empty = all |
+| `countries` | multi-select | empty | Keep only these ISO country codes |
+| `minAnonymity` | select | `any` | `any`, `anonymous` or `elite` |
+| `validate` | boolean | `true` | Live-check every candidate before output |
+| `includeUnverified` | boolean | `true` | Fill leftover slots with untested proxies when validation finds fewer live ones |
+| `maxLatencyMs` | integer | `0` | Drop slower proxies; 0 = no limit |
+| `sortBy` | select | `default` | `default`, `latency`, `source` or `random` |
 
-### Example: all proxy types, default cap
+The daily test uses three records (`maxItems: 3`) from four small, frequently refreshed feeds, so it is cheap and quick.
 
-```json
-{
-  "maxItems": 500,
-  "types": ["HTTP", "HTTPS", "SOCKS4", "SOCKS5"]
-}
-```
+## Output
 
-### Example: HTTP and SOCKS5 only, larger batch
+Each record contains one proxy:
 
-```json
-{
-  "maxItems": 2000,
-  "types": ["HTTP", "SOCKS5"]
-}
-```
+| Field | Description |
+|---|---|
+| `host`, `port`, `full` | Address and `host:port` |
+| `type` | Primary protocol |
+| `protocols` | Every protocol advertised for the address |
+| `source`, `sources`, `sourceCount` | Community name(s) that listed it |
+| `sourceUrl`, `sourceUrls` | Community homepages |
+| `verified` | `true` only when the proxy answered a live request in this run |
+| `latencyMs` | Measured round-trip time |
+| `exitIp` | IP the test endpoint saw |
+| `httpsSupported`, `httpsVerified` | HTTPS support, and whether this run measured it |
+| `anonymity`, `anonymityVerified` | `transparent`, `anonymous` or `elite`, and whether this run measured it |
+| `countryCode`, `country`, `asn`, `isp` | DB-IP location/network; exit IP for checked rows |
+| `city` | City, when a source reports it |
+| `googlePassed` | Source-reported Google-pass flag |
+| `uptimePct`, `uptimeSamples` | Source-reported uptime (Geonode) |
+| `streakDays` | Source-reported survival streak (Thordata) |
+| `lastChecked` | Source-reported last check |
+| `checkedAt` | This run's live-check timestamp |
+| `scrapedAt`, `recordType` | Run timestamp and constant `proxy` |
 
-## Use cases
+Empty values are omitted rather than emitted as `null`.
 
-- **Scraper rotation** — feed a free proxy pool into your own web scrapers
-- **Privacy testing** — test how an app behaves behind different proxy types
-- **Bot network research** — rotate IPs across crawlers, monitors, or automation scripts
-- **Security research** — study the composition and churn of free proxy infrastructure
+## How validation works
+
+For each candidate the actor sends a tiny request to a public IP-echo endpoint through the proxy, with bounded retries and two different judges. A proxy counts as verified only when the endpoint returns a valid public IP **different from the actor's own egress IP**. Checked records get latency, exit IP, HTTPS support and an anonymity label:
+
+- **elite** — no forwarding headers are exposed
+- **anonymous** — forwarding headers exist but the actor's own IP is not in them
+- **transparent** — the actor's own IP is exposed
+
+A second request through a headers-echo endpoint makes the anonymity label verifiable. Country, ASN and ISP come from local DB-IP Lite lookups (exit IP for checked rows, proxy host for unchecked rows, source metadata as fallback). City is included when a source reports it.
+
+`includeUnverified: true` keeps volume when free proxies are scarce: untested proxies fill the remaining slots with `verified: false`. Proxies that were tested and failed are never emitted.
+
+## Source communities
+
+TheSpeedX · ShiftyTR · clarketm · spys.me · roosterkid · hideip.me · mmpx12 · monosans · ALIILAPRO · iplocate · prxchk · hookzof · Proxifly · Thordata · proxy-list.download · Geonode
+
+Each community publishes its own public list; this actor does not operate any proxy and does not route traffic through a proxy for you.
+
+## Limits you should know
+
+- **Free proxies die quickly.** Validation is a point-in-time check, not a guarantee. Re-run before a long job and keep your own retry logic.
+- **Validation costs requests.** Checking thousands of candidates takes time; the actor stops after a bounded attempt budget and reports how many proxies it tested.
+- **Not every source exposes every field.** Anonymity, city, uptime and last-checked values are present only when a source (or the live check) supplies them. They are omitted, not guessed. Country/ASN/ISP use local DB-IP data.
+- **JS-rendered HTML lists are not scraped.** The actor reads the communities' raw text/JSON feeds, which are faster and more stable than their web pages.
+- **No credentials or private proxies.** Only public, credential-free lists are included. Proxies that require a username and password are skipped.
+- **Respect the sources.** These are community-maintained lists; do not flood them with requests.
 
 ## FAQ
 
-**Are these proxies validated before they're returned?**
-No — this actor aggregates raw proxy lists as published by each source, without testing connectivity. Validate proxies yourself (e.g. a test request through each one) before relying on them; free proxies have a high failure rate.
+**Are the proxies safe for sensitive traffic?**
+No. Free public proxies offer no privacy or security guarantee. Do not send credentials, payment data or private information through them.
 
-**How often do the underlying lists change?**
-The source lists are community-maintained and update anywhere from hourly to daily. Each run fetches whatever is live at that moment.
+**Why are some records marked `verified: false`?**
+Validation found fewer live proxies than `maxItems` and `includeUnverified` was on. Those records come from untested candidates; re-run or lower `maxItems` for an all-verified list.
 
-**Are these proxies safe to route sensitive traffic through?**
-No guarantee. Free public proxies offer no privacy or security assurances — don't send sensitive data through them. For production use, a paid proxy service is more appropriate.
+**Why did I get fewer proxies than requested?**
+The source pool, the protocol/source/country filters, the latency limit or the validation budget can all reduce the count. The run status message explains which reason applied.
 
-**Why did I get fewer proxies than expected?**
-The same proxy sometimes appears in more than one source list; deduplication by `host:port` removes the repeats. Narrowing `types` to fewer proxy types also reduces the total.
+**Do I need to configure Apify Proxy?**
+No. The actor fetches public lists directly and never needs a proxy of its own.
 
-**Can I filter proxies by country?**
-Not currently — the underlying source lists don't reliably include country information for every proxy.
+**Can I get only proxies from my country?**
+Yes — set `countries` (for example `["US","DE"]`). Country comes from DB-IP, from the checked exit IP, or from the source list.
 
-**Do I need to configure a proxy to run this actor?**
-No. This actor fetches the source lists directly; it doesn't need any proxy configuration of its own.
+## Data credits
+
+- Proxy lists: the 16 public communities listed above.
+- GeoIP: [DB-IP Lite](https://db-ip.com/db/download/ip-to-country-lite), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

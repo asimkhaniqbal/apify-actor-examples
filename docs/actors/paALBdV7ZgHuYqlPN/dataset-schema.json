@@ -2,29 +2,125 @@
   "actorSpecification": 1,
   "fields": {
     "properties": {
-      "full": {
-        "description": "Combined host:port",
+      "anonymity": {
+        "description": "transparent, anonymous or elite",
         "type": "string"
+      },
+      "anonymityVerified": {
+        "description": "Anonymity level measured by header inspection",
+        "type": "boolean"
+      },
+      "asn": {
+        "description": "Autonomous system number, e.g. AS15169 (DB-IP or source)",
+        "type": "string"
+      },
+      "checkedAt": {
+        "description": "ISO 8601 timestamp of this run's live check",
+        "type": "string"
+      },
+      "city": {
+        "description": "City, when a source reports it",
+        "type": "string"
+      },
+      "country": {
+        "description": "Country name from DB-IP or the source list",
+        "type": "string"
+      },
+      "countryCode": {
+        "description": "ISO 3166-1 alpha-2 country code from DB-IP, the exit IP, or the source list",
+        "type": "string"
+      },
+      "exitIp": {
+        "description": "IP address seen by the test endpoint",
+        "type": "string"
+      },
+      "full": {
+        "description": "host:port",
+        "type": "string"
+      },
+      "googlePassed": {
+        "description": "Source-reported Google-pass flag (spys.me)",
+        "type": "boolean"
       },
       "host": {
-        "description": "Proxy IP address",
+        "description": "Proxy IPv4 address",
         "type": "string"
       },
+      "httpsSupported": {
+        "description": "HTTPS (CONNECT) support",
+        "type": "boolean"
+      },
+      "httpsVerified": {
+        "description": "HTTPS support measured in this run",
+        "type": "boolean"
+      },
+      "isp": {
+        "description": "Network operator from DB-IP or the source list",
+        "type": "string"
+      },
+      "lastChecked": {
+        "description": "Source-reported last check timestamp",
+        "type": "string"
+      },
+      "latencyMs": {
+        "description": "Measured round-trip latency in milliseconds",
+        "type": "integer"
+      },
       "port": {
-        "description": "Proxy port number",
+        "description": "Proxy port",
+        "type": "string"
+      },
+      "protocols": {
+        "description": "All protocols advertised for this host:port",
+        "type": "array"
+      },
+      "recordType": {
+        "description": "Always proxy",
         "type": "string"
       },
       "scrapedAt": {
-        "description": "ISO 8601 scrape timestamp",
+        "description": "ISO 8601 timestamp of this run",
         "type": "string"
       },
       "source": {
-        "description": "Source list where proxy was found",
+        "description": "First source community that listed the proxy",
         "type": "string"
       },
-      "type": {
-        "description": "Proxy type (HTTP, HTTPS, SOCKS4, SOCKS5)",
+      "sourceCount": {
+        "description": "Number of source communities",
+        "type": "integer"
+      },
+      "sourceUrl": {
+        "description": "Homepage of the first source",
         "type": "string"
+      },
+      "sourceUrls": {
+        "description": "Homepages of every source",
+        "type": "array"
+      },
+      "sources": {
+        "description": "All source communities that listed the proxy",
+        "type": "array"
+      },
+      "streakDays": {
+        "description": "Source-reported survival streak in days (Thordata)",
+        "type": "integer"
+      },
+      "type": {
+        "description": "Primary protocol (HTTP, HTTPS, SOCKS4, SOCKS5)",
+        "type": "string"
+      },
+      "uptimePct": {
+        "description": "Source-reported uptime percentage (Geonode)",
+        "type": "number"
+      },
+      "uptimeSamples": {
+        "description": "Source-reported uptime sample count",
+        "type": "integer"
+      },
+      "verified": {
+        "description": "True when the proxy answered a live request in this run",
+        "type": "boolean"
       }
     },
     "type": "object"
@@ -35,40 +131,76 @@
       "display": {
         "component": "table",
         "properties": {
+          "anonymity": {
+            "format": "text",
+            "label": "Anonymity"
+          },
+          "asn": {
+            "format": "text",
+            "label": "ASN"
+          },
+          "city": {
+            "format": "text",
+            "label": "City"
+          },
+          "countryCode": {
+            "format": "text",
+            "label": "Country"
+          },
+          "exitIp": {
+            "format": "text",
+            "label": "Exit IP"
+          },
           "full": {
             "format": "text",
             "label": "Proxy"
           },
-          "host": {
-            "format": "text",
-            "label": "Host"
+          "httpsSupported": {
+            "format": "boolean",
+            "label": "HTTPS"
           },
-          "port": {
+          "isp": {
             "format": "text",
-            "label": "Port"
+            "label": "ISP"
+          },
+          "latencyMs": {
+            "format": "number",
+            "label": "Latency (ms)"
+          },
+          "protocols": {
+            "format": "text",
+            "label": "Protocols"
           },
           "scrapedAt": {
             "format": "text",
             "label": "Scraped At"
           },
-          "source": {
+          "sources": {
             "format": "text",
-            "label": "Source"
+            "label": "Sources"
           },
-          "type": {
-            "format": "text",
-            "label": "Type"
+          "verified": {
+            "format": "boolean",
+            "label": "Verified"
           }
         }
       },
       "title": "Detailed Results",
       "transformation": {
         "fields": [
-          "host",
-          "port",
           "full",
-          "type",
-          "source",
+          "protocols",
+          "verified",
+          "latencyMs",
+          "exitIp",
+          "httpsSupported",
+          "anonymity",
+          "countryCode",
+          "country",
+          "city",
+          "asn",
+          "isp",
+          "sources",
           "scrapedAt"
         ]
       }
@@ -77,9 +209,21 @@
       "display": {
         "component": "table",
         "properties": {
+          "anonymity": {
+            "format": "text",
+            "label": "Anonymity"
+          },
+          "countryCode": {
+            "format": "text",
+            "label": "Country"
+          },
           "full": {
             "format": "text",
             "label": "Proxy"
+          },
+          "latencyMs": {
+            "format": "number",
+            "label": "Latency (ms)"
           },
           "source": {
             "format": "text",
@@ -88,6 +232,10 @@
           "type": {
             "format": "text",
             "label": "Type"
+          },
+          "verified": {
+            "format": "boolean",
+            "label": "Verified"
           }
         }
       },
@@ -96,6 +244,10 @@
         "fields": [
           "full",
           "type",
+          "verified",
+          "latencyMs",
+          "countryCode",
+          "anonymity",
           "source"
         ]
       }

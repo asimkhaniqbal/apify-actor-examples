@@ -14,6 +14,10 @@
         "description": "Client size breakdown (SMB/Midmarket/Enterprise)",
         "type": "array"
       },
+      "costRating": {
+        "description": "Average client rating for cost (0-5)",
+        "type": "number"
+      },
       "country": {
         "description": "Country",
         "type": "string"
@@ -38,6 +42,14 @@
         "description": "Industries served with percentage",
         "type": "array"
       },
+      "isSponsored": {
+        "description": "True when the agency was a sponsored placement in a directory listing",
+        "type": "boolean"
+      },
+      "locations": {
+        "description": "Every office: label, street, city, region, country, postalCode, telephone and employee count",
+        "type": "array"
+      },
       "logo": {
         "description": "Logo image URL",
         "type": "string"
@@ -45,6 +57,14 @@
       "minProjectSize": {
         "description": "Minimum project size (e.g., $50,000+)",
         "type": "string"
+      },
+      "mostCommonProjectSize": {
+        "description": "Most common project size reported by clients",
+        "type": "string"
+      },
+      "mostCommonProjectSizeReviews": {
+        "description": "Number of reviews behind the most common project size",
+        "type": "integer"
       },
       "name": {
         "description": "Agency name",
@@ -56,6 +76,10 @@
       },
       "priceRange": {
         "description": "Price range",
+        "type": "string"
+      },
+      "pricingSummary": {
+        "description": "Clutch's pricing summary based on verified reviews",
         "type": "string"
       },
       "rating": {
@@ -71,7 +95,7 @@
         "type": "integer"
       },
       "reviews": {
-        "description": "Recent customer reviews",
+        "description": "Client reviews with reviewer, project, per-criterion scores and full interview text",
         "type": "array"
       },
       "scrapedAt": {
@@ -81,6 +105,10 @@
       "services": {
         "description": "Service lines with percentage breakdown",
         "type": "array"
+      },
+      "socialLinks": {
+        "description": "Agency social profiles keyed by network (linkedin, facebook, x, instagram, ...)",
+        "type": "object"
       },
       "streetAddress": {
         "description": "Street address",
@@ -127,6 +155,10 @@
             "format": "array",
             "label": "Client Sizes"
           },
+          "costRating": {
+            "format": "number",
+            "label": "Cost Rating"
+          },
           "country": {
             "format": "text",
             "label": "Country"
@@ -151,6 +183,14 @@
             "format": "array",
             "label": "Industries"
           },
+          "isSponsored": {
+            "format": "boolean",
+            "label": "Sponsored"
+          },
+          "locations": {
+            "format": "array",
+            "label": "Offices"
+          },
           "logo": {
             "format": "link",
             "label": "Logo"
@@ -158,6 +198,14 @@
           "minProjectSize": {
             "format": "text",
             "label": "Min Project"
+          },
+          "mostCommonProjectSize": {
+            "format": "text",
+            "label": "Common Project Size"
+          },
+          "mostCommonProjectSizeReviews": {
+            "format": "number",
+            "label": "Project Size Reviews"
           },
           "name": {
             "format": "text",
@@ -170,6 +218,10 @@
           "priceRange": {
             "format": "text",
             "label": "Price Range"
+          },
+          "pricingSummary": {
+            "format": "text",
+            "label": "Pricing Summary"
           },
           "rating": {
             "format": "number",
@@ -194,6 +246,10 @@
           "services": {
             "format": "array",
             "label": "Services"
+          },
+          "socialLinks": {
+            "format": "object",
+            "label": "Social Links"
           },
           "streetAddress": {
             "format": "text",
@@ -249,7 +305,14 @@
           "industries",
           "clientSizes",
           "reviews",
-          "scrapedAt"
+          "scrapedAt",
+          "socialLinks",
+          "locations",
+          "costRating",
+          "pricingSummary",
+          "mostCommonProjectSize",
+          "mostCommonProjectSizeReviews",
+          "isSponsored"
         ]
       }
     },
