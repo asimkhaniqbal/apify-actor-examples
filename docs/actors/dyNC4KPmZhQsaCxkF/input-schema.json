@@ -1,0 +1,66 @@
+{
+  "properties": {
+    "category": {
+      "default": "plumbing",
+      "description": "Service-category slug as used in Angi URLs, e.g. 'plumbing', 'electrical', 'hvac', 'roofing', 'landscaping'. Ignored when startUrls are supplied.",
+      "editor": "textfield",
+      "prefill": "plumbing",
+      "title": "Service Category",
+      "type": "string"
+    },
+    "city": {
+      "description": "City slug used in Angi URLs, e.g. 'new-york', 'los-angeles', 'chicago'. Requires state to be set. Leave blank for statewide or nationwide search.",
+      "editor": "textfield",
+      "title": "City Slug (optional)",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 3,
+      "description": "Maximum number of providers to return.",
+      "editor": "number",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 3,
+      "title": "Max Items",
+      "type": "integer"
+    },
+    "proxyConfiguration": {
+      "default": {
+        "apifyProxyCountry": "US",
+        "apifyProxyGroups": [
+          "RESIDENTIAL"
+        ],
+        "useApifyProxy": true
+      },
+      "description": "Apify RESIDENTIAL US proxy is REQUIRED — Angi blocks datacenter IPs at the Cloudflare layer. Do not change these settings.",
+      "editor": "proxy",
+      "prefill": {
+        "apifyProxyCountry": "US",
+        "apifyProxyGroups": [
+          "RESIDENTIAL"
+        ],
+        "useApifyProxy": true
+      },
+      "title": "Proxy Configuration",
+      "type": "object"
+    },
+    "startUrls": {
+      "description": "Direct Angi URLs. Category listings (https://www.angi.com/companylist/...) enumerate providers. Profile URLs (https://www.angi.com/companyreviews.htm?spid=... or https://www.angi.com/business/<slug>/<id>) are scraped as single providers. Overrides category/state/city.",
+      "editor": "stringList",
+      "title": "Start URLs (optional)",
+      "type": "array"
+    },
+    "state": {
+      "description": "2-letter US state code (lowercase) used to narrow the listing, e.g. 'ny', 'ca', 'tx'. Leave blank for nationwide search.",
+      "editor": "textfield",
+      "title": "US State Code (optional)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "category"
+  ],
+  "schemaVersion": 1,
+  "title": "Angi Home Services Scraper Input",
+  "type": "object"
+}

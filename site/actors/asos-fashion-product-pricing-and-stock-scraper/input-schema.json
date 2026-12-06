@@ -1,0 +1,274 @@
+{
+  "description": "Scrape ASOS by keyword, category, product ID/URL, or live stock check.",
+  "properties": {
+    "brandIds": {
+      "default": [],
+      "description": "ASOS numeric brand IDs (e.g. `53` = ASOS DESIGN, `13511` = ASOS Curve, `16631` = ASOS Luxe, `27869` = ASOS Petite). Inspect the `Brand` facet of any search response for the full list.",
+      "editor": "stringList",
+      "title": "Brand IDs",
+      "type": "array"
+    },
+    "category": {
+      "default": "",
+      "description": "Pick one of ASOS's most-browsed top-level categories. Use `categoryId` for any other ASOS category ID.",
+      "editor": "select",
+      "enum": [
+        "",
+        "women_new_in_clothing",
+        "women_dresses",
+        "women_tops",
+        "women_shirts",
+        "women_shoes",
+        "women_jeans",
+        "women_accessories",
+        "women_activewear",
+        "men_new_in_clothing",
+        "men_tops",
+        "men_shirts",
+        "men_shoes",
+        "men_jeans",
+        "men_accessories"
+      ],
+      "enumTitles": [
+        "(none)",
+        "Women — New in: Clothing",
+        "Women — Dresses",
+        "Women — Tops",
+        "Women — Shirts",
+        "Women — Shoes",
+        "Women — Jeans",
+        "Women — Accessories",
+        "Women — Activewear",
+        "Men — New in: Clothing",
+        "Men — Tops",
+        "Men — Shirts",
+        "Men — Shoes",
+        "Men — Jeans",
+        "Men — Accessories"
+      ],
+      "title": "Curated category (mode=byCategory)",
+      "type": "string"
+    },
+    "categoryId": {
+      "description": "Numeric ASOS category ID (e.g. 8799 = Dresses). Overrides `category` if set.",
+      "editor": "number",
+      "maximum": 999999,
+      "minimum": 1,
+      "title": "Category ID (advanced override)",
+      "type": "integer"
+    },
+    "colourIds": {
+      "default": [],
+      "description": "ASOS numeric colour IDs (e.g. `4` = Black, `10` = Brown, `17` = Multi, `2` = White, `7` = Green, `6` = Blue, `8` = Pink, `5` = Red, `3` = Grey, `11` = Beige).",
+      "editor": "stringList",
+      "title": "Colour IDs",
+      "type": "array"
+    },
+    "containsKeyword": {
+      "description": "Client-side substring filter applied to name / brand / colour / description.",
+      "editor": "textfield",
+      "title": "Contains keyword",
+      "type": "string"
+    },
+    "currency": {
+      "default": "",
+      "description": "Override the store's default currency. Leave blank to use the store default.",
+      "editor": "select",
+      "enum": [
+        "",
+        "USD",
+        "GBP",
+        "EUR",
+        "AUD",
+        "SEK",
+        "RUB",
+        "CAD"
+      ],
+      "enumTitles": [
+        "(store default)",
+        "USD",
+        "GBP",
+        "EUR",
+        "AUD",
+        "SEK",
+        "RUB",
+        "CAD"
+      ],
+      "title": "Currency",
+      "type": "string"
+    },
+    "gender": {
+      "default": "",
+      "description": "Restrict to the women's or men's edit (search/byCategory).",
+      "editor": "select",
+      "enum": [
+        "",
+        "women",
+        "men"
+      ],
+      "enumTitles": [
+        "All",
+        "Women",
+        "Men"
+      ],
+      "title": "Gender",
+      "type": "string"
+    },
+    "inStockOnly": {
+      "default": false,
+      "description": "Drop out-of-stock products (most useful with mode=byProductIds / byUrls; search hides OOS by default).",
+      "prefill": false,
+      "title": "In stock only",
+      "type": "boolean"
+    },
+    "includeDetails": {
+      "default": false,
+      "description": "For search / category modes, also fetch each product's PDP HTML to get sizes, stock, description, etc. Slower but richer. Already on for byProductIds / byUrls.",
+      "prefill": false,
+      "title": "Include full product details",
+      "type": "boolean"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on emitted records.",
+      "maximum": 5000,
+      "minimum": 1,
+      "prefill": 15,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Filter out products above this price (in the active currency).",
+      "editor": "number",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Max price",
+      "type": "integer"
+    },
+    "minPrice": {
+      "description": "Filter out products below this price (in the active currency).",
+      "editor": "number",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Min price",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byCategory",
+        "byProductIds",
+        "byUrls",
+        "stockCheck"
+      ],
+      "enumTitles": [
+        "Search products by keyword",
+        "Browse a curated category",
+        "Lookup product details by product ID",
+        "Lookup product details by URL",
+        "Check live stock + price for product IDs"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "onSaleOnly": {
+      "default": false,
+      "description": "Restrict to marked-down items.",
+      "prefill": false,
+      "title": "On sale only",
+      "type": "boolean"
+    },
+    "productIds": {
+      "default": [],
+      "description": "Numeric ASOS product IDs (5–12 digits). Example: `210484705`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Product IDs (mode=byProductIds, stockCheck)",
+      "type": "array"
+    },
+    "productUrls": {
+      "default": [],
+      "description": "Full ASOS product URLs (must contain `/prd/<id>`).",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Product URLs (mode=byUrls)",
+      "type": "array"
+    },
+    "searchQuery": {
+      "default": "dress",
+      "description": "Free-text query (mode=search). Example: `dress`, `levis jeans`, `nike sneakers`.",
+      "editor": "textfield",
+      "prefill": "dress",
+      "title": "Search query",
+      "type": "string"
+    },
+    "sizeIds": {
+      "default": [],
+      "description": "ASOS numeric size IDs (e.g. `5131` = 2XS, `5179` = XS, `5180` = S, `5181` = M, `5182` = L, `5183` = XL). Inspect the `size` facet for the full mapping per category.",
+      "editor": "stringList",
+      "title": "Size IDs",
+      "type": "array"
+    },
+    "sortBy": {
+      "default": "",
+      "description": "Result ordering.",
+      "editor": "select",
+      "enum": [
+        "",
+        "freshness",
+        "priceasc",
+        "pricedesc"
+      ],
+      "enumTitles": [
+        "Recommended (default)",
+        "Newest first",
+        "Price: low to high",
+        "Price: high to low"
+      ],
+      "title": "Sort",
+      "type": "string"
+    },
+    "store": {
+      "default": "US",
+      "description": "ASOS country store. Currency defaults to the store's local currency unless overridden.",
+      "editor": "select",
+      "enum": [
+        "US",
+        "GB",
+        "FR",
+        "DE",
+        "IT",
+        "ES",
+        "AU",
+        "NL",
+        "SE",
+        "RU"
+      ],
+      "enumTitles": [
+        "United States (USD)",
+        "United Kingdom (GBP)",
+        "France (EUR)",
+        "Germany (EUR)",
+        "Italy (EUR)",
+        "Spain (EUR)",
+        "Australia (AUD)",
+        "Netherlands (EUR)",
+        "Sweden (SEK)",
+        "Russia (RUB)"
+      ],
+      "prefill": "US",
+      "title": "Store / market",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "ASOS Scraper Input",
+  "type": "object"
+}

@@ -1,0 +1,45 @@
+{
+  "description": "Scrape ATP men's tennis live rankings from live-tennis.eu — singles, doubles, race, next-gen race, and prize money standings.",
+  "properties": {
+    "countryCode": {
+      "description": "Filter by nationality, e.g. ITA, ESP, USA, SRB. Leave blank for all countries.",
+      "editor": "textfield",
+      "title": "Country filter (3-letter code)",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 100,
+      "description": "Hard cap on emitted records.",
+      "maximum": 2000,
+      "minimum": 1,
+      "prefill": 100,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "rankType": {
+      "default": "singles",
+      "description": "Which ATP ranking list to scrape.",
+      "editor": "select",
+      "enum": [
+        "singles",
+        "doubles",
+        "race",
+        "race-next-gen",
+        "prize-money"
+      ],
+      "enumTitles": [
+        "Singles (live rankings)",
+        "Doubles (live rankings)",
+        "Race to ATP Finals",
+        "Next Gen Race",
+        "YTD Prize Money"
+      ],
+      "prefill": "singles",
+      "title": "Ranking type",
+      "type": "string"
+    }
+  },
+  "schemaVersion": 1,
+  "title": "ATP Live Rankings Scraper Input",
+  "type": "object"
+}

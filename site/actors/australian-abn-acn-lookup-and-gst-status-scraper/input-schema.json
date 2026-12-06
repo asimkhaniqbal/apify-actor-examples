@@ -1,0 +1,140 @@
+{
+  "description": "Search abr.business.gov.au by business name, ABN, or ACN.",
+  "properties": {
+    "abn": {
+      "description": "Australian Business Number, 11 digits (spaces/dashes are ignored), e.g. `88 000 014 675`.",
+      "editor": "textfield",
+      "title": "ABN (mode=searchByAbn)",
+      "type": "string"
+    },
+    "acn": {
+      "description": "Australian Company Number, 9 digits (spaces/dashes are ignored), e.g. `000 014 675`.",
+      "editor": "textfield",
+      "title": "ACN (mode=searchByAcn)",
+      "type": "string"
+    },
+    "entityCategory": {
+      "default": "all",
+      "description": "Restrict the name search to a special ATO-endorsed category instead of all active ABNs: Deductible Gift Recipients (DGR) or organisations with charity tax concessions. Matches the register's own \"Advanced search\" radio options.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "dgr",
+        "charity"
+      ],
+      "enumTitles": [
+        "All active ABNs",
+        "Deductible Gift Recipients (DGR) only",
+        "Charity tax concession holders only"
+      ],
+      "prefill": "all",
+      "title": "Entity category filter (mode=searchByName)",
+      "type": "string"
+    },
+    "gstRegisteredOnly": {
+      "default": false,
+      "description": "Only emit the record if the business is currently registered for GST. Applies only to mode=searchByAbn and mode=searchByAcn (GST status isn't shown on name-search result rows).",
+      "prefill": false,
+      "title": "GST-registered only",
+      "type": "boolean"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on emitted records (mode=searchByName can return many matches; ABN/ACN lookups return at most 1).",
+      "maximum": 200,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "searchByName",
+      "description": "What to look up.",
+      "editor": "select",
+      "enum": [
+        "searchByName",
+        "searchByAbn",
+        "searchByAcn"
+      ],
+      "enumTitles": [
+        "Search by business/entity name",
+        "Lookup by ABN (Australian Business Number)",
+        "Lookup by ACN (Australian Company Number)"
+      ],
+      "prefill": "searchByName",
+      "title": "Mode",
+      "type": "string"
+    },
+    "nameSearchScope": {
+      "default": "all",
+      "description": "Which name fields to match against. `All names` searches entity, business, and trading names together.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "entityName",
+        "businessName",
+        "tradingName"
+      ],
+      "enumTitles": [
+        "All names",
+        "Entity name only",
+        "Business name only",
+        "Trading name only"
+      ],
+      "prefill": "all",
+      "title": "Name search scope (mode=searchByName)",
+      "type": "string"
+    },
+    "postcode": {
+      "description": "Restrict search results to this 4-digit Australian postcode.",
+      "editor": "textfield",
+      "title": "Filter by postcode (mode=searchByName)",
+      "type": "string"
+    },
+    "searchText": {
+      "default": "Telstra",
+      "description": "Free-text business, entity, or trading name to search for.",
+      "editor": "textfield",
+      "prefill": "Telstra",
+      "title": "Business/entity name (mode=searchByName)",
+      "type": "string"
+    },
+    "states": {
+      "default": [],
+      "description": "Restrict search results to these Australian states/territories. Leave empty for all states.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "ACT",
+          "NSW",
+          "NT",
+          "QLD",
+          "SA",
+          "TAS",
+          "VIC",
+          "WA"
+        ],
+        "enumTitles": [
+          "Australian Capital Territory",
+          "New South Wales",
+          "Northern Territory",
+          "Queensland",
+          "South Australia",
+          "Tasmania",
+          "Victoria",
+          "Western Australia"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Filter by state/territory (mode=searchByName)",
+      "type": "array"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Australia ABN Business Register Scraper Input",
+  "type": "object"
+}
