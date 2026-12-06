@@ -1,6 +1,26 @@
 {
   "actorSpecification": 1,
   "views": {
+    "codeAndText": {
+      "display": {
+        "component": "table",
+        "properties": {}
+      },
+      "title": "Code and full text",
+      "transformation": {
+        "fields": [
+          "arxivId",
+          "title",
+          "hasCode",
+          "codeUrls",
+          "fullTextSource",
+          "fullTextChars",
+          "fullTextWords",
+          "fullTextTruncated",
+          "fullTextError"
+        ]
+      }
+    },
     "overview": {
       "display": {
         "component": "table",
@@ -9,13 +29,44 @@
       "title": "arXiv Papers",
       "transformation": {
         "fields": [
+          "arxivId",
+          "version",
           "title",
-          "authors",
+          "firstAuthor",
+          "authorCount",
           "primaryCategory",
           "submittedAt",
+          "publicationStatus",
           "doi",
+          "arxivDoi",
+          "citationCount",
           "pdfUrl",
           "scrapedAt"
+        ]
+      }
+    },
+    "publication": {
+      "display": {
+        "component": "table",
+        "properties": {}
+      },
+      "title": "Publication details",
+      "transformation": {
+        "fields": [
+          "arxivId",
+          "title",
+          "publicationStatus",
+          "isWithdrawn",
+          "journalRef",
+          "doi",
+          "doiUrl",
+          "arxivDoi",
+          "arxivDoiUrl",
+          "submittedAt",
+          "updatedAt",
+          "version",
+          "license",
+          "venue"
         ]
       }
     }
