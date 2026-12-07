@@ -4,114 +4,198 @@
 
 # Open Food Facts Grocery Price Tracker by Barcode & Store
 
-Open Food Facts Prices is a crowdsourced database of real-world grocery
-prices, built from receipts and in-store photos submitted by shoppers
-worldwide. This actor queries that database by product barcode, product
-name, store location, or country, and returns each price entry together
-with the product's own Nutri-Score, Eco-Score, and packaging details.
+Collect real, crowdsourced grocery prices from Open Prices, the Open Food
+Facts price database. Every record is a price report that a shopper captured
+at a specific store, with the product's barcode, brand, size, Nutri-Score,
+Eco-Score, NOVA group, and the store's OpenStreetMap address and coordinates.
 
-## What this actor does
+The actor reads the public Open Prices REST API at
+`https://prices.openfoodfacts.org/api/v1` and needs no account, login, cookie,
+API key, or proxy.
 
-- Looks up every crowdsourced price report for a specific EAN/UPC barcode.
-- Searches recent price entries by product name across all contributing
-  stores and countries.
-- Pulls recent prices reported at one specific store (by OpenStreetMap node
-  ID) or across an entire country.
-- Filters results by currency and by a minimum/maximum price.
-- Fields a given price entry doesn't carry (for example a missing
-  Nutri-Score or store coordinates) are left out of the record instead of
-  being written as null.
+## Ways to collect prices
 
-## Output per price entry
+| Mode | What it collects |
+| --- | --- |
+| `search` | Price reports for products matching a product name or keywords, such as `nutella` or `olive oil`. |
+| `byBarcode` | Every price report for one or more EAN/UPC barcodes. Paste barcodes, one per line, or full product URLs. |
+| `byLocation` | Price reports at one store by OpenStreetMap ID, Open Prices location ID, or store name, or within a radius of a latitude/longitude. |
+| `byCountry` | Price reports from stores in a country, given as an ISO code or country name. |
+| `byBrand` | Price reports for products from one brand. |
+| `byCategory` | Price reports for products in an Open Food Facts category tag, such as `en:breakfast-cereals`. |
+| `latest` | The newest price reports in the database, optionally filtered. |
 
-- `price`, `currency`, `date` — the reported price, its currency, and the date it was recorded
-- `priceIsDiscounted`, `priceWithoutDiscount` — set when the shopper flagged the price as a promotion
-- `pricePer` — whether the price is per unit or per kilogram/liter, when specified
-- `barcode`, `productName`, `productQuantity`, `brands` — the product this price was reported for
-- `imageUrl` — the product's packaging photo
-- `nutriscoreGrade`, `ecoscoreGrade` — the product's Nutri-Score (A-E) and Eco-Score (A-E), when Open Food Facts has graded it
-- `categories` — up to 10 Open Food Facts category tags for the product
-- `categoryTag` — the price entry's own category tag (used for non-food items like packaging)
-- `storeName`, `storeDisplayName`, `storeBrand`, `storeType` — the store where the price was reported
-- `storePostcode`, `city`, `country` — the store's location
-- `storeLatitude`, `storeLongitude` — the store's coordinates, when OpenStreetMap has them
-- `owner`, `dataSource` — who contributed the price and which app or import it came through
-- `priceId` — the price entry's unique ID on Open Food Facts Prices
-- `sourceUrl` — the API query that produced this record
-- `scrapedAt` — ISO 8601 timestamp of when the record was fetched
-
-## Input
+## Input reference
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `mode` | string (select) | `search` | `search`, `byBarcode`, `byLocation`, or `byCountry`. |
-| `searchQuery` | string | – | Product name or keywords to search (mode=`search`). |
-| `barcode` | string | – | EAN/UPC barcode to look up (mode=`byBarcode`). |
-| `locationOsmId` | integer | – | OpenStreetMap node ID of a store (mode=`byLocation`). |
-| `country` | string | – | ISO 3166-1 alpha-2 country code, e.g. `FR`, `US` (mode=`byCountry`). |
-| `currency` | string (select) | – | Restrict results to one currency code, e.g. `EUR`, `USD`. |
-| `minPrice` | number | – | Drop price entries below this value. |
-| `maxPrice` | number | – | Drop price entries above this value. |
-| `maxItems` | integer | `20` | Maximum number of price records to return (1-1000). |
+| `mode` | string (select) | `search` | `search`, `byBarcode`, `byLocation`, `byCountry`, `byBrand`, `byCategory`, or `latest`. |
+| `searchQuery` | string | – | Product name or keywords for mode=`search`. |
+| `barcodes` | string | – | One or more barcodes or product URLs for mode=`byBarcode`. |
+| `brand` | string | – | Brand name for mode=`byBrand`; also narrows mode=`search`. |
+| `categoryTag` | string | – | Category tag for mode=`byCategory`; also narrows mode=`search`. |
+| `label` | string | – | Label or certification filter, e.g. `organic`. |
+| `country` | string | – | Country name or ISO code for mode=`byCountry`; also narrows any mode. |
+| `locationOsmId` | integer | – | OpenStreetMap ID for mode=`byLocation`. |
+| `locationId` | integer | – | Open Prices location ID for mode=`byLocation`. |
+| `locationName` | string | – | Store or chain name for mode=`byLocation`. |
+| `latitude` | number | – | Center latitude for a nearby search. |
+| `longitude` | number | – | Center longitude for a nearby search. |
+| `radiusKm` | number | – | Radius for a nearby search. |
+| `currency` | string (select) | any | Restrict prices to one currency. |
+| `minPrice` | number | – | Drop reports below this value. |
+| `maxPrice` | number | – | Drop reports above this value. |
+| `dateFrom` | string | – | Keep reports dated on or after `YYYY-MM-DD`. |
+| `dateTo` | string | – | Keep reports dated on or before `YYYY-MM-DD`. |
+| `discountedOnly` | boolean | `false` | Keep promotion or discount reports only. |
+| `excludeDuplicates` | boolean | `false` | Skip reports flagged as duplicates. |
+| `priceType` | string (select) | `all` | `all`, `product`, or `category`. |
+| `kind` | string (select) | `all` | `all`, `community`, or `consumption`. |
+| `storeType` | string (select) | `all` | `all`, `osm`, or `online`. |
+| `sortBy` | string (select) | `newest` | `newest`, `oldest`, `priceLowToHigh`, or `priceHighToLow`. |
+| `maxItems` | integer | `20` | Cap on emitted price records, 1-50,000. |
 
-### Example: all reported prices for a barcode
+## Filters and output controls
+
+- **Currency** restricts the report currency, and **minPrice** / **maxPrice**
+  restrict the price range.
+- **dateFrom** / **dateTo** restrict the day the price was observed.
+- **discountedOnly** keeps only promotion or discount reports.
+- **excludeDuplicates** skips reports the community flagged as duplicates.
+- **priceType** chooses product reports, category reports, or both.
+- **kind** chooses community shelf prices, consumption/receipt prices, or both.
+- **storeType** chooses physical OpenStreetMap stores, online stores, or both.
+- **label** keeps products with a certification, such as `organic` or `vegan`.
+- **sortBy** orders the output by newest, oldest, or price.
+- **maxItems** caps the dataset. Large requests page through the public API.
+
+## Output per price report
+
+- `price`, `currency`, `date` - the reported price and when it was observed.
+- `priceIsDiscounted`, `priceWithoutDiscount`, `discountType` - promotion details.
+- `unitPrice`, `unitPriceUnit` - normalized price per kilogram or liter, when the product size makes it computable.
+- `pricePer`, `receiptQuantity` - the source's own unit-price basis and receipt quantity, when present.
+- `barcode`, `productName`, `brands`, `productQuantity`, `quantity`, `imageUrl` - the product.
+- `nutriscoreGrade`, `ecoscoreGrade`, `novaGroup`, `categories`, `productLabelsTags` - product quality and classification.
+- `productPriceCount`, `productLocationCount`, `productUserCount`, `uniqueScans` - how well the product is represented in Open Prices.
+- `storeName`, `storeDisplayName`, `storeBrand`, `storeType`, `storePostcode`, `city`, `country` - the store.
+- `storeLatitude`, `storeLongitude`, `storeUrl`, `locationOsmId`, `locationOsmType` - the store's location.
+- `storeIsOnline`, `storeWebsiteUrl`, `storeLogoUrl` - online-store and branding details.
+- `owner`, `dataSource`, `proofId`, `priceId`, `priceType` - provenance and identifiers.
+- `productUrl`, `sourceUrl`, `scrapedAt` - links back to the product and the API query.
+
+Missing values are omitted at every depth. A price report that has no
+Nutri-Score, store coordinates, or discount details simply does not carry
+those fields.
+
+## Example inputs
+
+Every price report for a barcode:
 
 ```json
 {
   "mode": "byBarcode",
-  "barcode": "3017620422003",
+  "barcodes": "3017620422003",
   "maxItems": 50
 }
 ```
 
-### Example: recent prices in a country, filtered by currency
+Prices at one store chain, newest first:
 
 ```json
 {
-  "mode": "byCountry",
+  "mode": "byLocation",
+  "locationName": "Carrefour",
   "country": "FR",
-  "currency": "EUR",
+  "sortBy": "newest",
   "maxItems": 100
 }
 ```
 
-### Example: product-name search with a price ceiling
+Discounted organic products in a category:
 
 ```json
 {
-  "mode": "search",
-  "searchQuery": "olive oil",
-  "maxPrice": 10,
+  "mode": "byCategory",
+  "categoryTag": "en:breakfast-cereals",
+  "label": "organic",
+  "discountedOnly": true,
+  "maxItems": 40
+}
+```
+
+Newest prices within 10 km of a point:
+
+```json
+{
+  "mode": "byLocation",
+  "latitude": 48.8566,
+  "longitude": 2.3522,
+  "radiusKm": 10,
   "maxItems": 40
 }
 ```
 
 ## Use cases
 
-- **Grocery price comparison** — see what shoppers are actually paying for a product across different stores and countries.
-- **Inflation tracking** — pull historical price entries for the same barcode over time.
-- **Store-level pricing research** — look up every price reported at one specific supermarket location.
-- **Health- and eco-conscious sourcing** — cross-reference price with Nutri-Score and Eco-Score for the same product.
+- Track how the price of the same barcode changes over time and across stores.
+- Compare shelf prices between supermarket chains in one country or city.
+- Enrich a product catalogue with real observed prices and normalized unit prices.
+- Study promotions and discounts for a brand, category, or label.
+- Build grocery budgeting, price-comparison, or food-inflation research datasets.
+
+## Limits and workarounds
+
+- **Volunteer coverage.** Open Prices is crowdsourced; not every store,
+  country, or barcode has reports. Filter by country or date to find the
+  densest coverage.
+- **Keyword and brand scan.** Search and brand modes scan up to 5,000
+  best-represented matching products, because the price API has no keyword
+  filter and every barcode must be queried separately. For an exhaustive
+  broad export, split the work by category, country, or explicit barcode
+  lists.
+- **Row cap.** A run returns at most 50,000 rows. Use `dateFrom` / `dateTo`
+  (or country/store filters) to split a larger history into windows.
+- **Category price rows.** Open Prices category reports (`priceType=category`)
+  carry a category tag but no product barcode; that is how the source stores
+  them.
+- **Old reports.** Some legacy reports have no date or currency because the
+  contributor left them blank. The actor omits those fields rather than
+  inventing values.
+- **API page size.** The public API returns at most 100 rows per request, so
+  very large runs take longer and page through many requests.
 
 ## FAQ
 
-**Who contributes this price data?**
-Shoppers submit prices through the Open Food Facts mobile app and website; it's an open, volunteer-driven project, not an official retailer feed.
+**Where does the price data come from?**
+Open Prices is an open, crowdsourced project by Open Food Facts. Shoppers and
+retailers submit prices from shelf tags and receipts. The dataset is not a
+live retailer feed, so coverage varies by country, store, and product.
 
-**Do I need an account or API key?**
-No, Open Food Facts Prices is a public API and the actor queries it directly.
+**Do I need an Open Food Facts account or API key?**
+No. The actor only reads public endpoints.
 
-**Why is `nutriscoreGrade` or `ecoscoreGrade` missing from some records?**
-Those grades only appear when Open Food Facts has classified the underlying product; not every barcode in the price database has been graded yet.
+**How current are the prices?**
+Each report carries the date it was observed. Newest-first sorting and
+`dateFrom` / `dateTo` let you select a time window. The database grows daily
+but is volunteer-driven.
 
-**How do I find a store's `locationOsmId`?**
-Search for the store on OpenStreetMap, open its node, and use the numeric ID shown in the page URL.
+**Why is a field missing on some rows?**
+Open Prices stores what contributors captured. Old reports may lack a date or
+currency, and not every product has scores, categories, or coordinates. The
+actor omits absent fields instead of writing nulls.
 
-**What barcode formats are supported?**
-EAN-13 (13 digits, common in Europe) and UPC-A (12 digits, common in North America) both work — enter digits only, without spaces or dashes.
+**How many records can I get?**
+The actor supports up to 50,000 records per run. Search and brand modes scan
+the best-represented matching products (up to 5,000 barcodes); barcode, store,
+country, category and latest modes query the price database directly. The
+public API returns 100 records per page, so very large requests take longer.
+Total database size is visible in each run's status message.
 
-**Why do some price entries have `priceWithoutDiscount` and others don't?**
-It's only included when the shopper explicitly marked the price as a promotion; regular prices only carry the `price` field.
+**What barcode formats work?**
+EAN-8, EAN-13, UPC-A, and other 6-14 digit codes. Leading zeros are preserved.
 
 **Is this affiliated with Open Food Facts?**
-No. This actor reads the public Open Food Facts Prices API and is not affiliated with or endorsed by Open Food Facts.
+No. This actor reads the public Open Prices API and is not endorsed by Open
+Food Facts. The price data is published under the Open Database License
+(ODbL); credit Open Prices when you redistribute it.

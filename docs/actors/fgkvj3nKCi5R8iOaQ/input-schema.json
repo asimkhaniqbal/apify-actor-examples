@@ -1,22 +1,34 @@
 {
-  "description": "Fetch crowdsourced food product prices from Open Food Facts Prices. Search by barcode, product name, location, or country.",
+  "description": "Collect real crowdsourced grocery prices from Open Food Facts Prices by barcode, product name, brand, category, store, country, or the latest reports.",
   "properties": {
-    "barcode": {
-      "description": "EAN/UPC barcode, e.g. '3017620422003' for Nutella 400g. Find barcodes at world.openfoodfacts.org.",
-      "editor": "textfield",
+    "barcodes": {
+      "description": "One or more EAN/UPC barcodes for mode=byBarcode. Separate with commas or new lines; product page URLs also work.",
+      "editor": "textarea",
       "prefill": "3017620422003",
-      "title": "Product barcode (mode=byBarcode)",
+      "title": "Barcodes or product URLs",
+      "type": "string"
+    },
+    "brand": {
+      "description": "Brand name for mode=byBrand, e.g. 'Ferrero'. Also narrows mode=search.",
+      "editor": "textfield",
+      "title": "Brand",
+      "type": "string"
+    },
+    "categoryTag": {
+      "description": "Open Food Facts category for mode=byCategory, e.g. 'en:breakfast-cereals' or 'Breakfast cereals'. Also narrows mode=search.",
+      "editor": "textfield",
+      "title": "Category tag",
       "type": "string"
     },
     "country": {
-      "description": "ISO 3166-1 alpha-2 country code (e.g. 'FR', 'US', 'GB', 'DE').",
+      "description": "Country name or ISO code for mode=byCountry, e.g. 'FR', 'France', 'US'. Also narrows any mode.",
       "editor": "textfield",
-      "title": "Country code (mode=byCountry)",
+      "title": "Country",
       "type": "string"
     },
     "currency": {
       "default": "",
-      "description": "Filter prices by currency code (e.g. 'EUR', 'USD', 'GBP').",
+      "description": "Only keep prices in this currency.",
       "editor": "select",
       "enum": [
         "",
@@ -25,88 +37,295 @@
         "GBP",
         "CAD",
         "AUD",
+        "NZD",
         "JPY",
+        "CNY",
         "CHF",
         "SEK",
         "NOK",
         "DKK",
+        "PLN",
+        "CZK",
+        "HUF",
+        "RON",
+        "BGN",
         "BRL",
         "MXN",
+        "ARS",
+        "CLP",
+        "COP",
+        "PEN",
         "INR",
-        "PLN"
+        "IDR",
+        "MYR",
+        "SGD",
+        "THB",
+        "VND",
+        "PHP",
+        "KRW",
+        "TRY",
+        "ILS",
+        "ZAR",
+        "AED",
+        "SAR",
+        "EGP",
+        "NGN",
+        "KES",
+        "MAD",
+        "UAH",
+        "RUB"
       ],
       "enumTitles": [
         "Any currency",
-        "EUR — Euro",
-        "USD — US Dollar",
-        "GBP — British Pound",
-        "CAD — Canadian Dollar",
-        "AUD — Australian Dollar",
-        "JPY — Japanese Yen",
-        "CHF — Swiss Franc",
-        "SEK — Swedish Krona",
-        "NOK — Norwegian Krone",
-        "DKK — Danish Krone",
-        "BRL — Brazilian Real",
-        "MXN — Mexican Peso",
-        "INR — Indian Rupee",
-        "PLN — Polish Zloty"
+        "EUR - Euro",
+        "USD - US Dollar",
+        "GBP - British Pound",
+        "CAD - Canadian Dollar",
+        "AUD - Australian Dollar",
+        "NZD - New Zealand Dollar",
+        "JPY - Japanese Yen",
+        "CNY - Chinese Yuan",
+        "CHF - Swiss Franc",
+        "SEK - Swedish Krona",
+        "NOK - Norwegian Krone",
+        "DKK - Danish Krone",
+        "PLN - Polish Zloty",
+        "CZK - Czech Koruna",
+        "HUF - Hungarian Forint",
+        "RON - Romanian Leu",
+        "BGN - Bulgarian Lev",
+        "BRL - Brazilian Real",
+        "MXN - Mexican Peso",
+        "ARS - Argentine Peso",
+        "CLP - Chilean Peso",
+        "COP - Colombian Peso",
+        "PEN - Peruvian Sol",
+        "INR - Indian Rupee",
+        "IDR - Indonesian Rupiah",
+        "MYR - Malaysian Ringgit",
+        "SGD - Singapore Dollar",
+        "THB - Thai Baht",
+        "VND - Vietnamese Dong",
+        "PHP - Philippine Peso",
+        "KRW - South Korean Won",
+        "TRY - Turkish Lira",
+        "ILS - Israeli Shekel",
+        "ZAR - South African Rand",
+        "AED - UAE Dirham",
+        "SAR - Saudi Riyal",
+        "EGP - Egyptian Pound",
+        "NGN - Nigerian Naira",
+        "KES - Kenyan Shilling",
+        "MAD - Moroccan Dirham",
+        "UAH - Ukrainian Hryvnia",
+        "RUB - Russian Ruble"
       ],
-      "title": "Filter by currency",
+      "prefill": "",
+      "sectionCaption": "Filters",
+      "sectionDescription": "All filters are applied by the Open Prices API before records are collected.",
+      "title": "Currency",
+      "type": "string"
+    },
+    "dateFrom": {
+      "description": "Only keep price reports dated on or after this day (YYYY-MM-DD).",
+      "editor": "textfield",
+      "title": "Price date from",
+      "type": "string"
+    },
+    "dateTo": {
+      "description": "Only keep price reports dated on or before this day (YYYY-MM-DD).",
+      "editor": "textfield",
+      "title": "Price date to",
+      "type": "string"
+    },
+    "discountedOnly": {
+      "default": false,
+      "description": "Only keep reports marked as a promotion or discount.",
+      "prefill": false,
+      "title": "Discounted prices only",
+      "type": "boolean"
+    },
+    "excludeDuplicates": {
+      "default": false,
+      "description": "Skip price reports the Open Prices community has flagged as duplicates.",
+      "prefill": false,
+      "title": "Exclude duplicate reports",
+      "type": "boolean"
+    },
+    "kind": {
+      "default": "all",
+      "description": "Community-submitted shelf prices or consumption/receipt prices.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "community",
+        "consumption"
+      ],
+      "enumTitles": [
+        "All kinds",
+        "Community shelf prices",
+        "Consumption / receipt prices"
+      ],
+      "prefill": "all",
+      "title": "Price kind",
+      "type": "string"
+    },
+    "label": {
+      "description": "Filter products by label, e.g. 'organic', 'vegan', 'gluten-free'. Works with search, brand and category modes.",
+      "editor": "textfield",
+      "title": "Label or certification",
+      "type": "string"
+    },
+    "latitude": {
+      "description": "Center latitude for a nearby price search. Use with longitude and radiusKm.",
+      "maximum": 90,
+      "minimum": -90,
+      "title": "Latitude (nearby search)",
+      "type": "number"
+    },
+    "locationId": {
+      "description": "Open Prices internal location ID for mode=byLocation (the number in a prices.openfoodfacts.org/locations/ URL).",
+      "minimum": 1,
+      "title": "Open Prices location ID",
+      "type": "integer"
+    },
+    "locationName": {
+      "description": "Store or chain name for mode=byLocation, e.g. 'Carrefour', 'Tesco', 'Whole Foods'.",
+      "editor": "textfield",
+      "title": "Store name",
       "type": "string"
     },
     "locationOsmId": {
-      "description": "OpenStreetMap node ID of the store location. Find IDs via OpenStreetMap.",
+      "description": "OpenStreetMap node/way/relation ID of a store for mode=byLocation.",
       "minimum": 1,
-      "title": "Location OSM ID (mode=byLocation)",
+      "title": "OpenStreetMap location ID",
       "type": "integer"
+    },
+    "longitude": {
+      "description": "Center longitude for a nearby price search. Use with latitude and radiusKm.",
+      "maximum": 180,
+      "minimum": -180,
+      "title": "Longitude (nearby search)",
+      "type": "number"
     },
     "maxItems": {
       "default": 20,
-      "description": "Hard cap on emitted records.",
-      "maximum": 1000,
+      "description": "Hard cap on emitted price records. Large values page through the API; the whole database holds about 350,000 reports.",
+      "maximum": 50000,
       "minimum": 1,
       "prefill": 20,
-      "title": "Max items",
+      "title": "Max price records",
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Filter out price records above this value.",
+      "description": "Drop price reports above this value.",
       "minimum": 0,
       "title": "Maximum price",
       "type": "number"
     },
     "minPrice": {
-      "description": "Filter out price records below this value.",
+      "description": "Drop price reports below this value.",
       "minimum": 0,
       "title": "Minimum price",
       "type": "number"
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch from Open Food Facts Prices.",
+      "description": "Which Open Prices view to collect.",
       "editor": "select",
       "enum": [
         "search",
         "byBarcode",
         "byLocation",
-        "byCountry"
+        "byCountry",
+        "byBrand",
+        "byCategory",
+        "latest"
       ],
       "enumTitles": [
-        "Search — free-text search by product name or category",
-        "By Barcode — get all price entries for a specific product barcode",
-        "By Location — get prices reported at a specific store location (OSM ID)",
-        "By Country — get recent prices from stores in a country"
+        "Search by product name",
+        "Look up barcodes",
+        "Prices at a store or nearby",
+        "Prices in a country",
+        "Prices for a brand",
+        "Prices in a category",
+        "Latest price reports"
       ],
       "prefill": "search",
+      "sectionCaption": "What to scrape",
+      "sectionDescription": "Pick one mode, then fill the fields it uses. Other fields are ignored for that mode.",
       "title": "Mode",
       "type": "string"
     },
+    "priceType": {
+      "default": "all",
+      "description": "Product prices have a barcode and product data; category prices are store-level category observations.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "product",
+        "category"
+      ],
+      "enumTitles": [
+        "All price types",
+        "Product prices",
+        "Category prices"
+      ],
+      "prefill": "all",
+      "title": "Price record type",
+      "type": "string"
+    },
+    "radiusKm": {
+      "description": "Search radius for a nearby price search. Use with latitude and longitude.",
+      "maximum": 1000,
+      "minimum": 0,
+      "title": "Radius in kilometers",
+      "type": "number"
+    },
     "searchQuery": {
-      "description": "Product name or keywords to search (e.g. 'nutella', 'olive oil', 'coca cola').",
+      "description": "Product name or keywords for mode=search, e.g. 'nutella', 'olive oil', 'oat milk'.",
       "editor": "textfield",
       "prefill": "nutella",
-      "title": "Search query (mode=search)",
+      "title": "Product name or keywords",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "newest",
+      "description": "Order of collected price reports.",
+      "editor": "select",
+      "enum": [
+        "newest",
+        "oldest",
+        "priceLowToHigh",
+        "priceHighToLow"
+      ],
+      "enumTitles": [
+        "Newest added first",
+        "Oldest added first",
+        "Price: low to high",
+        "Price: high to low"
+      ],
+      "prefill": "newest",
+      "sectionCaption": "Output",
+      "title": "Sort",
+      "type": "string"
+    },
+    "storeType": {
+      "default": "all",
+      "description": "Physical OpenStreetMap stores or online stores.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "osm",
+        "online"
+      ],
+      "enumTitles": [
+        "All stores",
+        "Physical OSM stores",
+        "Online stores"
+      ],
+      "prefill": "all",
+      "title": "Store type",
       "type": "string"
     }
   },
@@ -114,6 +333,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Open Food Facts Prices Scraper Input",
+  "title": "Open Food Facts Grocery Price Tracker Input",
   "type": "object"
 }
