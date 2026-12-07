@@ -4,121 +4,145 @@
 
 # Australian ABN/ACN Lookup & GST Status Scraper
 
-Every ABN, ACN, GST status and registered business name in Australia traces back to one government index: the ABN Lookup register run by the ATO. This actor queries that register by business name, ABN, or ACN and returns the entity's current status, type, GST registration, location, and registered names — the same facts a human would read off the official lookup page, structured for bulk use.
+The Australian Business Register (ABR) is the ATO's authoritative index of every Australian Business Number. This actor reads the public ABN Lookup pages — no login, no API key, no GUID — and turns them into structured records: identity, ABN/ACN status, entity type, GST registration, main business location, ASIC registration, registered business and trading names, DGR and charity blocks, ACNC registration, and full history.
 
-## What this actor does
+## What it does
 
-- **Search by business/entity name** — free-text search across entity names, business names, and trading names, with optional state and postcode filters
-- **Lookup by ABN** — get the full current-details record for a specific Australian Business Number
-- **Lookup by ACN** — get the full current-details record for a specific Australian Company Number (automatically resolved to its owning ABN)
-- **Entity category filter** — restrict a name search to Deductible Gift Recipients (DGR) or organisations holding charity tax concessions, the same options as the register's own "Advanced search"
-- **GST filter** — optionally restrict ABN/ACN lookups to GST-registered businesses only
-- **Full pagination** — name searches walk every available results page (the register serves up to 200 matches per search), not just the first page
-- **Empty fields are omitted** — every record only contains fields the register actually has data for
-
-## Output per business
-
-### Name search (mode = `searchByName`)
-
-- `entityName` — the matched name (entity, business, or trading name)
-- `abn` — formatted ABN (`53 228 428 578`), `abnDigits` — unformatted 11 digits
-- `abnStatus` — `Active` (name search only ever returns currently active ABNs)
-- `nameType` — `Entity Name`, `Business Name`, or `Trading Name`
-- `state`, `postcode` — registered location
-- `abnUrl` — link to the full ABN Lookup detail page
-
-### ABN / ACN lookup (mode = `searchByAbn` / `searchByAcn`)
-
-All of the above, plus:
-
-- `abnStatusFromDate` — date the current ABN status took effect
-- `entityType`, `entityTypeId` — e.g. `Australian Private Company`, `Individual/Sole Trader`
-- `gstStatus` — `Registered` or `Not registered`, `gstFromDate` if registered
-- `mainBusinessLocation` — raw location string when state/postcode can't be split out
-- `tradingNames[]` — `{name, from}` — historical trading names (ABR stopped tracking these in 2012)
-- `businessNames[]` — `{name, from, asicUrl}` — current ASIC-registered business names
-- `dgrStatus` — deductible-gift-recipient status text
-- `abnLastUpdated`, `recordExtracted` — register housekeeping dates
-
-Every record also includes `recordType: "business"` and `scrapedAt`.
+- **Name search** across entity, business, and trading names, with state, postcode, and DGR/charity filters.
+- **Exact lookups** by ABN, ACN, ARBN, ARSN, or ARFN, including bulk lists in one run.
+- **URL input** for ABN detail pages, history pages, and ABN Lookup search-result pages.
+- **Current details** for every match: ABN status and date, entity type, GST registration and date, main business location, ACN/ASIC number and link, business names, trading names, DGR endorsement and funds, charity tax concessions, and ACNC registration.
+- **Full history** on request: entity-name, ABN-status, GST, location, registered-name, charity, and DGR history with from/to dates.
+- **ABN statistics** on request: the register's own counts by entity type, entity group, or a single total.
+- **Cancelled ABNs** on request, for historical due diligence.
+- **State expansion** to get past the register's search cap on broad terms.
+- **Empty fields are omitted** at every depth, so a record only contains facts the register actually holds.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `searchByName` | `searchByName` / `searchByAbn` / `searchByAcn` |
-| `searchText` | string | `Telstra` | Name to search (mode=searchByName) |
-| `nameSearchScope` | string | `all` | `all` / `entityName` / `businessName` / `tradingName` |
-| `abn` | string | – | ABN, 11 digits (mode=searchByAbn) |
-| `acn` | string | – | ACN, 9 digits (mode=searchByAcn) |
-| `states` | array | `[]` | Filter to these states/territories (mode=searchByName) |
-| `postcode` | string | – | Filter to this 4-digit postcode (mode=searchByName) |
-| `entityCategory` | string | `all` | `all` / `dgr` (Deductible Gift Recipients) / `charity` (charity tax concession holders) — mode=searchByName |
-| `gstRegisteredOnly` | boolean | `false` | Only emit GST-registered businesses (mode=searchByAbn/searchByAcn) |
-| `maxItems` | integer | `50` | Hard cap on emitted records (1–200); `searchByName` pages through the register's full result set (up to 200) to reach it |
+| `mode` | select | `auto` | `auto`, `searchByName`, `lookup`, or `statistics`. |
+| `searchTerms` | string list | `[]` | Names to search (the daily prefill uses `["Telstra"]`). An 11-digit ABN or 9-digit ACN pasted here is looked up directly. |
+| `abns` | string list | `[]` | Exact 11-digit ABNs or 9-digit ACN/ARBN/ARSN/ARFN numbers. |
+| `startUrls` | URL list | `[]` | ABN detail, history, or search-result URLs on `abr.business.gov.au`. |
+| `maxItems` | integer | `50` | Business-record cap (1–5,000). Statistics and not-found rows do not count. |
+| `states` | multi-select | `[]` | ACT, NSW, NT, QLD, SA, TAS, VIC, WA. |
+| `postcode` | text | – | 4-digit postcode filter for name searches and statistics. |
+| `nameTypes` | multi-select | `[]` | Entity name, business name, trading name. Empty means all three. |
+| `searchOption` | select | `all` | `all`, `dgr`, or `charity`. |
+| `includeCancelled` | boolean | `false` | Search all ABNs rather than active ones only. |
+| `expandByState` | boolean | `false` | Run each name search once per state/territory and merge the results. |
+| `gstRegisteredOnly` | boolean | `false` | Keep only currently GST-registered entities. Name searches are enriched automatically. |
+| `fetchDetails` | boolean | `false` | Fetch the full detail page for each search match. |
+| `includeHistory` | boolean | `false` | Fetch the historical-details page for each ABN. |
+| `includeAcncProfile` | boolean | `false` | Match the ABN in the ACNC registered-charities dataset and add address, website, size, responsible persons, purposes, and beneficiaries. |
+| `includeNotFound` | boolean | `false` | Emit a row for invalid or unknown ABN/ACN inputs. |
+| `includeStatistics` | boolean | `false` | Run the statistical query and emit count rows. |
+| `statisticsOption` | select | `activeAbns` | `allAbns`, `activeAbns`, or `newAbns`. |
+| `statisticsYear` | select | `2026` | Year for `newAbns`. |
+| `statisticsGroupBy` | select | `entityType` | `none`, `entityType`, or `entityGroup`. |
+| `statisticsGstOnly` | boolean | `false` | Count only GST-registered ABNs. |
 
-### Example: search by name, restricted to Victoria
+### Examples
+
+Search a name and enrich every match:
 
 ```json
 {
   "mode": "searchByName",
-  "searchText": "Telstra",
+  "searchTerms": ["coffee roasters"],
   "states": ["VIC"],
-  "maxItems": 20
+  "fetchDetails": true,
+  "maxItems": 50
 }
 ```
 
-### Example: lookup by ABN
+Look up a list of ABNs and ACNs with full history:
 
 ```json
 {
-  "mode": "searchByAbn",
-  "abn": "88 000 014 675"
+  "mode": "lookup",
+  "abns": ["88 000 014 675", "000 014 675"],
+  "includeHistory": true,
+  "includeNotFound": true
 }
 ```
 
-### Example: lookup by ACN
-
-```json
-{
-  "mode": "searchByAcn",
-  "acn": "000 014 675"
-}
-```
-
-### Example: search for charities/DGRs by name
+Search for charities in a postcode, including cancelled records:
 
 ```json
 {
   "mode": "searchByName",
-  "searchText": "Red Cross",
-  "entityCategory": "charity",
-  "maxItems": 20
+  "postcode": "3000",
+  "searchOption": "charity",
+  "includeCancelled": true,
+  "fetchDetails": true,
+  "maxItems": 200
 }
 ```
+
+Get ABN counts by entity type for active GST-registered ABNs:
+
+```json
+{
+  "mode": "statistics",
+  "statisticsOption": "activeAbns",
+  "statisticsGroupBy": "entityType",
+  "statisticsGstOnly": true
+}
+```
+
+## Output
+
+Business records (`recordType: "business"`) contain:
+
+- **Identity** — `entityName`, `legalEntityName` (when enriched), `abn`, `abnDigits`, `acn`, `acnFormatted`, `asicNumber`, `asicUrl`, `hasAsicRegistration`.
+- **Status** — `abnStatus`, `abnStatusFromDate`, `isActive`, `gstStatus`, `gstFromDate`, `gstRegistered`.
+- **Classification and location** — `entityType`, `entityTypeId`, `entityTypeUrl`, `state`, `postcode`, `mainBusinessLocation`.
+- **Names** — `businessNames[]`, `tradingNames[]`, and their counts.
+- **DGR and charity** — `dgrStatus`, `dgrEndorsed`, `dgrFromDate`, `dgrItem`, `dgrFunds[]`, `isCharity`, `charityType`, `charityTaxConcessions[]`, and counts.
+- **ACNC** — `acncStatus`, `acncFromDate`, `acncUrl`, and, when `includeAcncProfile` is on, an `acncProfile` object with address, website, size, responsible-person count, financial year end, operating states, purposes, and beneficiary groups.
+- **Housekeeping** — `abnLastUpdated`, `recordExtracted`, `abnUrl`, `sourceUrl`, `scrapedAt`.
+- **Search provenance** — `matchedName`, `matchedNameType`, `searchTerm`, `relevanceScore`.
+- **History** (when `includeHistory`) — `entityNameHistory[]`, `abnStatusHistory[]`, `gstStatusHistory[]`, `mainBusinessLocationHistory[]`, `businessNameHistory[]`, `tradingNameHistory[]`, `acncHistory[]`, `charityTypeHistory[]`, `charityTaxConcessionHistory[]`, `dgrEndorsementHistory[]`, `dgrFundHistory[]`, and `historyUrl`.
+
+Statistics records (`recordType: "statistics"`) contain `statisticsOption`, `statisticsYear`, `statisticsGroupBy`, `group`, `period` (for the register’s monthly new-registration breakdown), `count`, `statisticsGstOnly`, `statisticsSummary`, `reportGeneratedAt`, and `sourceUrl`.
+
+Not-found records (`recordType: "notFound"`, when enabled) contain `input`, `inputType`, `found: false`, `reason`, and `scrapedAt`.
 
 ## Use cases
 
-- **KYB / vendor verification** — confirm an Australian counterparty's ABN is active and check its registered entity type before onboarding
-- **Sales-lead enrichment** — attach ABN, entity type, GST status, and location to a list of Australian company names
-- **Compliance checks** — verify GST registration status for invoicing/tax purposes
-- **Company research** — pull trading names and registered business names for a target entity
-- **Due diligence** — cross-check ABN status (active/cancelled) before signing a contract
+- **KYB and supplier verification** — confirm an ABN is active, check its ACN and entity type, and see whether it can charge GST.
+- **Sales and lead enrichment** — attach ABN, entity type, GST status, location, and registered names to Australian company lists.
+- **Compliance and due diligence** — inspect cancelled ABNs, name changes, location changes, DGR funds, and charity concessions.
+- **Grant and fundraising research** — find DGR-endorsed entities and charities by name or postcode.
+- **Market research** — use the official ABN statistics to size entity types and registrations by state, year, and GST status.
 
 ## FAQ
 
-**What's the ABN Lookup / Australian Business Register?** The free, public government registry run by the Australian Taxation Office where every Australian business with an ABN is listed. See [abr.business.gov.au](https://abr.business.gov.au).
+**Do I need an ABN Lookup GUID or API key?** No. The actor reads the public ABN Lookup pages, which need no registration, credentials, cookies, or proxy setup.
 
-**What's the difference between an ABN and an ACN?** An ABN (Australian Business Number, 11 digits) identifies any entity dealing with the Australian tax system — companies, sole traders, trusts, partnerships. An ACN (Australian Company Number, 9 digits) is issued only to registered companies by ASIC; a company's ABN is derived from its ACN plus a 2-digit checksum prefix. Looking up an ACN in this actor automatically resolves it to the matching ABN record.
+**How fresh is the data?** The actor reads the live register on every run. Each business record also carries the register's own `abnLastUpdated` and `recordExtracted` dates when shown.
 
-**Why does `searchByName` only return `Active` statuses?** The register's name-search index only covers currently active ABNs; it's the same behaviour as the public ABN Lookup website's default search.
+**Why does a name search stop at about 200 matches?** The register caps a single search at roughly 200 matches. Turn on `expandByState` to rerun each term per state/territory, or add words to narrow the term. The actor reports the register's own actual/total counts in the log.
 
-**Why are `entityType` values so specific (e.g. "Commonwealth Government Discretionary Trading Trust")?** These are the ATO's own ~140 official entity-type classifications, passed through verbatim from the register.
+**What is the difference between an ABN and an ACN?** An ABN is an 11-digit identifier for any entity dealing with the Australian tax system. An ACN is a 9-digit ASIC identifier for registered companies. When a company has an ACN, the actor exposes it as `acn` and also keeps the general `asicNumber`/`asicUrl` fields.
 
-**Why is `tradingNames` sometimes empty for company ABNs?** The ABR stopped collecting trading names in May 2012; only trading names registered before then are still shown. Businesses now use ASIC's national Business Names Register instead — that data appears in `businessNames[]`.
+**Why is `acn` missing for some entities?** Sole traders, partnerships, trusts, and other non-company entities generally have no ASIC registration. The actor only sets `acn` when the number on the register passes the ACN check digit.
 
-**How fresh is the data?** The register is updated by the ATO continuously; the actor scrapes the live page on every run.
+**Why are `tradingNames` sometimes empty?** The ABR stopped collecting trading names in May 2012. Only pre-2012 names remain. Current names live in `businessNames[]`.
 
-**What does `entityCategory` actually filter?** It matches the ABN Lookup's own "Advanced search" radio options: `dgr` restricts to entities endorsed as Deductible Gift Recipients, `charity` restricts to entities with an active charity tax concession endorsement (income tax exemption and/or FBT/GST charity concessions). Both are official ATO endorsement categories, not derived data.
+**Why does a name-type filter sometimes return `Other Name`?** The register classifies some matches as `Other Name` even when you scope the search to entity, business, or trading names. The actor keeps the register's own match and reports the type it assigns.
 
-**Why can `searchByName` return more than one page's worth of results?** The register shows 40 rows per page and caps a single search at 200 total matches; the actor walks every available page (up to `maxItems`) instead of stopping after the first page, so a broad query like a common brand name returns its full available result set.
+**What is `dgrEndorsed`?** Whether the entity can receive tax-deductible gifts as a Deductible Gift Recipient. `dgrFunds[]` lists the separate funds, authorities, or institutions it operates.
+
+**What is `isCharity`?** Whether the register shows charity tax concessions for the entity. `charityType` names the category (for example, Public Benevolent Institution), and `charityTaxConcessions[]` lists each concession with its start date.
+
+**Does history cost extra requests?** Yes — one historical-details request per ABN. Detail-page blocks (ACN, GST, names, DGR, charity, ACNC) come from the same request as the current details.
+
+**Can I use the statistical query without a search term?** Yes. Set `mode` to `statistics` (or enable `includeStatistics` in `auto` mode) and choose the count option and grouping. Use `states` or `postcode` to scope it.
+
+**Can I get cancelled ABNs by name?** Yes — enable `includeCancelled`. Direct ABN/ACN lookups always return the record whether it is active or cancelled.
+
+**What is not included?** The actor does not expose personal contact details, and it does not bypass the register's own search cap beyond state expansion. The optional `includeAcncProfile` block joins the ACNC open dataset for charity address, website, size, responsible persons, purposes, and beneficiaries; it is off by default because it downloads about 15 MB per run.

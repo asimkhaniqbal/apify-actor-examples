@@ -4,98 +4,146 @@
 
 # ATP Men's Live Rankings & Prize Money Tracker
 
-The official ATP rankings only update once a week, but live tennis sites
-recalculate standings as results come in. This actor reads those live ATP
-men's tour tables so you can track singles, doubles, Race to ATP Finals,
-Next Gen Race, and year-to-date prize money standings without waiting for
-Monday's official update.
+The official ATP list is published once a week, but live tennis-ranking sites
+recalculate standings as results land. This actor reads those ATP men's tables
+and returns clean, spreadsheet-ready rows for live singles and doubles, the
+Race to the ATP Finals, the Next Gen Race, the doubles race, the official
+weekly release, a five-week forecast and year-to-date prize money.
 
-## What this actor does
+Use it for tennis analytics, betting models, fantasy tools, federation
+reporting or an always-current rankings dashboard.
 
-- Scrapes one of five live ATP ranking tables: singles, doubles, Race to
-  ATP Finals, Next Gen Race, or YTD prize money.
-- Reads rank, player name, country, age, and points (or prize money for the
-  money table) for every row in the table.
-- Links each player to their live-rankings profile page.
-- Lets you restrict output to a single nationality with a 3-letter country
-  code filter.
-- Fields the table doesn't carry for a given ranking type (for example age
-  on a stripped-down layout) are omitted from the record rather than set to null.
+## Ranking tables
 
-## Output per player ranking
+| `rankType` | What it returns |
+| --- | --- |
+| `singles` | Live ATP singles ranking (default) |
+| `doubles` | Live ATP doubles ranking, one row per player |
+| `race` | Race to the ATP Finals (season points) |
+| `race-next-gen` | Next Gen Race standings |
+| `prize-money` | Year-to-date ATP prize money |
+| `official` | Official ATP weekly ranking, with next-week projection |
+| `doubles-race` | Doubles Race, one row per team |
+| `forecast` | Current rank plus four weekly projections |
 
-- `rank` — current position in the selected ranking table
-- `playerName` — player's full name as listed
-- `profileUrl` — link to the player's profile on the ranking site
-- `age` — player's age, when the table reports it
-- `country` — 3-letter country code (e.g. `ITA`, `ESP`, `USA`)
-- `points` — ranking points for singles/doubles/race tables
-- `prizeMoney` / `prizeMoneyCurrency` — year-to-date prize money and its currency, for the prize-money table only
-- `rankType` — which of the five tables this row came from
-- `recordType` — always `ranking`
-- `scrapedAt` — ISO 8601 timestamp of when the row was scraped
-- `sourceUrl` — the ranking page this row was read from
+## What each row contains
+
+Common fields:
+
+- `rank` — position in the selected table.
+- `playerName` — full name as published. Doubles-race rows use `Player One / Player Two`.
+- `country` — 3-letter nationality code (for example `ITA`).
+- `age` — integer age.
+- `points` — ranking or race points (not used by `prize-money`).
+- `rankChange` — signed change versus the previous official release; positive means the player climbed.
+- `previousRank` — rank before that change.
+- `careerHigh` — best career rank, with `isCareerHigh` / `isNewCareerHigh` and `previousCareerHigh` when the source marks it.
+- `nationalRank` — the player's position within their own country.
+- `ageExact` — age with the source's decimal fraction, when published.
+- `currentTournamentResult` / `previousTournamentResult` — the source's tournament-progress strings.
+- `pointsChange` — signed points change for points tables.
+- `pointsNext` / `pointsMax` — projected points if the player wins the next match or the current tournament, when published.
+
+Table-specific fields:
+
+- `prizeMoney` / `prizeMoneyCurrency` — year-to-date earnings, always USD on the source.
+- `prizeMoneyChange`, `prizeMoneyNext`, `prizeMoneyMax` — money movement and projections.
+- `nextWeekPoints`, `nextWeekRank`, `nextWeekRankChange` — official-table projection.
+- `player1Name` / `player2Name`, `country2`, `age2` — doubles-race teammates.
+- `forecast` — array of up to four entries `{week, rank, points, rankChange}` for `forecast`.
+
+Every row also carries `rankType`, `recordType` (`ranking`), `scrapedAt` and
+`sourceUrl`. Fields the source does not publish for a row are omitted, never
+filled with `null` or a placeholder.
 
 ## Input
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `rankType` | string (select) | `singles` | `singles`, `doubles`, `race`, `race-next-gen`, or `prize-money`. |
-| `countryCode` | string | – | 3-letter country filter, e.g. `ITA`, `ESP`, `USA`, `SRB`. Leave blank for all countries. |
-| `maxItems` | integer | `100` | Maximum number of ranking rows to return (1–2000). |
+| `rankType` | select | `singles` | Ranking table (see above). |
+| `ageGroup` | select | `all` | Keep one age bracket: `under-18` … `under-25`, `over-30`, `over-35`. |
+| `countryCode` | string | – | 3-letter code (`ITA`, `ESP`, `USA`) or common 2-letter code (`IT`, `ES`, `US`). |
+| `playerName` | string | – | Case- and accent-insensitive name filter (`alcaraz`, `jodar`). |
+| `maxItems` | integer | `100` | Maximum matching rows to return (1–2000). |
 
-### Example: top singles rankings
+Filters are applied before `maxItems`, so `countryCode: "ESP"` with
+`maxItems: 100` returns up to 100 Spanish players rather than the Spanish
+players who happen to be in the first 100 overall.
 
-```json
-{
-  "rankType": "singles",
-  "maxItems": 50
-}
-```
+### Examples
 
-### Example: Spanish players only
-
-```json
-{
-  "rankType": "singles",
-  "countryCode": "ESP",
-  "maxItems": 100
-}
-```
-
-### Example: Next Gen Race standings
+Top 50 live singles players:
 
 ```json
-{
-  "rankType": "race-next-gen",
-  "maxItems": 21
-}
+{ "rankType": "singles", "maxItems": 50 }
 ```
 
-## Use cases
+Spanish players only:
 
-- **Tennis analytics and betting research** — feed live, pre-official-update rankings into a model.
-- **Fantasy tennis tools** — rank and compare players by live points instead of last week's snapshot.
-- **Sports media dashboards** — show up-to-the-minute Race to ATP Finals or Next Gen Race standings during tournament weeks.
-- **Prize money tracking** — monitor YTD earnings leaders across a season.
-- **Country-level reporting** — pull a single nation's players for federation or broadcaster coverage.
+```json
+{ "rankType": "singles", "countryCode": "ESP", "maxItems": 100 }
+```
+
+Players under 21 in the Race:
+
+```json
+{ "rankType": "race", "ageGroup": "under-21", "maxItems": 100 }
+```
+
+One player across the official table:
+
+```json
+{ "rankType": "official", "playerName": "Alcaraz", "maxItems": 5 }
+```
+
+Doubles race pairs:
+
+```json
+{ "rankType": "doubles-race", "maxItems": 50 }
+```
+
+Five-week forecast for the top 20:
+
+```json
+{ "rankType": "forecast", "maxItems": 20 }
+```
+
+## Data source
+
+The actor reads the public ATP tables on live-tennis.eu. No login, cookie, API
+key or proxy configuration is needed. It fetches the selected page directly and
+only falls back to an Apify datacenter proxy if the source blocks the request.
+
+## Limitations
+
+- The source publishes roughly the top 1,000 ranked players for most tables
+  (about 1,077 for the Race, 889 doubles-race teams and 567 Next Gen players).
+  Rank positions below those lists are not published there.
+- The source does not expose player profile pages, headshots, biographies or a
+  tournament-by-tournament prize-money breakdown, so those fields are not
+  included.
+- Movement, points-change and tournament-progress fields appear only for
+  players the source has data for in that release; otherwise they are omitted.
+- `ageExact` is omitted when the source does not publish the decimal fraction;
+  `age` is still present.
+- The forecast table covers the current week plus four future weeks, which is
+  the full horizon the source publishes.
+- Prize money is reported in USD because that is the source's unit.
+- The actor is not affiliated with or endorsed by the ATP Tour.
 
 ## FAQ
 
-**How current are these rankings compared to the official ATP site?**
-The source recalculates standings as match results come in during tournaments, so it can be ahead of the official ATP rankings, which only update on Mondays.
+**Live or official?** `singles`, `doubles`, `race`, `race-next-gen` and
+`prize-money` are live views that move during tournaments. `official` is the
+weekly ATP release.
 
-**Why do some rows have `points` and others have `prizeMoney`?**
-Only the `prize-money` ranking type returns `prizeMoney`/`prizeMoneyCurrency`; the other four ranking types return `points` instead.
+**Why do some rows omit movement fields?** The source only prints a movement
+number when a player's rank or points changed in that release. The actor keeps
+the row and omits the empty field instead of inventing a zero.
 
-**Why is `age` missing on some rows?**
-A small number of table layouts don't include an age column; when that happens the field is simply left off the record.
+**Can I get several tables in one run?** No. Pick one `rankType` per run; run
+the actor again for another table. All tables share the same output schema, so
+results stack cleanly.
 
-**Can I get doubles and singles in the same run?**
-No, `rankType` selects one table per run. Run the actor twice with different `rankType` values if you need both.
-
-**What does the Next Gen Race track?**
-It's the live standings for the season-long Next Gen ATP Finals qualification race, limited to the tour's top young players.
-
-**Is this affiliated with the ATP Tour?**
-No. This actor reads a publicly available live-rankings site and is not affiliated with or endorsed by the ATP Tour.
+**Can I search by player?** Yes. `playerName` is a substring match that ignores
+case and accents. For doubles-race teams, either teammate can match.

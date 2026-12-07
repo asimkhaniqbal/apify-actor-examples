@@ -1,45 +1,92 @@
 {
-  "description": "Scrape ATP men's tennis live rankings from live-tennis.eu — singles, doubles, race, next-gen race, and prize money standings.",
+  "description": "Choose an ATP men's ranking table, then optionally narrow it by country, age group or player name.",
   "properties": {
+    "ageGroup": {
+      "default": "all",
+      "description": "Keep only players in an age bracket. 'All ages' applies no age filter.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "under-18",
+        "under-19",
+        "under-20",
+        "under-21",
+        "under-22",
+        "under-23",
+        "under-24",
+        "under-25",
+        "over-30",
+        "over-35"
+      ],
+      "enumTitles": [
+        "All ages",
+        "Under 18",
+        "Under 19",
+        "Under 20",
+        "Under 21",
+        "Under 22",
+        "Under 23",
+        "Under 24",
+        "Under 25",
+        "30 and over",
+        "35 and over"
+      ],
+      "prefill": "all",
+      "title": "Age group",
+      "type": "string"
+    },
     "countryCode": {
-      "description": "Filter by nationality, e.g. ITA, ESP, USA, SRB. Leave blank for all countries.",
+      "description": "Keep one nationality only. Use a 3-letter code such as ITA, ESP, USA or SRB, or a 2-letter code such as IT or ES. Leave blank for every country.",
       "editor": "textfield",
-      "title": "Country filter (3-letter code)",
+      "title": "Country filter",
       "type": "string"
     },
     "maxItems": {
       "default": 100,
-      "description": "Hard cap on emitted records.",
+      "description": "Stop after this many matching rows. The source publishes roughly 1,000 ranked players per table.",
       "maximum": 2000,
       "minimum": 1,
-      "prefill": 100,
-      "title": "Max items",
+      "prefill": 3,
+      "title": "Maximum records",
       "type": "integer"
+    },
+    "playerName": {
+      "description": "Keep players whose name contains this text, ignoring case and accents (for example 'alcaraz' or 'jodar'). For doubles race rows, either teammate can match.",
+      "editor": "textfield",
+      "title": "Player name contains",
+      "type": "string"
     },
     "rankType": {
       "default": "singles",
-      "description": "Which ATP ranking list to scrape.",
+      "description": "Which ATP men's table to scrape. Live tables update as results come in; the official table is the weekly ATP release.",
       "editor": "select",
       "enum": [
         "singles",
         "doubles",
         "race",
         "race-next-gen",
-        "prize-money"
+        "prize-money",
+        "official",
+        "doubles-race",
+        "forecast"
       ],
       "enumTitles": [
-        "Singles (live rankings)",
-        "Doubles (live rankings)",
-        "Race to ATP Finals",
+        "Live singles ranking",
+        "Live doubles ranking (individual players)",
+        "Race to the ATP Finals",
         "Next Gen Race",
-        "YTD Prize Money"
+        "Year-to-date prize money",
+        "Official ATP ranking (weekly)",
+        "Doubles Race (team pairs)",
+        "Five-week ranking forecast"
       ],
       "prefill": "singles",
-      "title": "Ranking type",
+      "sectionCaption": "Ranking selection",
+      "title": "Ranking table",
       "type": "string"
     }
   },
   "schemaVersion": 1,
-  "title": "ATP Live Rankings Scraper Input",
+  "title": "ATP Men's Rankings & Prize Money Input",
   "type": "object"
 }

@@ -1,11 +1,23 @@
 {
   "actorOutputSchemaVersion": 1,
-  "description": "Australian business register records with entity name, ABN/ACN, status, entity type, GST registration, location, and registered names.",
+  "description": "Australian Business Register records: identity, ABN/ACN status, entity type, GST, location, ASIC registration, registered names, DGR and charity blocks, ACNC registration, optional ACNC charity profile, full history, and optional ABN statistics.",
   "properties": {
-    "businesses": {
-      "description": "Dataset containing all scraped ABN Lookup records.",
+    "allItems": {
+      "description": "Every dataset item, including business, statistics, and not-found rows.",
       "template": "{{links.apiDefaultDatasetUrl}}/items",
+      "title": "All records",
+      "type": "string"
+    },
+    "businesses": {
+      "description": "Dataset view containing the business records: entity identity, status, GST, ACN/ASIC, location, names, DGR/charity, and history when enabled.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items?view=overview",
       "title": "Australian businesses",
+      "type": "string"
+    },
+    "statistics": {
+      "description": "Dataset view containing ABN counts by entity type, entity group, or a single total when ABN statistics is enabled.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items?view=statistics",
+      "title": "ABN statistics",
       "type": "string"
     }
   },

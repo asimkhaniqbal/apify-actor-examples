@@ -1,16 +1,16 @@
 {
-  "description": "Scrape ASOS by keyword, category, product ID/URL, or live stock check.",
+  "description": "Scrape ASOS products, prices, per-size stock, EANs, reviews and categories across 12 storefronts.",
   "properties": {
     "brandIds": {
       "default": [],
-      "description": "ASOS numeric brand IDs (e.g. `53` = ASOS DESIGN, `13511` = ASOS Curve, `16631` = ASOS Luxe, `27869` = ASOS Petite). Inspect the `Brand` facet of any search response for the full list.",
+      "description": "ASOS numeric brand IDs (for example `53` = ASOS DESIGN). Inspect the Brand facet of any search response for the full list.",
       "editor": "stringList",
       "title": "Brand IDs",
       "type": "array"
     },
     "category": {
       "default": "",
-      "description": "Pick one of ASOS's most-browsed top-level categories. Use `categoryId` for any other ASOS category ID.",
+      "description": "One of ASOS's most-browsed top-level categories. Use `categoryId` for any other ASOS category ID, or `categoryUrls` for pasted category URLs.",
       "editor": "select",
       "enum": [
         "",
@@ -27,7 +27,8 @@
         "men_shirts",
         "men_shoes",
         "men_jeans",
-        "men_accessories"
+        "men_accessories",
+        "men_activewear"
       ],
       "enumTitles": [
         "(none)",
@@ -40,66 +41,48 @@
         "Women — Accessories",
         "Women — Activewear",
         "Men — New in: Clothing",
-        "Men — Tops",
+        "Men — T-shirts & Tank tops",
         "Men — Shirts",
         "Men — Shoes",
         "Men — Jeans",
-        "Men — Accessories"
+        "Men — Accessories",
+        "Men — Activewear"
       ],
-      "title": "Curated category (mode=byCategory)",
+      "title": "Curated category (byCategory)",
       "type": "string"
     },
     "categoryId": {
-      "description": "Numeric ASOS category ID (e.g. 8799 = Dresses). Overrides `category` if set.",
+      "description": "Numeric ASOS category ID (for example 8799 = Dresses). Overrides `category` when set.",
       "editor": "number",
       "maximum": 999999,
       "minimum": 1,
-      "title": "Category ID (advanced override)",
+      "title": "Category ID (advanced)",
       "type": "integer"
+    },
+    "categoryUrls": {
+      "default": [],
+      "description": "Paste ASOS category or search URLs (any storefront). The URL's own storefront, colour/brand/size refinements, price range and sort are honoured where ASOS supports them. Example: `https://www.asos.com/us/women/dresses/cat/?cid=8799`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Category or search URLs",
+      "type": "array"
     },
     "colourIds": {
       "default": [],
-      "description": "ASOS numeric colour IDs (e.g. `4` = Black, `10` = Brown, `17` = Multi, `2` = White, `7` = Green, `6` = Blue, `8` = Pink, `5` = Red, `3` = Grey, `11` = Beige).",
+      "description": "ASOS numeric colour IDs (for example `4` = Black, `2` = White, `7` = Green). Non-numeric values are ignored.",
       "editor": "stringList",
       "title": "Colour IDs",
       "type": "array"
     },
     "containsKeyword": {
-      "description": "Client-side substring filter applied to name / brand / colour / description.",
+      "description": "Client-side substring filter applied to name, brand, colour, product type and description.",
       "editor": "textfield",
       "title": "Contains keyword",
       "type": "string"
     },
-    "currency": {
-      "default": "",
-      "description": "Override the store's default currency. Leave blank to use the store default.",
-      "editor": "select",
-      "enum": [
-        "",
-        "USD",
-        "GBP",
-        "EUR",
-        "AUD",
-        "SEK",
-        "RUB",
-        "CAD"
-      ],
-      "enumTitles": [
-        "(store default)",
-        "USD",
-        "GBP",
-        "EUR",
-        "AUD",
-        "SEK",
-        "RUB",
-        "CAD"
-      ],
-      "title": "Currency",
-      "type": "string"
-    },
     "gender": {
       "default": "",
-      "description": "Restrict to the women's or men's edit (search/byCategory).",
+      "description": "Restrict search and category results to the women's or men's edit.",
       "editor": "select",
       "enum": [
         "",
@@ -114,64 +97,105 @@
       "title": "Gender",
       "type": "string"
     },
+    "groupIds": {
+      "default": [],
+      "description": "Numeric ASOS product-group IDs (or `/grp/<id>` URLs) for byGroupIds. Every piece of the group (for example a co-ord set) is returned as its own full product record.",
+      "editor": "stringList",
+      "title": "Product-group IDs",
+      "type": "array"
+    },
     "inStockOnly": {
       "default": false,
-      "description": "Drop out-of-stock products (most useful with mode=byProductIds / byUrls; search hides OOS by default).",
+      "description": "Drop products ASOS reports as out of stock. Applies to listing modes too (real stock is fetched for each result).",
       "prefill": false,
       "title": "In stock only",
       "type": "boolean"
     },
+    "includeCategoryStats": {
+      "default": false,
+      "description": "For listCategories, add each menu category's current product count. This makes one small ASOS request per category.",
+      "prefill": false,
+      "title": "Category product counts (listCategories)",
+      "type": "boolean"
+    },
     "includeDetails": {
       "default": false,
-      "description": "For search / category modes, also fetch each product's PDP HTML to get sizes, stock, description, etc. Slower but richer. Already on for byProductIds / byUrls.",
+      "description": "For search and category modes, fetch each product's page for description, breadcrumbs, saved count and review summary. Slower but richer. Detail modes already include this.",
       "prefill": false,
+      "sectionCaption": "Detail & review enrichment",
+      "sectionDescription": "Extra data fetched per product. All of it is cookieless and comes from ASOS's own public endpoints.",
       "title": "Include full product details",
+      "type": "boolean"
+    },
+    "includeReviews": {
+      "default": true,
+      "description": "Attach the latest customer reviews (plus rating distribution, fit/quality feedback and AI review summary) to detail records. Ignored when the mode does not fetch product detail.",
+      "prefill": false,
+      "title": "Include customer reviews",
       "type": "boolean"
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records.",
-      "maximum": 5000,
+      "description": "Hard cap on emitted records (products, stock records, or category rows). Requests above 1,000 products are partitioned by price to get past ASOS's per-query cap.",
+      "editor": "number",
+      "maximum": 10000,
       "minimum": 1,
       "prefill": 15,
+      "sectionCaption": "Output limits",
       "title": "Max items",
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Filter out products above this price (in the active currency).",
+      "description": "Filter out products above this price (in the storefront's currency).",
       "editor": "number",
       "maximum": 100000,
       "minimum": 0,
-      "title": "Max price",
+      "title": "Maximum price",
+      "type": "integer"
+    },
+    "maxReviewsPerProduct": {
+      "default": 5,
+      "description": "Maximum customer reviews to attach per product, 0–500 (0 keeps only the rating statistics).",
+      "editor": "number",
+      "maximum": 500,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Reviews per product",
       "type": "integer"
     },
     "minPrice": {
-      "description": "Filter out products below this price (in the active currency).",
+      "description": "Filter out products below this price (in the storefront's currency).",
       "editor": "number",
       "maximum": 100000,
       "minimum": 0,
-      "title": "Min price",
+      "title": "Minimum price",
       "type": "integer"
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to scrape. Search a keyword, browse a category, look up products/groups, paste URLs, check stock, or list the storefront menu.",
       "editor": "select",
       "enum": [
         "search",
         "byCategory",
         "byProductIds",
         "byUrls",
-        "stockCheck"
+        "byGroupIds",
+        "stockCheck",
+        "listCategories"
       ],
       "enumTitles": [
         "Search products by keyword",
-        "Browse a curated category",
-        "Lookup product details by product ID",
-        "Lookup product details by URL",
-        "Check live stock + price for product IDs"
+        "Browse categories or category URLs",
+        "Product details by product ID",
+        "Product details from URLs (product, group, category or search)",
+        "Product details by product-group ID",
+        "Live stock + price check by product ID",
+        "List every menu category in a storefront"
       ],
       "prefill": "search",
+      "sectionCaption": "What to scrape",
+      "sectionDescription": "Pick one mode. Only the fields relevant to that mode are used; the rest are ignored.",
       "title": "Mode",
       "type": "string"
     },
@@ -184,23 +208,23 @@
     },
     "productIds": {
       "default": [],
-      "description": "Numeric ASOS product IDs (5–12 digits). Example: `210484705`.",
+      "description": "Numeric ASOS product IDs (5–12 digits) for byProductIds and stockCheck. Example: `210484705`.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Product IDs (mode=byProductIds, stockCheck)",
+      "title": "Product IDs",
       "type": "array"
     },
     "productUrls": {
       "default": [],
-      "description": "Full ASOS product URLs (must contain `/prd/<id>`).",
+      "description": "Product, product-group, category or search URLs from any ASOS storefront. Each URL keeps its own storefront. Example: `https://www.asos.com/us/asos-design/.../prd/210484705`.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Product URLs (mode=byUrls)",
+      "title": "ASOS URLs",
       "type": "array"
     },
     "searchQuery": {
       "default": "dress",
-      "description": "Free-text query (mode=search). Example: `dress`, `levis jeans`, `nike sneakers`.",
+      "description": "Free-text query for search mode. Example: `dress`, `levis jeans`, `nike sneakers`.",
       "editor": "textfield",
       "prefill": "dress",
       "title": "Search query",
@@ -208,14 +232,14 @@
     },
     "sizeIds": {
       "default": [],
-      "description": "ASOS numeric size IDs (e.g. `5131` = 2XS, `5179` = XS, `5180` = S, `5181` = M, `5182` = L, `5183` = XL). Inspect the `size` facet for the full mapping per category.",
+      "description": "ASOS numeric size IDs. Inspect the size facet of a category for the mapping. Non-numeric values are ignored.",
       "editor": "stringList",
       "title": "Size IDs",
       "type": "array"
     },
     "sortBy": {
       "default": "",
-      "description": "Result ordering.",
+      "description": "Result ordering for search and category modes.",
       "editor": "select",
       "enum": [
         "",
@@ -229,39 +253,45 @@
         "Price: low to high",
         "Price: high to low"
       ],
+      "sectionCaption": "Filters & sorting",
+      "sectionDescription": "Server-side filters applied to search and category modes. Client-side checks make sure the output honours them.",
       "title": "Sort",
       "type": "string"
     },
     "store": {
       "default": "US",
-      "description": "ASOS country store. Currency defaults to the store's local currency unless overridden.",
+      "description": "ASOS country storefront. Prices, currency, language and sizes are always the store's own; there is no separate currency override.",
       "editor": "select",
       "enum": [
         "US",
         "GB",
+        "AU",
         "FR",
         "DE",
         "IT",
         "ES",
-        "AU",
         "NL",
         "SE",
+        "DK",
+        "PL",
         "RU"
       ],
       "enumTitles": [
         "United States (USD)",
         "United Kingdom (GBP)",
+        "Australia (AUD)",
         "France (EUR)",
         "Germany (EUR)",
         "Italy (EUR)",
         "Spain (EUR)",
-        "Australia (AUD)",
         "Netherlands (EUR)",
         "Sweden (SEK)",
-        "Russia (RUB)"
+        "Denmark (DKK)",
+        "Poland (PLN)",
+        "Russia (RUB, legacy storefront)"
       ],
       "prefill": "US",
-      "title": "Store / market",
+      "title": "Storefront",
       "type": "string"
     }
   },

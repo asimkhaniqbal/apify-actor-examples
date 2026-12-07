@@ -1,21 +1,135 @@
 {
-  "description": "Search abr.business.gov.au by business name, ABN, or ACN.",
+  "description": "Search the public Australian Business Register by name, ABN, ACN, or ABN Lookup URL, then choose which register blocks and history to include.",
   "properties": {
-    "abn": {
-      "description": "Australian Business Number, 11 digits (spaces/dashes are ignored), e.g. `88 000 014 675`.",
-      "editor": "textfield",
-      "title": "ABN (mode=searchByAbn)",
+    "abns": {
+      "default": [],
+      "description": "Exact numbers to look up directly: 11-digit ABNs or 9-digit ACN/ARBN/ARSN/ARFN numbers. Spaces and dashes are ignored. These skip the search step.",
+      "editor": "stringList",
+      "title": "ABNs / ACNs / ASIC numbers",
+      "type": "array"
+    },
+    "expandByState": {
+      "default": false,
+      "description": "Run each name search once per state/territory to get past the register's ~200-row search cap, then merge and deduplicate. Adds up to 8 searches per term.",
+      "prefill": false,
+      "title": "Expand searches by state",
+      "type": "boolean"
+    },
+    "fetchDetails": {
+      "default": false,
+      "description": "Open each matched ABN's record page to add entity type, GST, ACN/ASIC, location, registered names, DGR/charity, and ACNC blocks. Adds one request per unique ABN.",
+      "editor": "checkbox",
+      "prefill": true,
+      "sectionCaption": "Detail blocks",
+      "sectionDescription": "Detail-page blocks are read from the same request. History needs one extra request per ABN.",
+      "title": "Fetch full details for search matches",
+      "type": "boolean"
+    },
+    "gstRegisteredOnly": {
+      "default": false,
+      "description": "Only emit records that are currently registered for GST. Applies to ABN/ACN lookups and to name searches, which are automatically enriched with the detail page when this is on.",
+      "prefill": false,
+      "title": "GST-registered only",
+      "type": "boolean"
+    },
+    "includeAcncProfile": {
+      "default": false,
+      "description": "Match each ABN in the ACNC Registered Charities open dataset (data.gov.au) and add the charity address, website, size, responsible-person count, financial year end, operating states, charitable purposes, and beneficiary groups. Downloads about 15 MB once per run.",
+      "prefill": false,
+      "title": "Include ACNC charity profile",
+      "type": "boolean"
+    },
+    "includeCancelled": {
+      "default": false,
+      "description": "Search all ABNs instead of only active ones. Cancelled entities keep their record and carry `abnStatus: Cancelled`.",
+      "prefill": false,
+      "title": "Include cancelled ABNs",
+      "type": "boolean"
+    },
+    "includeHistory": {
+      "default": false,
+      "description": "Open each ABN's historical-details page and add entity-name, ABN-status, GST, location, business-name, trading-name, charity, and DGR history with from/to dates. Adds one request per unique ABN.",
+      "prefill": false,
+      "title": "Include full ABN history",
+      "type": "boolean"
+    },
+    "includeNotFound": {
+      "default": false,
+      "description": "Emit a row for each invalid or unknown ABN/ACN input so a bulk list stays aligned. Not-found rows do not count toward `maxItems`.",
+      "prefill": false,
+      "title": "Include not-found rows",
+      "type": "boolean"
+    },
+    "includeStatistics": {
+      "default": false,
+      "description": "Run the register's statistical query and emit one row per group with the count of ABNs. In `auto` mode this runs alongside business records; otherwise use `mode=statistics`.",
+      "editor": "checkbox",
+      "prefill": false,
+      "sectionCaption": "ABN statistics",
+      "sectionDescription": "The statistical query counts ABNs by entity type or entity group. It is separate from the business records.",
+      "title": "Include ABN statistics",
+      "type": "boolean"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on business records emitted. Name searches stop at this count; ABN/ACN lookups emit at most one record per number. Statistics rows and not-found rows do not count toward it.",
+      "maximum": 5000,
+      "minimum": 1,
+      "prefill": 3,
+      "title": "Max business records",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "auto",
+      "description": "`auto` runs every input you provide. `searchByName` runs only name searches; `lookup` runs only ABN/ACN/URL lookups; `statistics` runs only the ABN statistical query.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "searchByName",
+        "lookup",
+        "statistics"
+      ],
+      "enumTitles": [
+        "Auto (run all provided inputs)",
+        "Name search only",
+        "ABN/ACN/URL lookup only",
+        "ABN statistics only"
+      ],
+      "prefill": "auto",
+      "title": "Run mode",
       "type": "string"
     },
-    "acn": {
-      "description": "Australian Company Number, 9 digits (spaces/dashes are ignored), e.g. `000 014 675`.",
+    "nameTypes": {
+      "default": [],
+      "description": "Which name fields a search term is matched against. Leave empty to match entity, business, and trading names together.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "entityName",
+          "businessName",
+          "tradingName"
+        ],
+        "enumTitles": [
+          "Entity name",
+          "Business name",
+          "Trading name"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Name types to match",
+      "type": "array"
+    },
+    "postcode": {
+      "default": "",
+      "description": "Restrict a name search or statistical query to one 4-digit Australian postcode. For a DGR or charity search you can use a postcode without a name.",
       "editor": "textfield",
-      "title": "ACN (mode=searchByAcn)",
+      "title": "Postcode",
       "type": "string"
     },
-    "entityCategory": {
+    "searchOption": {
       "default": "all",
-      "description": "Restrict the name search to a special ATO-endorsed category instead of all active ABNs: Deductible Gift Recipients (DGR) or organisations with charity tax concessions. Matches the register's own \"Advanced search\" radio options.",
+      "description": "Search all active ABNs, or restrict to the register's own Deductible Gift Recipient (DGR) or charity tax concession categories. DGR and charity searches need a name or a postcode.",
       "editor": "select",
       "enum": [
         "all",
@@ -28,80 +142,29 @@
         "Charity tax concession holders only"
       ],
       "prefill": "all",
-      "title": "Entity category filter (mode=searchByName)",
+      "title": "Search option",
       "type": "string"
     },
-    "gstRegisteredOnly": {
-      "default": false,
-      "description": "Only emit the record if the business is currently registered for GST. Applies only to mode=searchByAbn and mode=searchByAcn (GST status isn't shown on name-search result rows).",
-      "prefill": false,
-      "title": "GST-registered only",
-      "type": "boolean"
-    },
-    "maxItems": {
-      "default": 50,
-      "description": "Hard cap on emitted records (mode=searchByName can return many matches; ABN/ACN lookups return at most 1).",
-      "maximum": 200,
-      "minimum": 1,
-      "prefill": 50,
-      "title": "Max items",
-      "type": "integer"
-    },
-    "mode": {
-      "default": "searchByName",
-      "description": "What to look up.",
-      "editor": "select",
-      "enum": [
-        "searchByName",
-        "searchByAbn",
-        "searchByAcn"
+    "searchTerms": {
+      "default": [],
+      "description": "Business, entity, trading, or business names to search. An 11-digit ABN or 9-digit ACN pasted here is looked up directly instead. A 4-digit number is treated as a postcode when a DGR or charity search option is selected.",
+      "editor": "stringList",
+      "prefill": [
+        "Telstra"
       ],
-      "enumTitles": [
-        "Search by business/entity name",
-        "Lookup by ABN (Australian Business Number)",
-        "Lookup by ACN (Australian Company Number)"
-      ],
-      "prefill": "searchByName",
-      "title": "Mode",
-      "type": "string"
+      "title": "Search terms",
+      "type": "array"
     },
-    "nameSearchScope": {
-      "default": "all",
-      "description": "Which name fields to match against. `All names` searches entity, business, and trading names together.",
-      "editor": "select",
-      "enum": [
-        "all",
-        "entityName",
-        "businessName",
-        "tradingName"
-      ],
-      "enumTitles": [
-        "All names",
-        "Entity name only",
-        "Business name only",
-        "Trading name only"
-      ],
-      "prefill": "all",
-      "title": "Name search scope (mode=searchByName)",
-      "type": "string"
-    },
-    "postcode": {
-      "description": "Restrict search results to this 4-digit Australian postcode.",
-      "editor": "textfield",
-      "title": "Filter by postcode (mode=searchByName)",
-      "type": "string"
-    },
-    "searchText": {
-      "default": "Telstra",
-      "description": "Free-text business, entity, or trading name to search for.",
-      "editor": "textfield",
-      "prefill": "Telstra",
-      "title": "Business/entity name (mode=searchByName)",
-      "type": "string"
+    "startUrls": {
+      "default": [],
+      "description": "ABN detail URLs (`abr.business.gov.au/ABN/View?...`), history URLs, or ABN Lookup search-result URLs. The actor opens each URL and extracts the records it contains.",
+      "editor": "requestListSources",
+      "title": "ABN Lookup URLs",
+      "type": "array"
     },
     "states": {
       "default": [],
-      "description": "Restrict search results to these Australian states/territories. Leave empty for all states.",
+      "description": "Restrict name searches to these states/territories. Leave empty for all of Australia. Also used to scope a statistical query.",
       "editor": "select",
       "items": {
         "enum": [
@@ -127,14 +190,124 @@
         "type": "string"
       },
       "prefill": [],
-      "title": "Filter by state/territory (mode=searchByName)",
+      "sectionCaption": "Search filters",
+      "sectionDescription": "Filters apply to name searches and, where noted, to the statistical query. Direct ABN/ACN lookups are always returned in full.",
+      "title": "States and territories",
       "type": "array"
+    },
+    "statisticsGroupBy": {
+      "default": "entityType",
+      "description": "Group the counts by entity type, by entity group, or return a single total.",
+      "editor": "select",
+      "enum": [
+        "none",
+        "entityType",
+        "entityGroup"
+      ],
+      "enumTitles": [
+        "Single total",
+        "Entity type",
+        "Entity group"
+      ],
+      "prefill": "entityType",
+      "title": "Statistics grouping",
+      "type": "string"
+    },
+    "statisticsGstOnly": {
+      "default": false,
+      "description": "Count only ABNs that are currently registered for GST.",
+      "prefill": false,
+      "title": "Statistics: GST-registered only",
+      "type": "boolean"
+    },
+    "statisticsOption": {
+      "default": "activeAbns",
+      "description": "Which ABNs to count: every ABN ever issued, only currently active ABNs, or only ABNs first activated in the selected year.",
+      "editor": "select",
+      "enum": [
+        "allAbns",
+        "activeAbns",
+        "newAbns"
+      ],
+      "enumTitles": [
+        "All ABNs ever issued",
+        "Active ABNs only",
+        "New registrations for the selected year"
+      ],
+      "prefill": "activeAbns",
+      "title": "Statistics count option",
+      "type": "string"
+    },
+    "statisticsYear": {
+      "default": "2026",
+      "description": "Year of initial ABN activation, used only with `newAbns`.",
+      "editor": "select",
+      "enum": [
+        "1999",
+        "2000",
+        "2001",
+        "2002",
+        "2003",
+        "2004",
+        "2005",
+        "2006",
+        "2007",
+        "2008",
+        "2009",
+        "2010",
+        "2011",
+        "2012",
+        "2013",
+        "2014",
+        "2015",
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020",
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025",
+        "2026"
+      ],
+      "enumTitles": [
+        "1999",
+        "2000",
+        "2001",
+        "2002",
+        "2003",
+        "2004",
+        "2005",
+        "2006",
+        "2007",
+        "2008",
+        "2009",
+        "2010",
+        "2011",
+        "2012",
+        "2013",
+        "2014",
+        "2015",
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020",
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025",
+        "2026"
+      ],
+      "prefill": "2026",
+      "title": "Statistics year",
+      "type": "string"
     }
   },
-  "required": [
-    "mode"
-  ],
   "schemaVersion": 1,
-  "title": "Australia ABN Business Register Scraper Input",
+  "title": "Australian ABN/ACN Lookup & GST Status Scraper Input",
   "type": "object"
 }
