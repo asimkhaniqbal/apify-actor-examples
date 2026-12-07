@@ -1,0 +1,119 @@
+{
+  "description": "Fetch crowdsourced food product prices from Open Food Facts Prices. Search by barcode, product name, location, or country.",
+  "properties": {
+    "barcode": {
+      "description": "EAN/UPC barcode, e.g. '3017620422003' for Nutella 400g. Find barcodes at world.openfoodfacts.org.",
+      "editor": "textfield",
+      "prefill": "3017620422003",
+      "title": "Product barcode (mode=byBarcode)",
+      "type": "string"
+    },
+    "country": {
+      "description": "ISO 3166-1 alpha-2 country code (e.g. 'FR', 'US', 'GB', 'DE').",
+      "editor": "textfield",
+      "title": "Country code (mode=byCountry)",
+      "type": "string"
+    },
+    "currency": {
+      "default": "",
+      "description": "Filter prices by currency code (e.g. 'EUR', 'USD', 'GBP').",
+      "editor": "select",
+      "enum": [
+        "",
+        "EUR",
+        "USD",
+        "GBP",
+        "CAD",
+        "AUD",
+        "JPY",
+        "CHF",
+        "SEK",
+        "NOK",
+        "DKK",
+        "BRL",
+        "MXN",
+        "INR",
+        "PLN"
+      ],
+      "enumTitles": [
+        "Any currency",
+        "EUR — Euro",
+        "USD — US Dollar",
+        "GBP — British Pound",
+        "CAD — Canadian Dollar",
+        "AUD — Australian Dollar",
+        "JPY — Japanese Yen",
+        "CHF — Swiss Franc",
+        "SEK — Swedish Krona",
+        "NOK — Norwegian Krone",
+        "DKK — Danish Krone",
+        "BRL — Brazilian Real",
+        "MXN — Mexican Peso",
+        "INR — Indian Rupee",
+        "PLN — Polish Zloty"
+      ],
+      "title": "Filter by currency",
+      "type": "string"
+    },
+    "locationOsmId": {
+      "description": "OpenStreetMap node ID of the store location. Find IDs via OpenStreetMap.",
+      "minimum": 1,
+      "title": "Location OSM ID (mode=byLocation)",
+      "type": "integer"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Hard cap on emitted records.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Filter out price records above this value.",
+      "minimum": 0,
+      "title": "Maximum price",
+      "type": "number"
+    },
+    "minPrice": {
+      "description": "Filter out price records below this value.",
+      "minimum": 0,
+      "title": "Minimum price",
+      "type": "number"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch from Open Food Facts Prices.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byBarcode",
+        "byLocation",
+        "byCountry"
+      ],
+      "enumTitles": [
+        "Search — free-text search by product name or category",
+        "By Barcode — get all price entries for a specific product barcode",
+        "By Location — get prices reported at a specific store location (OSM ID)",
+        "By Country — get recent prices from stores in a country"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "searchQuery": {
+      "description": "Product name or keywords to search (e.g. 'nutella', 'olive oil', 'coca cola').",
+      "editor": "textfield",
+      "prefill": "nutella",
+      "title": "Search query (mode=search)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Open Food Facts Prices Scraper Input",
+  "type": "object"
+}

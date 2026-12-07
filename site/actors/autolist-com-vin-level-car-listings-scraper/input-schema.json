@@ -1,0 +1,604 @@
+{
+  "description": "Search AutoList.com car listings by make, model, trim, condition, body style, year, price, mileage, ZIP/radius, colors, drivetrain, fuel, transmission, cylinders, doors, and features. Or paste AutoList search/listing URLs.",
+  "properties": {
+    "bodyTypes": {
+      "default": [],
+      "description": "Only return these body styles.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "sedan",
+          "suv",
+          "crossover",
+          "truck",
+          "coupe",
+          "convertible",
+          "minivan",
+          "wagon",
+          "hatchback",
+          "passenger_cargo_van"
+        ],
+        "enumTitles": [
+          "Sedan",
+          "SUV",
+          "Crossover",
+          "Truck",
+          "Coupe",
+          "Convertible",
+          "Minivan",
+          "Wagon",
+          "Hatchback",
+          "Van / Passenger-Cargo Van"
+        ],
+        "type": "string"
+      },
+      "title": "Body types",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "conditions": {
+      "default": [],
+      "description": "Only return listings in these conditions. Leave empty for all conditions.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "used",
+          "new",
+          "certified"
+        ],
+        "enumTitles": [
+          "Used",
+          "New",
+          "Certified Pre-Owned"
+        ],
+        "type": "string"
+      },
+      "title": "Condition",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "cylinders": {
+      "default": [],
+      "description": "Only return engines with these cylinder counts.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "8",
+          "10",
+          "12"
+        ],
+        "enumTitles": [
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "8",
+          "10",
+          "12"
+        ],
+        "type": "string"
+      },
+      "title": "Cylinders",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "doors": {
+      "default": [],
+      "description": "Only return vehicles with these door counts.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "2",
+          "3",
+          "4"
+        ],
+        "enumTitles": [
+          "2",
+          "3",
+          "4"
+        ],
+        "type": "string"
+      },
+      "title": "Doors",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "drivetrains": {
+      "default": [],
+      "description": "Only return these drivetrains.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "FWD",
+          "RWD",
+          "AWD",
+          "4X4"
+        ],
+        "enumTitles": [
+          "Front-wheel drive",
+          "Rear-wheel drive",
+          "All-wheel drive",
+          "Four-wheel drive"
+        ],
+        "type": "string"
+      },
+      "title": "Drivetrain",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "exteriorColors": {
+      "default": [],
+      "description": "Only return these exterior colors.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "white",
+          "gray",
+          "black",
+          "yellow",
+          "orange",
+          "brown",
+          "red",
+          "green",
+          "blue",
+          "purple",
+          "silver",
+          "gold"
+        ],
+        "enumTitles": [
+          "White",
+          "Gray",
+          "Black",
+          "Yellow",
+          "Orange",
+          "Brown",
+          "Red",
+          "Green",
+          "Blue",
+          "Purple",
+          "Silver",
+          "Gold"
+        ],
+        "type": "string"
+      },
+      "title": "Exterior colors",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "features": {
+      "default": [],
+      "description": "Only return listings that have all selected features.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "backup_camera",
+          "bluetooth",
+          "heated_seats",
+          "navigation",
+          "sunroof",
+          "third_row_seats",
+          "leather",
+          "towing",
+          "entertainment",
+          "handicap_accessible"
+        ],
+        "enumTitles": [
+          "Backup camera",
+          "Bluetooth",
+          "Heated seats",
+          "Navigation",
+          "Sunroof / moonroof",
+          "Third-row seats",
+          "Leather seats",
+          "Towing package",
+          "Rear entertainment",
+          "Handicap accessible"
+        ],
+        "type": "string"
+      },
+      "title": "Features",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "fuelTypes": {
+      "default": [],
+      "description": "Only return these fuel types.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "gasoline",
+          "diesel",
+          "electric",
+          "hybrid",
+          "hydrogen fuel cell",
+          "natural gas",
+          "flex fuel"
+        ],
+        "enumTitles": [
+          "Gasoline",
+          "Diesel",
+          "Electric",
+          "Hybrid",
+          "Hydrogen fuel cell",
+          "Natural gas",
+          "Flex fuel"
+        ],
+        "type": "string"
+      },
+      "title": "Fuel type",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "hideNoPrice": {
+      "default": false,
+      "description": "Skip listings that do not publish a price.",
+      "prefill": false,
+      "title": "Hide listings without a price",
+      "type": "boolean"
+    },
+    "includeDetails": {
+      "default": true,
+      "description": "Fetches each listing's detail page (one extra request per listing) for engine, colors, features, dealer address and phone, safety ratings, price history, and description. Turn off for the fastest, cheapest runs.",
+      "prefill": false,
+      "sectionCaption": "Output size",
+      "title": "Enrich with full vehicle details",
+      "type": "boolean"
+    },
+    "interiorColors": {
+      "default": [],
+      "description": "Only return these interior colors.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "white",
+          "gray",
+          "black",
+          "brown",
+          "red",
+          "blue"
+        ],
+        "enumTitles": [
+          "White",
+          "Gray",
+          "Black",
+          "Brown",
+          "Red",
+          "Blue"
+        ],
+        "type": "string"
+      },
+      "title": "Interior colors",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "make": {
+      "default": "",
+      "description": "Vehicle manufacturer. Leave as Any make to search every make.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Acura",
+        "Alfa Romeo",
+        "AM General",
+        "Aston Martin",
+        "Audi",
+        "Bentley",
+        "BMW",
+        "Bugatti",
+        "Buick",
+        "Cadillac",
+        "Chevrolet",
+        "Chrysler",
+        "Daewoo",
+        "Datsun",
+        "Dodge",
+        "Eagle",
+        "Ferrari",
+        "FIAT",
+        "Fisker",
+        "Ford",
+        "Genesis",
+        "Geo",
+        "GMC",
+        "Honda",
+        "HUMMER",
+        "Hyundai",
+        "Ineos",
+        "Infiniti",
+        "Isuzu",
+        "Jaguar",
+        "Jeep",
+        "Kia",
+        "Lamborghini",
+        "Land Rover",
+        "Lexus",
+        "Lincoln",
+        "Lotus",
+        "Lucid",
+        "Maserati",
+        "Maybach",
+        "Mazda",
+        "McLaren",
+        "Mercedes-Benz",
+        "Mercury",
+        "MINI",
+        "Mitsubishi",
+        "Nissan",
+        "Oldsmobile",
+        "Panoz",
+        "Plymouth",
+        "Polestar",
+        "Pontiac",
+        "Porsche",
+        "Ram",
+        "Rivian",
+        "Rolls-Royce",
+        "Saab",
+        "Saturn",
+        "Scion",
+        "Smart",
+        "Sterling",
+        "Subaru",
+        "Suzuki",
+        "Tesla",
+        "Toyota",
+        "VinFast",
+        "Volkswagen",
+        "Volvo",
+        "Wagoneer"
+      ],
+      "enumTitles": [
+        "Any make",
+        "Acura",
+        "Alfa Romeo",
+        "AM General",
+        "Aston Martin",
+        "Audi",
+        "Bentley",
+        "BMW",
+        "Bugatti",
+        "Buick",
+        "Cadillac",
+        "Chevrolet",
+        "Chrysler",
+        "Daewoo",
+        "Datsun",
+        "Dodge",
+        "Eagle",
+        "Ferrari",
+        "FIAT",
+        "Fisker",
+        "Ford",
+        "Genesis",
+        "Geo",
+        "GMC",
+        "Honda",
+        "HUMMER",
+        "Hyundai",
+        "Ineos",
+        "Infiniti",
+        "Isuzu",
+        "Jaguar",
+        "Jeep",
+        "Kia",
+        "Lamborghini",
+        "Land Rover",
+        "Lexus",
+        "Lincoln",
+        "Lotus",
+        "Lucid",
+        "Maserati",
+        "Maybach",
+        "Mazda",
+        "McLaren",
+        "Mercedes-Benz",
+        "Mercury",
+        "MINI",
+        "Mitsubishi",
+        "Nissan",
+        "Oldsmobile",
+        "Panoz",
+        "Plymouth",
+        "Polestar",
+        "Pontiac",
+        "Porsche",
+        "Ram",
+        "Rivian",
+        "Rolls-Royce",
+        "Saab",
+        "Saturn",
+        "Scion",
+        "Smart",
+        "Sterling",
+        "Subaru",
+        "Suzuki",
+        "Tesla",
+        "Toyota",
+        "VinFast",
+        "Volkswagen",
+        "Volvo",
+        "Wagoneer"
+      ],
+      "prefill": "Toyota",
+      "title": "Make",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Maximum number of listings to return. AutoList exposes at most 10,000 matches per query; narrow filters to go deeper.",
+      "maximum": 10000,
+      "minimum": 1,
+      "prefill": 3,
+      "title": "Max listings",
+      "type": "integer"
+    },
+    "maxMileage": {
+      "description": "Highest odometer reading to include.",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Max mileage (miles)",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Highest listing price to include.",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Max price (USD)",
+      "type": "integer"
+    },
+    "maxYear": {
+      "description": "Newest model year to include.",
+      "maximum": 2100,
+      "minimum": 1900,
+      "title": "Max year",
+      "type": "integer"
+    },
+    "minPrice": {
+      "description": "Lowest listing price to include.",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Min price (USD)",
+      "type": "integer"
+    },
+    "minYear": {
+      "description": "Oldest model year to include.",
+      "maximum": 2100,
+      "minimum": 1900,
+      "title": "Min year",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "Search with the filters below, or collect listings from AutoList URLs you paste.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byUrl"
+      ],
+      "enumTitles": [
+        "Search listings (use filters below)",
+        "Collect from AutoList URLs (paste links)"
+      ],
+      "prefill": "search",
+      "sectionCaption": "How to find listings",
+      "title": "Mode",
+      "type": "string"
+    },
+    "model": {
+      "description": "Model name, e.g. Camry, Civic, F-150. Case does not matter. Leave blank for all models.",
+      "editor": "textfield",
+      "prefill": "Camry",
+      "title": "Model",
+      "type": "string"
+    },
+    "radius": {
+      "default": "100",
+      "description": "Radius around the ZIP code. Ignored when ZIP is blank (nationwide).",
+      "editor": "select",
+      "enum": [
+        "10",
+        "25",
+        "50",
+        "100",
+        "200",
+        "500",
+        "any"
+      ],
+      "enumTitles": [
+        "10 miles",
+        "25 miles",
+        "50 miles",
+        "100 miles",
+        "200 miles",
+        "500 miles",
+        "Any distance"
+      ],
+      "title": "Search radius (miles)",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "",
+      "description": "Order of results. Best match uses AutoList's default relevance.",
+      "editor": "select",
+      "enum": [
+        "",
+        "price:asc",
+        "price:desc",
+        "mileage:asc",
+        "mileage:desc",
+        "year:desc",
+        "year:asc",
+        "created_at:desc",
+        "created_at:asc",
+        "distance:asc"
+      ],
+      "enumTitles": [
+        "Best match",
+        "Price: low to high",
+        "Price: high to low",
+        "Mileage: low to high",
+        "Mileage: high to low",
+        "Year: newest first",
+        "Year: oldest first",
+        "Newest listings",
+        "Oldest listings",
+        "Closest first"
+      ],
+      "title": "Sort by",
+      "type": "string"
+    },
+    "startUrls": {
+      "default": [],
+      "description": "AutoList listing URLs, search URLs or AutoList search links with filters. Used in mode=byUrl.",
+      "editor": "requestListSources",
+      "prefill": [],
+      "sectionCaption": "AutoList URLs",
+      "title": "AutoList URLs",
+      "type": "array"
+    },
+    "transmissions": {
+      "default": [],
+      "description": "Only return these transmissions.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "automatic",
+          "manual"
+        ],
+        "enumTitles": [
+          "Automatic",
+          "Manual"
+        ],
+        "type": "string"
+      },
+      "title": "Transmission",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "trim": {
+      "description": "Optional trim, e.g. SE, XLE, Limited. Case does not matter.",
+      "editor": "textfield",
+      "title": "Trim",
+      "type": "string"
+    },
+    "zip": {
+      "description": "US ZIP code to search around, e.g. 90210. Leave blank for nationwide results.",
+      "editor": "textfield",
+      "sectionCaption": "Location and order",
+      "title": "ZIP code",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "AutoList Car Listings Scraper Input",
+  "type": "object"
+}

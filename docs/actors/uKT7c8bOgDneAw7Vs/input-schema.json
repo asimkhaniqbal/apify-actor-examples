@@ -1,0 +1,215 @@
+{
+  "description": "Search boat rentals and charters on Boatsetter and/or GetMyBoat by destination, or paste listing URLs. Filter by boat type, capacity, length, price, captain and instant booking.",
+  "properties": {
+    "boatType": {
+      "default": "any",
+      "description": "Filter by boat type. Fishing, houseboat and jet-ski matches are re-checked against each listing's own details where the marketplace has no exact category.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "powerboat",
+        "yacht",
+        "sailboat",
+        "pontoon",
+        "fishing",
+        "houseboat",
+        "jetski"
+      ],
+      "enumTitles": [
+        "Any type",
+        "Powerboat",
+        "Yacht",
+        "Sailboat",
+        "Pontoon boat",
+        "Fishing boat/charter",
+        "Houseboat",
+        "Jet ski"
+      ],
+      "prefill": "any",
+      "sectionCaption": "Filters",
+      "sectionDescription": "Narrow results by boat type, date, size, price, captain and instant booking.",
+      "title": "Boat type",
+      "type": "string"
+    },
+    "captainOption": {
+      "default": "any",
+      "description": "Filter by whether a captain is included in the listed price.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "captained",
+        "bareboat"
+      ],
+      "enumTitles": [
+        "Any",
+        "Captain included",
+        "Bareboat / captain optional"
+      ],
+      "prefill": "any",
+      "title": "Captain",
+      "type": "string"
+    },
+    "includeDetails": {
+      "default": true,
+      "description": "Fetch each listing's page for vessel specs, price ladder, deposit, cancellation terms, amenities, owner details and availability signals. Turn off for the fastest, cheapest large runs.",
+      "prefill": false,
+      "sectionCaption": "Detail and reviews",
+      "sectionDescription": "Detail pages add vessel specs, price tiers and owner terms. Reviews are optional.",
+      "title": "Include detail-page data",
+      "type": "boolean"
+    },
+    "includeReviews": {
+      "default": false,
+      "description": "Attach the most recent guest reviews to each listing (adds one review request per returned listing).",
+      "prefill": false,
+      "title": "Include recent reviews",
+      "type": "boolean"
+    },
+    "instantBookOnly": {
+      "default": false,
+      "description": "Only return listings that can be booked immediately without waiting for owner approval.",
+      "prefill": false,
+      "title": "Instant booking only",
+      "type": "boolean"
+    },
+    "listingUrls": {
+      "description": "Paste Boatsetter (boatsetter.com/boats/ID) or GetMyBoat (getmyboat.com/trips/ID/) listing URLs to fetch those exact listings. Overrides Destinations when set.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "title": "Listing URLs",
+      "type": "array"
+    },
+    "locations": {
+      "default": [
+        "Miami, FL"
+      ],
+      "description": "One or more cities, regions, lakes or marinas, e.g. \"Miami, FL\", \"Lake Tahoe\", \"Barcelona, Spain\". GetMyBoat location slugs and location URLs are also accepted. Ignored when Listing URLs are given.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [
+        "Miami, FL"
+      ],
+      "sectionCaption": "What to scrape",
+      "sectionDescription": "Search one or more destinations, or paste specific listing URLs.",
+      "title": "Destinations",
+      "type": "array"
+    },
+    "maxItems": {
+      "default": 30,
+      "description": "Maximum number of boat listings to return across all destinations and platforms.",
+      "maximum": 5000,
+      "minimum": 1,
+      "prefill": 3,
+      "title": "Max results",
+      "type": "integer"
+    },
+    "maxLengthFeet": {
+      "description": "Only return boats at most this long. Length filters use the listing page, so they work best with Detail pages enabled.",
+      "maximum": 500,
+      "minimum": 0,
+      "title": "Maximum length (feet)",
+      "type": "integer"
+    },
+    "maxReviewsPerListing": {
+      "default": 5,
+      "description": "How many recent reviews to attach when reviews are enabled.",
+      "maximum": 50,
+      "minimum": 1,
+      "prefill": 5,
+      "title": "Max reviews per listing",
+      "type": "integer"
+    },
+    "minCapacity": {
+      "description": "Only return boats that fit at least this many guests.",
+      "maximum": 200,
+      "minimum": 1,
+      "title": "Minimum capacity (guests)",
+      "type": "integer"
+    },
+    "minLengthFeet": {
+      "description": "Only return boats at least this long. Length filters use the listing page, so they work best with Detail pages enabled.",
+      "maximum": 500,
+      "minimum": 0,
+      "title": "Minimum length (feet)",
+      "type": "integer"
+    },
+    "platform": {
+      "default": "both",
+      "description": "Which marketplace(s) to query. \"Both\" merges and de-duplicates results from Boatsetter and GetMyBoat.",
+      "editor": "select",
+      "enum": [
+        "both",
+        "boatsetter",
+        "getmyboat"
+      ],
+      "enumTitles": [
+        "Both (Boatsetter + GetMyBoat)",
+        "Boatsetter only",
+        "GetMyBoat only"
+      ],
+      "prefill": "both",
+      "title": "Platform",
+      "type": "string"
+    },
+    "priceMaxPerHour": {
+      "description": "Only return boats priced at or below this hourly rate (USD). Listings priced by the day use the platform's listed starting price.",
+      "maximum": 50000,
+      "minimum": 0,
+      "title": "Maximum price (USD/hour)",
+      "type": "integer"
+    },
+    "priceMinPerHour": {
+      "description": "Only return boats priced at or above this hourly rate (USD). Listings priced by the day use the platform's listed starting price.",
+      "maximum": 50000,
+      "minimum": 0,
+      "title": "Minimum price (USD/hour)",
+      "type": "integer"
+    },
+    "proxyConfiguration": {
+      "default": {
+        "useApifyProxy": false
+      },
+      "description": "Optional. Both sites are publicly accessible without proxy; enable Apify Proxy (AUTO) only if you see repeated blocking.",
+      "editor": "proxy",
+      "title": "Proxy configuration",
+      "type": "object"
+    },
+    "sortBy": {
+      "default": "relevance",
+      "description": "Order of the returned listings. Sorting is applied client-side after both platforms are merged.",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "priceAsc",
+        "priceDesc",
+        "ratingDesc",
+        "reviewCountDesc",
+        "lengthDesc"
+      ],
+      "enumTitles": [
+        "Relevance (platform default)",
+        "Price: low to high",
+        "Price: high to low",
+        "Highest rated",
+        "Most reviewed",
+        "Longest boat first"
+      ],
+      "prefill": "relevance",
+      "title": "Sort results by",
+      "type": "string"
+    },
+    "tripDate": {
+      "description": "Trip date as YYYY-MM-DD. Leave blank to use a date one week from today (affects live pricing/availability).",
+      "editor": "textfield",
+      "title": "Trip date",
+      "type": "string"
+    }
+  },
+  "schemaVersion": 1,
+  "title": "Boat Charter Scraper Input",
+  "type": "object"
+}
