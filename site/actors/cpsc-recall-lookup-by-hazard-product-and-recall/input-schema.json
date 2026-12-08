@@ -1,0 +1,194 @@
+{
+  "description": "Search US CPSC consumer product recalls from SaferProducts.gov by keyword, title, product, category, date, hazard, company, remedy, or country — or fetch specific recalls by number or ID. No API key or login required.",
+  "properties": {
+    "dateEnd": {
+      "description": "Only include recalls announced on or before this date. Accepts the same date formats as Recall date from.",
+      "editor": "textfield",
+      "title": "Recall date to (YYYY-MM-DD)",
+      "type": "string"
+    },
+    "dateStart": {
+      "description": "Only include recalls announced on or after this date. Accepts YYYY-MM-DD, YYYYMMDD, YYYY/MM/DD, or MM/DD/YYYY.",
+      "editor": "textfield",
+      "title": "Recall date from (YYYY-MM-DD)",
+      "type": "string"
+    },
+    "dateUpdatedEnd": {
+      "description": "Only include recalls whose CPSC record was last published or updated on or before this date.",
+      "editor": "textfield",
+      "title": "Record updated to (YYYY-MM-DD)",
+      "type": "string"
+    },
+    "dateUpdatedStart": {
+      "description": "Only include recalls whose CPSC record was last published or updated on or after this date. Useful for incremental monitoring.",
+      "editor": "textfield",
+      "title": "Record updated from (YYYY-MM-DD)",
+      "type": "string"
+    },
+    "descriptionKeyword": {
+      "description": "Server-side filter on the full recall description, e.g. \"lithium\", \"lead paint\", \"tip-over\".",
+      "editor": "textfield",
+      "title": "Description contains",
+      "type": "string"
+    },
+    "distributor": {
+      "description": "Filter by distributor name. CPSC publishes a distributor for roughly 20% of recalls, so this filter can legitimately return fewer records.",
+      "editor": "textfield",
+      "title": "Distributor contains",
+      "type": "string"
+    },
+    "hazardType": {
+      "description": "Keep recalls whose hazard text contains this keyword, e.g. \"fire\", \"choking\", \"laceration\", \"lead\", \"strangulation\". Required in Browse by hazard mode.",
+      "editor": "textfield",
+      "title": "Hazard contains",
+      "type": "string"
+    },
+    "importer": {
+      "description": "Filter by importer name. CPSC publishes an importer for roughly 40% of recalls, so this filter can legitimately return fewer records.",
+      "editor": "textfield",
+      "title": "Importer contains",
+      "type": "string"
+    },
+    "injuriesReportedOnly": {
+      "default": false,
+      "description": "When enabled, drop recalls whose injury text only says that no injuries were reported.",
+      "prefill": false,
+      "title": "Only recalls with reported injuries",
+      "type": "boolean"
+    },
+    "injuryKeyword": {
+      "description": "Server-side filter on CPSC's incidents/injuries narrative, e.g. \"burn\", \"hospitalized\", \"death\".",
+      "editor": "textfield",
+      "title": "Injury text contains",
+      "type": "string"
+    },
+    "keyword": {
+      "description": "Keep recalls whose title or full description contains this text (case-insensitive). Leave blank to skip. For a faster server-side title search use Recall title contains instead.",
+      "editor": "textfield",
+      "title": "Keyword in title or description",
+      "type": "string"
+    },
+    "manufacturer": {
+      "description": "Filter by manufacturer name, e.g. a brand or company. Case-insensitive substring match.",
+      "editor": "textfield",
+      "title": "Manufacturer contains",
+      "type": "string"
+    },
+    "manufacturerCountry": {
+      "description": "Keep recalls manufactured in a country whose name contains this text, e.g. \"China\", \"Vietnam\", \"United States\".",
+      "editor": "textfield",
+      "title": "Country of manufacture contains",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Maximum number of recall records to save. CPSC currently publishes about 10,100 recalls; a higher value is capped by the source total.",
+      "maximum": 20000,
+      "minimum": 1,
+      "prefill": 3,
+      "title": "Max recalls",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "searchRecalls",
+      "description": "Choose what to search. Search recalls applies the filters below; Get recall details fetches the recalls you name by number or ID; Browse by hazard requires a hazard keyword.",
+      "editor": "select",
+      "enum": [
+        "searchRecalls",
+        "getRecallDetails",
+        "browseByHazard"
+      ],
+      "enumTitles": [
+        "Search recalls (filters below)",
+        "Get recall details by number or ID",
+        "Browse recalls by hazard keyword"
+      ],
+      "prefill": "searchRecalls",
+      "sectionCaption": "Search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "productName": {
+      "description": "Keep recalls with a recalled product whose name contains this text, e.g. \"crib\", \"charger\", \"helmet\".",
+      "editor": "textfield",
+      "title": "Product name contains",
+      "type": "string"
+    },
+    "productType": {
+      "description": "Filter by CPSC's official product category, a case-insensitive substring match. CPSC publishes 600+ categories, so type a keyword: \"Toy\", \"Bicycles\", \"Cribs\", \"Candles\", \"Electric Heaters\", \"Clothing (Children)\".",
+      "editor": "textfield",
+      "title": "Product category contains",
+      "type": "string"
+    },
+    "recallIds": {
+      "default": [],
+      "description": "Numeric CPSC recall IDs, useful when another system stores the internal ID instead of the official recall number. Used only in Get recall details mode.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Recall IDs (Get recall details mode)",
+      "type": "array"
+    },
+    "recallNumbers": {
+      "default": [],
+      "description": "Official CPSC recall numbers, with or without the hyphen, e.g. \"24-001\" or \"24001\". Used only in Get recall details mode.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Recall numbers (Get recall details mode)",
+      "type": "array"
+    },
+    "recallTitle": {
+      "description": "Server-side title filter, e.g. \"stroller\", \"heater\", \"battery\". Faster than the general keyword field because CPSC narrows the response before it is downloaded.",
+      "editor": "textfield",
+      "prefill": "battery",
+      "title": "Recall title contains",
+      "type": "string"
+    },
+    "remedyOption": {
+      "default": "",
+      "description": "Only include recalls offering this remedy. Choose Any remedy to skip this filter.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Refund",
+        "Repair",
+        "Replace",
+        "New Instructions",
+        "Dispose",
+        "Label",
+        "Inspect",
+        "No Remedy Available"
+      ],
+      "enumTitles": [
+        "Any remedy",
+        "Refund",
+        "Repair",
+        "Replace",
+        "New instructions",
+        "Dispose",
+        "Label",
+        "Inspect",
+        "No remedy available"
+      ],
+      "title": "Remedy offered",
+      "type": "string"
+    },
+    "retailer": {
+      "description": "Filter by a retailer named in the recall, e.g. \"Amazon\", \"Walmart\", \"Target\", \"Home Depot\".",
+      "editor": "textfield",
+      "title": "Retailer contains",
+      "type": "string"
+    },
+    "upc": {
+      "description": "Keep recalls whose published UPC codes contain this digit string. CPSC publishes UPCs for only about 4.5% of recalls; a UPC search therefore returns few matches.",
+      "editor": "textfield",
+      "title": "UPC contains",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "CPSC Recall Lookup Input",
+  "type": "object"
+}

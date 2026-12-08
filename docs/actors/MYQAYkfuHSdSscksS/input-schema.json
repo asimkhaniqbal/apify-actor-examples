@@ -1,0 +1,300 @@
+{
+  "description": "Search Catawiki lots, browse a category, or paste Catawiki URLs for lots, auctions, categories and searches. Live bids, expert estimates, seller reputation, specifications and auction timing are read from Catawiki's public pages without a login or proxy.",
+  "properties": {
+    "category": {
+      "default": "333-watches",
+      "description": "Category to browse (used when mode = Browse a category). For any other category, use mode = Paste Catawiki URLs and paste its Catawiki URL.",
+      "editor": "select",
+      "enum": [
+        "865-minerals-meteorites",
+        "117-modern-contemporary-art",
+        "1261-japanese-art",
+        "141-books",
+        "873-automobilia-motobilia",
+        "187-stamps",
+        "153-comic-books",
+        "1117-bags",
+        "9-home-garden-decor",
+        "313-jewellery",
+        "251-cameras-optical-equipment",
+        "1644-football-memorabilia",
+        "379-model-cars",
+        "724-pokemon",
+        "333-watches",
+        "443-wine"
+      ],
+      "enumTitles": [
+        "Minerals & Meteorites (Archaeology & Natural History)",
+        "Modern & Contemporary Art (Art)",
+        "Japanese Art (Asian & Tribal Art)",
+        "Books (Books & Historical Memorabilia)",
+        "Automobilia & Motobilia (Classic Cars & Motorcycles)",
+        "Stamps (Coins & Stamps)",
+        "Comic Books (Comics & Animation)",
+        "Bags (Fashion)",
+        "Home & Garden Decor (Interiors & Decorations)",
+        "Jewellery (Jewellery & Precious Stones)",
+        "Cameras & Optical Equipment (Music, Movies & Cameras)",
+        "Football Memorabilia (Sports)",
+        "Model Cars (Toys & Models)",
+        "Pokémon Trading Cards (Trading Cards)",
+        "Watches (Watches, Pens & Lighters)",
+        "Wine (Wine, Whisky & Spirits)"
+      ],
+      "prefill": "333-watches",
+      "title": "Category",
+      "type": "string"
+    },
+    "endingWithinDays": {
+      "description": "Only keep lots whose bidding closes within this many days. Leave empty for any closing date.",
+      "editor": "number",
+      "maximum": 30,
+      "minimum": 1,
+      "title": "Closing within (days)",
+      "type": "integer"
+    },
+    "includeBidHistory": {
+      "default": true,
+      "description": "Add the most recent bids (amount, time, public bidder pseudonym and country) and the true total bid count. Only applies when lot details are on.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Include recent bid history",
+      "type": "boolean"
+    },
+    "includeLotDetails": {
+      "default": true,
+      "description": "When on, each lot is enriched with current bid, expert estimate, seller reputation, specifications, gallery, curators and auction close time. Turn off for fast card-level results.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Open each lot page for full details",
+      "type": "boolean"
+    },
+    "includeRelatedMatches": {
+      "default": false,
+      "description": "Catawiki pads weak keyword searches with semantically related lots. Leave this off to keep only true matches.",
+      "editor": "checkbox",
+      "prefill": false,
+      "sectionCaption": "Output",
+      "title": "Include unrelated 'related' search results",
+      "type": "boolean"
+    },
+    "language": {
+      "default": "en",
+      "description": "Catawiki language used for titles, descriptions and category names. Pasted URLs keep the language already in their path.",
+      "editor": "select",
+      "enum": [
+        "en",
+        "nl",
+        "de",
+        "fr",
+        "es",
+        "it"
+      ],
+      "enumTitles": [
+        "English",
+        "Dutch",
+        "German",
+        "French",
+        "Spanish",
+        "Italian"
+      ],
+      "prefill": "en",
+      "sectionCaption": "Filters",
+      "title": "Site language",
+      "type": "string"
+    },
+    "maxBuyNowPrice": {
+      "description": "Only keep lots whose Buy Now price is at or below this amount. Lots without a Buy Now option are still included.",
+      "editor": "number",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Maximum Buy Now price (EUR)",
+      "type": "integer"
+    },
+    "maxCurrentBidEur": {
+      "description": "Only keep lots whose current bid is at or below this amount. Lots with no bids yet use their starting price.",
+      "editor": "number",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Maximum current bid (EUR)",
+      "type": "integer"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Maximum number of lots to save (1-1000, default 20). Catawiki caps each listing URL at 2,400 lots; use category, price or closing-date filters to go deeper.",
+      "editor": "number",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 3,
+      "title": "Maximum lots",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Only include lots whose current Catawiki budget price is at or below this amount, in EUR. Leave empty for no ceiling.",
+      "editor": "number",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Maximum price (EUR)",
+      "type": "integer"
+    },
+    "minPrice": {
+      "description": "Only include lots whose current Catawiki budget price is at or above this amount, in EUR.",
+      "editor": "number",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Minimum price (EUR)",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "Search by keyword, browse a category, or paste Catawiki URLs (search, category, auction or lot pages — bare lot IDs also work).",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byCategory",
+        "byUrls"
+      ],
+      "enumTitles": [
+        "Search by keyword",
+        "Browse a category",
+        "Paste Catawiki URLs or lot IDs"
+      ],
+      "prefill": "search",
+      "sectionCaption": "What to scrape",
+      "title": "What to scrape",
+      "type": "string"
+    },
+    "onlyFreeShipping": {
+      "default": false,
+      "description": "Only include lots that offer free shipping everywhere.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Only lots with free shipping",
+      "type": "boolean"
+    },
+    "onlyReserveNotSet": {
+      "default": false,
+      "description": "Only include lots where the seller did not set a reserve price (these often sell below estimate).",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Only lots with no reserve price",
+      "type": "boolean"
+    },
+    "searchQueries": {
+      "default": [
+        "watch"
+      ],
+      "description": "One or more keywords to search for (used when mode = Search by keyword). Results are combined and de-duplicated. Unrelated 'related' lots Catawiki pads into weak searches are skipped automatically.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [
+        "watch"
+      ],
+      "title": "Search keywords",
+      "type": "array"
+    },
+    "sellerCountry": {
+      "default": "",
+      "description": "Only include lots whose seller is located in this country. These are the seller countries Catawiki offers as a filter.",
+      "editor": "select",
+      "enum": [
+        "",
+        "it",
+        "nl",
+        "jp",
+        "tr",
+        "fr",
+        "de",
+        "lv",
+        "es",
+        "pl",
+        "hk",
+        "pt",
+        "ro",
+        "be",
+        "lt",
+        "gb",
+        "tw",
+        "sg",
+        "ch",
+        "at",
+        "hu",
+        "gr",
+        "cz",
+        "ie",
+        "se",
+        "bg"
+      ],
+      "enumTitles": [
+        "Any country",
+        "Italy",
+        "The Netherlands",
+        "Japan",
+        "Türkiye",
+        "France",
+        "Germany",
+        "Latvia",
+        "Spain",
+        "Poland",
+        "Hong Kong",
+        "Portugal",
+        "Romania",
+        "Belgium",
+        "Lithuania",
+        "United Kingdom",
+        "Taiwan",
+        "Singapore",
+        "Switzerland",
+        "Austria",
+        "Hungary",
+        "Greece",
+        "Czech Republic",
+        "Ireland",
+        "Sweden",
+        "Bulgaria"
+      ],
+      "title": "Seller country",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "relevance",
+      "description": "How to order the matching lots before the maximum is applied. Sorting happens within the fetched result window; Catawiki exposes no server-side sort order.",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "endingSoon",
+        "newest",
+        "priceLowToHigh",
+        "priceHighToLow"
+      ],
+      "enumTitles": [
+        "Catawiki relevance",
+        "Ending soonest",
+        "Newest listings",
+        "Current bid: low to high",
+        "Current bid: high to low"
+      ],
+      "title": "Sort results",
+      "type": "string"
+    },
+    "startUrls": {
+      "default": [],
+      "description": "Used when mode = Paste Catawiki URLs. Accepts search pages (catawiki.com/en/s?q=…), category pages, auction pages (/en/a/…), lot pages (/en/l/…) and bare numeric lot IDs. Pasted locale and filters are respected.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Catawiki URLs or lot IDs",
+      "type": "array"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Catawiki Auction Scraper Input",
+  "type": "object"
+}

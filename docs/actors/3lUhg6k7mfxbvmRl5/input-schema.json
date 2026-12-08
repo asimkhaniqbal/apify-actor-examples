@@ -1,0 +1,452 @@
+{
+  "description": "Scrape CoinPaprika's public crypto API — coins, tickers, exchanges, exchange markets, global stats, events, tags, OHLCV, historical price ticks, contract addresses, people and price conversions. No API key required.",
+  "properties": {
+    "amount": {
+      "default": 1,
+      "description": "Amount of the base currency to convert. Default 1.",
+      "maximum": 1000000000,
+      "minimum": 1,
+      "title": "Amount (mode=priceConverter)",
+      "type": "integer"
+    },
+    "autoEscalateOnBlock": {
+      "default": true,
+      "description": "If true (default), the actor automatically engages Apify proxy and retries when it hits a rate limit or block from a raw IP.",
+      "editor": "checkbox",
+      "prefill": true,
+      "title": "Auto-escalate to Apify proxy on block",
+      "type": "boolean"
+    },
+    "baseCurrencyId": {
+      "description": "CoinPaprika ID of the FROM currency (e.g. `btc-bitcoin`, `usd-us-dollars`).",
+      "editor": "textfield",
+      "title": "Base currency ID (mode=priceConverter)",
+      "type": "string"
+    },
+    "coinIds": {
+      "default": [],
+      "description": "CoinPaprika coin IDs for coins, coinEvents, coinMarkets, coinExchanges, ohlcv, ohlcvToday, ohlcvHistorical and historicalTicks (e.g. `[\"btc-bitcoin\", \"eth-ethereum\"]`). Use Search mode to discover IDs.",
+      "editor": "stringList",
+      "title": "Coin IDs",
+      "type": "array"
+    },
+    "coinStatus": {
+      "default": "all",
+      "description": "Keep active coins, inactive coins, or both.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "active",
+        "inactive"
+      ],
+      "enumTitles": [
+        "All coins",
+        "Active coins only",
+        "Inactive coins only"
+      ],
+      "title": "Coin status (mode=coinList)",
+      "type": "string"
+    },
+    "coinType": {
+      "default": "all",
+      "description": "Keep native coins, tokens, or both.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "coin",
+        "token"
+      ],
+      "enumTitles": [
+        "All types",
+        "Native coins",
+        "Tokens"
+      ],
+      "title": "Coin type (mode=coinList)",
+      "type": "string"
+    },
+    "exchangeIds": {
+      "default": [],
+      "description": "CoinPaprika exchange IDs (e.g. `[\"binance\", \"kraken\"]`). In `exchanges` mode this switches from the full list to those exchanges' detail; `exchangeMarkets` needs it.",
+      "editor": "stringList",
+      "title": "Exchange IDs (mode=exchanges, exchangeMarkets)",
+      "type": "array"
+    },
+    "historyEnd": {
+      "description": "Optional end date for ohlcvHistorical / historicalTicks (`YYYY-MM-DD`, ISO-8601 or Unix seconds). Empty means now.",
+      "editor": "textfield",
+      "title": "History end date",
+      "type": "string"
+    },
+    "historyInterval": {
+      "default": "24h",
+      "description": "Point interval for ohlcvHistorical / historicalTicks. The free plan covers 24h daily, 1h-12h for the last day, and no 5m-45m.",
+      "editor": "select",
+      "enum": [
+        "5m",
+        "10m",
+        "15m",
+        "30m",
+        "45m",
+        "1h",
+        "2h",
+        "3h",
+        "6h",
+        "12h",
+        "24h",
+        "1d",
+        "7d",
+        "14d",
+        "30d",
+        "90d",
+        "365d"
+      ],
+      "title": "History interval",
+      "type": "string"
+    },
+    "historyLimit": {
+      "default": 100,
+      "description": "Maximum rows requested per coin for ohlcvHistorical / historicalTicks (capped by Max items overall).",
+      "maximum": 5000,
+      "minimum": 1,
+      "title": "History row limit",
+      "type": "integer"
+    },
+    "historyStart": {
+      "description": "Start date for ohlcvHistorical / historicalTicks (`YYYY-MM-DD`, ISO-8601 or Unix seconds). Empty uses the last day (OHLCV) or the last 30 days (historical ticks).",
+      "editor": "textfield",
+      "title": "History start date",
+      "type": "string"
+    },
+    "includeDetails": {
+      "default": true,
+      "description": "If true, fetches `/coins/{id}` per ID for description, tags, contracts, team, whitepaper and social links. Doubles request count.",
+      "editor": "checkbox",
+      "prefill": true,
+      "title": "Include rich coin detail (mode=coins)",
+      "type": "boolean"
+    },
+    "includeTagCoins": {
+      "default": false,
+      "description": "When listing all tags, also return the coin IDs and ICO IDs assigned to each tag. Adds one larger response but no extra requests.",
+      "editor": "checkbox",
+      "title": "Include member coins on every tag (mode=tags)",
+      "type": "boolean"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on emitted records.",
+      "maximum": 100000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxRank": {
+      "description": "Drop coins ranked higher than this.",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Maximum rank (mode=coinList)",
+      "type": "integer"
+    },
+    "min24hVolume": {
+      "description": "Drop coins with 24h trading volume below this (mode=markets).",
+      "maximum": 1000000000000000,
+      "minimum": 0,
+      "title": "Min 24h volume",
+      "type": "integer"
+    },
+    "minMarketCap": {
+      "description": "Drop coins with market cap below this (mode=markets). Applied client-side after fetch.",
+      "maximum": 1000000000000000,
+      "minimum": 0,
+      "title": "Min market cap",
+      "type": "integer"
+    },
+    "minRank": {
+      "description": "Drop coins ranked lower than this (rank 1 is the largest market cap).",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Minimum rank (mode=coinList)",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "markets",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "markets",
+        "coinList",
+        "coins",
+        "search",
+        "exchanges",
+        "exchangeMarkets",
+        "global",
+        "coinEvents",
+        "coinMarkets",
+        "coinExchanges",
+        "tags",
+        "ohlcv",
+        "ohlcvToday",
+        "ohlcvHistorical",
+        "historicalTicks",
+        "contracts",
+        "people",
+        "priceConverter"
+      ],
+      "enumTitles": [
+        "Markets — top coins with price, market cap and 24h volume",
+        "Coin List — every tracked coin with rank, type and active status",
+        "Coins — specific coins by ID with rich metadata",
+        "Search — find coins, exchanges, people, tags or ICOs",
+        "Exchanges — exchange list (or one exchange by ID)",
+        "Exchange Markets — every trading pair on chosen exchanges",
+        "Global — global crypto market stats (single record)",
+        "Coin Events — hard forks, listings and milestones per coin",
+        "Coin Markets — pair-level listings for chosen coins",
+        "Coin Exchanges — exchanges where chosen coins trade",
+        "Tags — coin taxonomy, optionally with member coins",
+        "OHLCV — last full day open/high/low/close/volume per coin",
+        "OHLCV Today — current day open/high/low/close/volume per coin",
+        "OHLCV Historical — open/high/low/close candles for a date range",
+        "Historical Ticks — price, 24h volume and market cap history",
+        "Contracts — contract platforms or token addresses on a platform",
+        "People — crypto people profiles with links and positions",
+        "Price Converter — convert between two coins/currencies"
+      ],
+      "prefill": "markets",
+      "title": "Mode",
+      "type": "string"
+    },
+    "ohlcvQuote": {
+      "default": "usd",
+      "description": "CoinPaprika's OHLCV and historical endpoints return USD or BTC only.",
+      "editor": "select",
+      "enum": [
+        "usd",
+        "btc"
+      ],
+      "enumTitles": [
+        "USD",
+        "BTC"
+      ],
+      "title": "OHLCV / history quote (OHLCV and history modes)",
+      "type": "string"
+    },
+    "order": {
+      "default": "market_cap_desc",
+      "description": "Client-side sort applied to the full ticker list before slicing.",
+      "editor": "select",
+      "enum": [
+        "market_cap_desc",
+        "market_cap_asc",
+        "volume_desc",
+        "volume_asc",
+        "price_desc",
+        "price_asc",
+        "change_24h_desc",
+        "change_24h_asc"
+      ],
+      "enumTitles": [
+        "Market cap (desc)",
+        "Market cap (asc)",
+        "24h volume (desc)",
+        "24h volume (asc)",
+        "Price (desc)",
+        "Price (asc)",
+        "24h change % (desc)",
+        "24h change % (asc)"
+      ],
+      "title": "Order (mode=markets)",
+      "type": "string"
+    },
+    "personIds": {
+      "default": [],
+      "description": "CoinPaprika person IDs (e.g. `[\"vitalik-buterin\"]`). Use Search mode with the People category to discover IDs.",
+      "editor": "stringList",
+      "title": "Person IDs (mode=people)",
+      "type": "array"
+    },
+    "platformIds": {
+      "default": [],
+      "description": "Contract platform IDs (e.g. `[\"eth-ethereum\", \"bsc-binance-smart-chain\"]`). Leave empty to list every platform.",
+      "editor": "stringList",
+      "title": "Contract platform IDs (mode=contracts)",
+      "type": "array"
+    },
+    "proxyGroups": {
+      "default": [],
+      "description": "Apify proxy groups (e.g. `[\"RESIDENTIAL\"]`). Leave empty to use the default auto group.",
+      "editor": "stringList",
+      "title": "Apify proxy groups",
+      "type": "array"
+    },
+    "quoteCurrencies": {
+      "description": "One to three currencies for prices and market caps. The first is also used for the flat fields; all of them are returned in the `quotes` object. CoinPaprika's OHLCV/history modes support USD and BTC only (see `ohlcvQuote`).",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "BTC",
+          "ETH",
+          "USD",
+          "EUR",
+          "PLN",
+          "KRW",
+          "GBP",
+          "CAD",
+          "JPY",
+          "RUB",
+          "TRY",
+          "NZD",
+          "AUD",
+          "CHF",
+          "UAH",
+          "HKD",
+          "SGD",
+          "NGN",
+          "PHP",
+          "MXN",
+          "BRL",
+          "THB",
+          "CLP",
+          "CNY",
+          "CZK",
+          "DKK",
+          "HUF",
+          "IDR",
+          "ILS",
+          "INR",
+          "MYR",
+          "NOK",
+          "PKR",
+          "SEK",
+          "TWD",
+          "ZAR",
+          "VND",
+          "BOB",
+          "COP",
+          "PEN",
+          "ARS",
+          "ISK"
+        ],
+        "enumTitles": [
+          "BTC — Bitcoin",
+          "ETH — Ether",
+          "USD — US Dollar",
+          "EUR — Euro",
+          "PLN — Polish Zloty",
+          "KRW — South Korean Won",
+          "GBP — British Pound",
+          "CAD — Canadian Dollar",
+          "JPY — Japanese Yen",
+          "RUB — Russian Ruble",
+          "TRY — Turkish Lira",
+          "NZD — New Zealand Dollar",
+          "AUD — Australian Dollar",
+          "CHF — Swiss Franc",
+          "UAH — Ukrainian Hryvnia",
+          "HKD — Hong Kong Dollar",
+          "SGD — Singapore Dollar",
+          "NGN — Nigerian Naira",
+          "PHP — Philippine Peso",
+          "MXN — Mexican Peso",
+          "BRL — Brazilian Real",
+          "THB — Thai Baht",
+          "CLP — Chilean Peso",
+          "CNY — Chinese Yuan",
+          "CZK — Czech Koruna",
+          "DKK — Danish Krone",
+          "HUF — Hungarian Forint",
+          "IDR — Indonesian Rupiah",
+          "ILS — Israeli New Shekel",
+          "INR — Indian Rupee",
+          "MYR — Malaysian Ringgit",
+          "NOK — Norwegian Krone",
+          "PKR — Pakistani Rupee",
+          "SEK — Swedish Krona",
+          "TWD — New Taiwan Dollar",
+          "ZAR — South African Rand",
+          "VND — Vietnamese Dong",
+          "BOB — Bolivian Boliviano",
+          "COP — Colombian Peso",
+          "PEN — Peruvian Sol",
+          "ARS — Argentine Peso",
+          "ISK — Icelandic Krona"
+        ],
+        "type": "string"
+      },
+      "maxItems": 3,
+      "prefill": [
+        "USD"
+      ],
+      "title": "Quote currencies",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "quoteCurrencyId": {
+      "description": "CoinPaprika ID of the TO currency (e.g. `eth-ethereum`, `usd-us-dollars`).",
+      "editor": "textfield",
+      "title": "Quote currency ID (mode=priceConverter)",
+      "type": "string"
+    },
+    "rotateEveryNRequests": {
+      "default": 25,
+      "description": "When using a proxy, swap to a fresh IP after this many successful requests (in addition to rotating on rate limits).",
+      "maximum": 1000,
+      "minimum": 1,
+      "title": "Rotate IP every N requests",
+      "type": "integer"
+    },
+    "searchCategory": {
+      "default": "currencies",
+      "description": "Which record type to search. `All` returns every category in one run.",
+      "editor": "select",
+      "enum": [
+        "currencies",
+        "all",
+        "exchanges",
+        "people",
+        "tags",
+        "icos"
+      ],
+      "enumTitles": [
+        "Coins",
+        "All categories",
+        "Exchanges",
+        "People",
+        "Tags",
+        "ICOs"
+      ],
+      "title": "Search category (mode=search)",
+      "type": "string"
+    },
+    "searchQuery": {
+      "default": "bitcoin",
+      "description": "Query matched against names and symbols. E.g. `bitcoin`, `eth`, `binance`.",
+      "editor": "textfield",
+      "prefill": "bitcoin",
+      "title": "Search query (mode=search)",
+      "type": "string"
+    },
+    "tagIds": {
+      "default": [],
+      "description": "Specific CoinPaprika tag IDs to fetch (e.g. `[\"defi\", \"stablecoin\", \"dao\"]`). Leave empty to list every tag.",
+      "editor": "stringList",
+      "title": "Tag IDs (mode=tags)",
+      "type": "array"
+    },
+    "useProxy": {
+      "default": false,
+      "description": "Route requests through Apify proxy and rotate IPs every N requests + on rate limits. Useful for large coin/history runs.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Use Apify proxy",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "CoinPaprika Scraper Input",
+  "type": "object"
+}
