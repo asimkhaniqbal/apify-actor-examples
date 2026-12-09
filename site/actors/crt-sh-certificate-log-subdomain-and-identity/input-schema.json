@@ -1,0 +1,55 @@
+{
+  "description": "Look up SSL/TLS certificates on crt.sh by domain or identity, or enumerate a domain's subdomains from Certificate Transparency logs.",
+  "properties": {
+    "domain": {
+      "default": "iana.org",
+      "description": "Domain to look up (mode=byDomain or mode=subdomainsOnly). Accepts a bare domain, a URL, or a `*.` wildcard - e.g. `iana.org`, `https://example.com`, `*.github.com`.",
+      "editor": "textfield",
+      "prefill": "iana.org",
+      "title": "Domain",
+      "type": "string"
+    },
+    "identity": {
+      "default": "Cloudflare, Inc.",
+      "description": "Identity string to search certificates for (mode=byIdentity). Matches a certificate subject organization or email - e.g. `Cloudflare, Inc.`, `DigiCert Inc`, `hostmaster@example.com`.",
+      "editor": "textfield",
+      "prefill": "Cloudflare, Inc.",
+      "title": "Identity (org name or email)",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 100,
+      "description": "Hard cap on the number of records emitted (certificates or subdomains).",
+      "editor": "number",
+      "maximum": 5000,
+      "minimum": 1,
+      "prefill": 100,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "byDomain",
+      "description": "What to fetch from crt.sh.",
+      "editor": "select",
+      "enum": [
+        "byDomain",
+        "byIdentity",
+        "subdomainsOnly"
+      ],
+      "enumTitles": [
+        "By domain - all certificates for a domain",
+        "By identity - certificates matching an org name / email",
+        "Subdomains only - enumerate a domain's subdomains"
+      ],
+      "prefill": "byDomain",
+      "title": "Mode",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "crt.sh Certificate Transparency Scraper Input",
+  "type": "object"
+}

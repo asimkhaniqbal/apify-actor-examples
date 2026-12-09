@@ -1,0 +1,97 @@
+{
+  "description": "Fetch live and historical cryptocurrency data from CryptoCompare. Choose a mode: topCoins (default), historicalPrice, exchangeRankings, or coinDetails.",
+  "properties": {
+    "currency": {
+      "default": "USD",
+      "description": "Currency to quote prices in.",
+      "editor": "select",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "BTC",
+        "ETH"
+      ],
+      "enumTitles": [
+        "US Dollar (USD)",
+        "Euro (EUR)",
+        "British Pound (GBP)",
+        "Bitcoin (BTC)",
+        "Ethereum (ETH)"
+      ],
+      "prefill": "USD",
+      "title": "Quote Currency",
+      "type": "string"
+    },
+    "historyDays": {
+      "default": 30,
+      "description": "Number of daily OHLCV candles to fetch (1–2000).",
+      "editor": "number",
+      "maximum": 2000,
+      "minimum": 1,
+      "prefill": 30,
+      "title": "History Days (historicalPrice only)",
+      "type": "integer"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Maximum number of records to return (1–500).",
+      "editor": "number",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max Items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "topCoins",
+      "description": "What data to fetch.",
+      "editor": "select",
+      "enum": [
+        "topCoins",
+        "historicalPrice",
+        "exchangeRankings",
+        "coinDetails"
+      ],
+      "enumTitles": [
+        "Top Coins (by market cap or volume)",
+        "Historical Price (OHLCV daily series)",
+        "Exchange Rankings (top crypto exchanges)",
+        "Coin Details (metadata + live price for specific coins)"
+      ],
+      "prefill": "topCoins",
+      "title": "Mode",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "market_cap",
+      "description": "Ranking metric for top coins.",
+      "editor": "select",
+      "enum": [
+        "market_cap",
+        "volume_24h"
+      ],
+      "enumTitles": [
+        "Market Capitalisation",
+        "24h Trading Volume"
+      ],
+      "prefill": "market_cap",
+      "title": "Sort By (topCoins only)",
+      "type": "string"
+    },
+    "symbols": {
+      "description": "List of coin symbols to fetch details or history for. E.g. [\"BTC\", \"ETH\", \"SOL\"].",
+      "editor": "stringList",
+      "prefill": [
+        "BTC",
+        "ETH"
+      ],
+      "title": "Coin Symbols (coinDetails / historicalPrice)",
+      "type": "array"
+    }
+  },
+  "required": [],
+  "schemaVersion": 1,
+  "title": "CryptoCompare Market Data Scraper",
+  "type": "object"
+}
