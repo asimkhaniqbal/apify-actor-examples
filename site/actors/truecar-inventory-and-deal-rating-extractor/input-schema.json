@@ -1,0 +1,227 @@
+{
+  "description": "Search TrueCar for used and new car listings by make/model, keyword, or direct URL.",
+  "properties": {
+    "condition": {
+      "default": "used",
+      "description": "New, used, or certified pre-owned listings.",
+      "editor": "select",
+      "enum": [
+        "used",
+        "new",
+        "certified"
+      ],
+      "enumTitles": [
+        "Used",
+        "New",
+        "Certified Pre-Owned"
+      ],
+      "prefill": "used",
+      "title": "Condition",
+      "type": "string"
+    },
+    "keyword": {
+      "description": "Free-text keyword to search listings (mode=search). Overrides make/model when set. e.g. 'electric truck', 'hybrid sedan'.",
+      "editor": "textfield",
+      "title": "Keyword search",
+      "type": "string"
+    },
+    "listingUrl": {
+      "description": "Full TrueCar search URL to scrape (mode=byUrl). e.g. https://www.truecar.com/used-cars-for-sale/listings/toyota/camry/?zip=10001",
+      "editor": "textfield",
+      "title": "TrueCar URL (mode=byUrl)",
+      "type": "string"
+    },
+    "make": {
+      "default": "toyota",
+      "description": "Car manufacturer slug (mode=search). e.g. toyota, ford, honda, chevrolet.",
+      "editor": "select",
+      "enum": [
+        "",
+        "acura",
+        "alfa-romeo",
+        "aston-martin",
+        "audi",
+        "bentley",
+        "bmw",
+        "buick",
+        "cadillac",
+        "chevrolet",
+        "chrysler",
+        "dodge",
+        "ferrari",
+        "fiat",
+        "ford",
+        "genesis",
+        "gmc",
+        "honda",
+        "hyundai",
+        "infiniti",
+        "jaguar",
+        "jeep",
+        "kia",
+        "lamborghini",
+        "land-rover",
+        "lexus",
+        "lincoln",
+        "lucid",
+        "maserati",
+        "mazda",
+        "mclaren",
+        "mercedes-benz",
+        "mini",
+        "mitsubishi",
+        "nissan",
+        "polestar",
+        "porsche",
+        "ram",
+        "rivian",
+        "rolls-royce",
+        "subaru",
+        "tesla",
+        "toyota",
+        "volkswagen",
+        "volvo"
+      ],
+      "enumTitles": [
+        "Any make",
+        "Acura",
+        "Alfa Romeo",
+        "Aston Martin",
+        "Audi",
+        "Bentley",
+        "BMW",
+        "Buick",
+        "Cadillac",
+        "Chevrolet",
+        "Chrysler",
+        "Dodge",
+        "Ferrari",
+        "Fiat",
+        "Ford",
+        "Genesis",
+        "GMC",
+        "Honda",
+        "Hyundai",
+        "Infiniti",
+        "Jaguar",
+        "Jeep",
+        "Kia",
+        "Lamborghini",
+        "Land Rover",
+        "Lexus",
+        "Lincoln",
+        "Lucid",
+        "Maserati",
+        "Mazda",
+        "McLaren",
+        "Mercedes-Benz",
+        "MINI",
+        "Mitsubishi",
+        "Nissan",
+        "Polestar",
+        "Porsche",
+        "RAM",
+        "Rivian",
+        "Rolls-Royce",
+        "Subaru",
+        "Tesla",
+        "Toyota",
+        "Volkswagen",
+        "Volvo"
+      ],
+      "prefill": "toyota",
+      "title": "Make",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Maximum number of listings to return.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mileageMax": {
+      "description": "Maximum odometer reading in miles.",
+      "maximum": 500000,
+      "minimum": 0,
+      "title": "Mileage max",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to scrape. 'search' finds listings by make/model/keyword. 'byUrl' scrapes a specific TrueCar search URL you provide.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byUrl"
+      ],
+      "enumTitles": [
+        "Search listings (by make/model/keyword)",
+        "Scrape a TrueCar URL directly"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "model": {
+      "default": "",
+      "description": "Model slug (mode=search). e.g. camry, f-150, civic. Leave blank to get all models for the selected make.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Model",
+      "type": "string"
+    },
+    "priceMax": {
+      "description": "Maximum listing price in USD.",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Price max ($)",
+      "type": "integer"
+    },
+    "priceMin": {
+      "description": "Minimum listing price in USD.",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Price min ($)",
+      "type": "integer"
+    },
+    "searchRadius": {
+      "default": 100,
+      "description": "Radius in miles around the ZIP code. Only used when zip is set.",
+      "editor": "number",
+      "maximum": 500,
+      "minimum": 10,
+      "prefill": 100,
+      "title": "Search radius (miles)",
+      "type": "integer"
+    },
+    "yearMax": {
+      "description": "Maximum model year. e.g. 2024.",
+      "maximum": 2030,
+      "minimum": 1900,
+      "title": "Year (max)",
+      "type": "integer"
+    },
+    "yearMin": {
+      "description": "Minimum model year. e.g. 2018.",
+      "maximum": 2030,
+      "minimum": 1900,
+      "title": "Year (min)",
+      "type": "integer"
+    },
+    "zip": {
+      "description": "US ZIP code to find listings near a location. e.g. 10001 (New York). Leave blank for nationwide results.",
+      "editor": "textfield",
+      "title": "ZIP code",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "TrueCar Scraper Input",
+  "type": "object"
+}

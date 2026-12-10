@@ -1,0 +1,81 @@
+{
+  "description": "Scrape NHTSA vehicle safety data: decode VINs, get recalls, safety ratings, consumer complaints, vehicle models, or all makes. No API key or proxy required.",
+  "properties": {
+    "make": {
+      "description": "Vehicle manufacturer name (e.g. Toyota, Ford, Honda). Used for getRecalls, getSafetyRatings, getComplaints, and getVehicleModels modes.",
+      "editor": "textfield",
+      "prefill": "Toyota",
+      "title": "Make",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Maximum number of records to return. For getMakes this caps the 12,000+ entry list.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max Items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "decodeVIN",
+      "description": "What data to fetch from NHTSA/VPIC.",
+      "editor": "select",
+      "enum": [
+        "decodeVIN",
+        "getVehicleModels",
+        "getRecalls",
+        "getSafetyRatings",
+        "getComplaints",
+        "getMakes"
+      ],
+      "enumTitles": [
+        "Decode VIN — full vehicle specs from a Vehicle Identification Number",
+        "Vehicle Models — all models for a make and year (VPIC)",
+        "Recalls — official NHTSA safety recalls by make/model/year",
+        "Safety Ratings — NCAP crash test star ratings by make/model/year",
+        "Consumer Complaints — driver-reported safety issues by make/model/year",
+        "All Makes — every vehicle make in the NHTSA VPIC database"
+      ],
+      "prefill": "getRecalls",
+      "title": "Mode",
+      "type": "string"
+    },
+    "model": {
+      "description": "Vehicle model name (e.g. Camry, F-150, Civic). Used for getRecalls, getSafetyRatings, and getComplaints modes.",
+      "editor": "textfield",
+      "prefill": "Camry",
+      "title": "Model",
+      "type": "string"
+    },
+    "modelYear": {
+      "default": 2022,
+      "description": "Four-digit model year (e.g. 2022). Used for getRecalls, getSafetyRatings, getComplaints, and getVehicleModels modes.",
+      "maximum": 2027,
+      "minimum": 1950,
+      "prefill": 2022,
+      "title": "Model Year",
+      "type": "integer"
+    },
+    "vin": {
+      "description": "17-character Vehicle Identification Number to decode (mode=decodeVIN with a single VIN).",
+      "editor": "textfield",
+      "prefill": "1HGBH41JXMN109186",
+      "title": "VIN",
+      "type": "string"
+    },
+    "vins": {
+      "default": [],
+      "description": "List of VINs to decode in batch (mode=decodeVIN). When provided, takes precedence over the single `vin` field.",
+      "editor": "stringList",
+      "title": "VINs (batch decode)",
+      "type": "array"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "NHTSA Vehicle Safety Scraper Input",
+  "type": "object"
+}

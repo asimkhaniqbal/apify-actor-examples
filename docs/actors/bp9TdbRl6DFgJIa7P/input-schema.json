@@ -1,0 +1,106 @@
+{
+  "description": "Scrape listings from Tradera.com — Sweden's largest second-hand marketplace. Search by keyword or browse a category by its numeric ID.",
+  "properties": {
+    "categoryId": {
+      "description": "Tradera numeric category ID. Find it in the category URL on tradera.com/category/{id}. Example: `302393` for Laptops.",
+      "editor": "textfield",
+      "prefill": "302393",
+      "title": "Category ID (mode=byCategory)",
+      "type": "string"
+    },
+    "itemType": {
+      "default": "",
+      "description": "Filter by listing type. \"Fixed Price\" includes both private-seller and verified-store listings — both display as \"Köp nu\" (Buy Now) on tradera.com with no bidding.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Auction",
+        "AuctionBin",
+        "PureBin"
+      ],
+      "enumTitles": [
+        "Any type",
+        "Auction — bidding only",
+        "Auction with Buy Now — bid or buy instantly",
+        "Fixed Price — no bidding, buy now only"
+      ],
+      "title": "Listing type",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Maximum number of listings to return. Tradera returns up to 80 items per search page.",
+      "maximum": 80,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Only include listings with a current price at or below this value (SEK). Applied client-side after fetching results.",
+      "minimum": 0,
+      "title": "Maximum price (SEK)",
+      "type": "number"
+    },
+    "minPrice": {
+      "description": "Only include listings with a current price at or above this value (SEK). Applied client-side after fetching results.",
+      "minimum": 0,
+      "title": "Minimum price (SEK)",
+      "type": "number"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to scrape: `search` for keyword-based search, `byCategory` to browse a category by its numeric ID.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byCategory"
+      ],
+      "enumTitles": [
+        "Search listings by keyword",
+        "Browse listings by category ID"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "searchQuery": {
+      "default": "laptop",
+      "description": "Keyword(s) to search for on Tradera.com. Example: `laptop`, `iPhone`, `vintage camera`.",
+      "editor": "textfield",
+      "prefill": "laptop",
+      "title": "Search query (mode=search)",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "Relevance",
+      "description": "How to sort the search results.",
+      "editor": "select",
+      "enum": [
+        "Relevance",
+        "MostBids",
+        "NewestFirst",
+        "EndDateAscending",
+        "PriceAscending",
+        "PriceDescending"
+      ],
+      "enumTitles": [
+        "Relevance (default)",
+        "Most bids",
+        "Newest first",
+        "Ending soonest",
+        "Price: low to high",
+        "Price: high to low"
+      ],
+      "prefill": "Relevance",
+      "title": "Sort order",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Tradera Scraper Input",
+  "type": "object"
+}
