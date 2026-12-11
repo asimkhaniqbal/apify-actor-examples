@@ -4,135 +4,208 @@
 
 # United Country Farm, Ranch & Land Listings Finder
 
-United Country's network specializes in rural property — ranches, farms, hunting land, timberland, country homes — across every US state. This actor turns a keyword or filtered search into structured listing records, and can pull the full detail page for any listing you already have a link to.
+United Country is a nationwide rural-property network covering ranches, farms, hunting land, timberland, equestrian properties, vineyards, country homes, and commercial rural real estate. This actor turns its public search into structured listing records and can open any listing for the complete detail page: full description, all photos, videos, documents, acreage, rooms, coordinates, county, property features, and the listing agent's phone and email.
+
+No account, login, cookie, or API key is needed.
 
 ## What this actor does
 
-- Searches listings by keyword, with optional state and property-type filters.
-- Restricts results to a price range, acreage range, or minimum bedroom/bathroom count.
-- Sorts results newest-first, oldest-first, or by price in either direction.
-- Fetches full detail — address, coordinates, acreage, bedrooms, bathrooms, square footage, year built — for specific listing URLs.
-- Omits any field a listing didn't publish rather than returning it blank.
+- Searches active for-sale listings, pending sales, property auctions, or all three.
+- Filters by keyword, one or more states, country, exact city or county, property type, price range, acreage range, bedrooms, and bathrooms.
+- Sorts newest first, oldest first, or by price in either direction.
+- Works past the site's 500-result search cap by automatically splitting broad searches across states, property types, and price bands, then de-duplicating by listing ID.
+- Fetches complete details for specific listings from a URL, a bare listing ID, or an MLS-style listing ID.
+- Optionally enriches every search result with its detail page, adding the full description, county, complete photo gallery, video links, documents, property features, amenities, and agent contact information.
+- Watches for changes: with `monitorMode` enabled, a scheduled run emits only new listings or ones whose price, status, acreage, auction date, or agent changed.
+- Omits missing values instead of emitting blanks, placeholders, or fake prices.
 
-## Output per listing
+## Output fields
 
-### Search mode
+Every record has `recordType` = `propertyListing` and `scrapedAt`. Search records carry the rich data already present in the site's result payload; detail-only fields appear when `includeDetails` is on or when using `byUrl` mode.
 
-| Field | Description |
-|---|---|
-| `title` | Property name/headline |
-| `price` | Asking price in USD |
-| `status` | Listing status, e.g. Active, Pending |
-| `city`, `state` | Property location (`state` is the two-letter code) |
-| `listingId` | United Country's listing ID |
-| `imageUrl` | Listing photo |
-| `description` | Short listing summary |
-| `postedDate` | Date the listing was posted |
-| `listingUrl`, `sourceUrl` | Link to the full listing |
-| `recordType` | Always `"propertyListing"` |
-| `scrapedAt` | When the actor collected the record |
-
-### byUrl mode (full detail page)
+### Identity, price, and size
 
 | Field | Description |
 |---|---|
-| `title`, `headline` | Property name and headline |
-| `description` | Full listing description |
-| `imageUrl` | Listing photo |
-| `datePosted` | Date the listing was posted |
-| `price`, `priceCurrency`, `priceValidUntil` | Asking price and currency |
-| `streetAddress`, `city`, `stateName`, `postalCode`, `country` | Property address |
-| `latitude`, `longitude` | Property coordinates |
-| `propertyType` | Property category as published on the page |
+| `listingId` | The site's numeric listing ID from the listing URL |
+| `mlsNumber` | The broker/MLS-style listing number shown as "Listing ID" |
+| `title` | Listing headline |
+| `price` | Asking price in USD, omitted for auctions and unpriced listings |
+| `priceDisplay` | Price exactly as shown, e.g. `$1,250,000` |
+| `priceCurrency` | `USD` when a price exists |
+| `pricePerAcre` | Computed price divided by acreage |
 | `acres` | Lot size in acres |
-| `bedrooms`, `bathrooms` | Room counts |
-| `squareFeet` | Interior square footage |
-| `lotSize` | Lot size as published, when different from `acres` |
-| `yearBuilt` | Year the main structure was built |
-| `url`, `sourceUrl` | Canonical listing URL |
-| `recordType` | Always `"propertyListing"` |
-| `scrapedAt` | When the actor collected the record |
+| `lotSize`, `lotSizeUnit` | Lot size in its published unit (`acres` or `sqft`) |
+| `bedrooms`, `bathrooms` | Room counts when the property has a dwelling |
+| `squareFeet` | Interior square footage when published |
+| `yearBuilt` | Year built when published (detail mode) |
+
+### Location and map
+
+| Field | Description |
+|---|---|
+| `fullAddress` | One-line address from the search result |
+| `streetAddress`, `city`, `stateName`, `postalCode`, `country` | Structured address (detail mode) |
+| `state` | Two-letter US state code, or the site's regional code abroad |
+| `county` | County name (detail mode, US listings) |
+| `countryCode`, `countryName` | Country code and readable country name |
+| `latitude`, `longitude` | GPS coordinates |
+
+### Status and auction data
+
+| Field | Description |
+|---|---|
+| `status` | `Active`, `Pending Sale`, or `Auction` |
+| `statusBadge` | The site's badge text, e.g. `FOR SALE` |
+| `saleType` | `forSale`, `pending`, or `auction` |
+| `statusLabel` | Original status/event label from the detail page |
+| `auctionStatus` | Auction badge such as `Bidding Closed` |
+| `eventDate`, `eventType`, `eventUrl` | Auction date/time, format, and event link |
+| `eventAddress` | Auction location when published |
+| `soldDate` | Sold date when the source exposes one |
+
+### Content and media
+
+| Field | Description |
+|---|---|
+| `description` | Short summary in search mode; full description in `byUrl` mode |
+| `descriptionFull` | Full detail-page description added by `includeDetails` |
+| `imageUrl` | Main photo |
+| `images` | Every gallery photo URL (detail mode) |
+| `photoCount`, `videoCount` | Counts published on the search card |
+| `videoUrls` | YouTube, Vimeo, Matterport, or similar embeds (detail mode) |
+| `documents` | Named PDF/brochure links (detail mode) |
+| `features`, `amenities` | Seller feature tags and property amenities (detail mode) |
+| `propertyType` | Schema.org type from the detail page, e.g. `Residence` |
+| `propertyTypes` | United Country categories read from the detail page |
+
+### Agent and links
+
+| Field | Description |
+|---|---|
+| `agentName`, `agentFirstName`, `agentLastName` | Listing agent |
+| `agentPhone`, `agentEmail` | Direct agent contact (detail mode) |
+| `agentTitle`, `agentBio` | Agent role and biography (detail mode) |
+| `agentImageUrl` | Agent portrait |
+| `officeName`, `officeWebsite` | Listing office and its website |
+| `courtesyOfficeName`, `courtesyOfficeUrl` | Office credited on the detail page |
+| `listingUrl`, `sourceUrl`, `url` | Canonical listing page URL |
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | Select | `search` | `search` by keyword and filters, or `byUrl` to fetch specific listing pages. |
-| `searchQuery` | String | `ranch` | Free-text keyword (`search` mode). |
-| `listingUrls` | Array of strings | – | Full property URLs to fetch directly (`byUrl` mode). |
-| `state` | Select | `""` (any state) | Restrict results to one US state. |
-| `propertyType` | Select | `""` (any type) | Restrict results to one of United Country's 39 property categories. |
-| `sortBy` | Select | `""` (default order) | Newest, oldest, or price ascending/descending. |
-| `minPrice`, `maxPrice` | Integer | – | Price range in USD. |
-| `minAcre`, `maxAcre` | Integer | – | Acreage range. |
-| `minBed` | Integer | – | Minimum bedrooms. |
-| `minBath` | Integer | – | Minimum bathrooms. |
-| `maxItems` | Integer | `50` | Maximum number of listings to return (1–500). |
+| `mode` | Select | `search` | `search` the listing database or `byUrl` to fetch known listings. |
+| `searchQuery` | String | `ranch` | Free-text keyword such as `texas ranch`, `hunting`, or `pecan farm`. |
+| `listingUrls` | Array | – | URLs, bare listing IDs, or MLS-style IDs (`32128-439488`) for `byUrl`. |
+| `states` | Multi-select | – | One or more US states. Leave empty for the whole country. |
+| `country` | Select | `all` | All countries, US, Canada, Colombia, Costa Rica, Panama, or Mexico. |
+| `propertyTypes` | Multi-select | – | Any of United Country's 39 property categories. |
+| `status` | Select | `forSale` | For sale, for sale + pending, pending, auctions, or everything. |
+| `sortBy` | Select | default | Newest, oldest, price low-to-high, or price high-to-low. |
+| `city`, `county` | String | – | Exact city or county name to narrow the search. |
+| `minPrice`, `maxPrice` | Integer | – | Asking-price range in USD. |
+| `minAcre`, `maxAcre` | Integer | – | Acreage range. Both bounds are enforced. |
+| `minBed`, `minBath` | Integer | – | Minimum bedrooms or bathrooms. |
+| `includeDetails` | Boolean | `false` | Open every result's detail page for full content and agent contact data. |
+| `monitorMode` | Boolean | `false` | Emit only new or changed listings since the previous run. |
+| `maxItems` | Integer | `50` | Maximum records to emit (1–10,000). Broad searches above 500 split automatically. |
 
-### Example: Texas ranches under $2M
+### Examples
+
+Texas ranches of at least 100 acres, cheapest first:
 
 ```json
 {
   "mode": "search",
-  "searchQuery": "ranch",
-  "state": "TX",
-  "propertyType": "16",
-  "maxPrice": 2000000,
-  "maxItems": 50
+  "searchQuery": "",
+  "states": ["TX"],
+  "propertyTypes": ["16"],
+  "minAcre": 100,
+  "sortBy": "Low to High",
+  "maxItems": 100
 }
 ```
 
-### Example: large hunting tracts in Montana, newest first
+Hunting land in Montana and Wyoming with full detail pages:
 
 ```json
 {
   "mode": "search",
   "searchQuery": "hunting",
-  "state": "MT",
-  "minAcre": 100,
-  "sortBy": "Newest Listings",
-  "maxItems": 100
+  "states": ["MT", "WY"],
+  "minAcre": 50,
+  "includeDetails": true,
+  "maxItems": 25
 }
 ```
 
-### Example: fetching full detail for specific listings
+Upcoming property auctions:
+
+```json
+{
+  "mode": "search",
+  "searchQuery": "",
+  "status": "auction",
+  "maxItems": 50
+}
+```
+
+Specific listings by URL, listing ID, or MLS number:
 
 ```json
 {
   "mode": "byUrl",
   "listingUrls": [
-    "https://www.unitedcountry.com/properties/tx/rare-615-acre-texas-hill-country-ranch-near-austin/1148401/"
+    "https://www.unitedcountry.com/properties/nc/legacy-estate-and-sporting-property-near-charlotte-nc/1157465/",
+    "1157465",
+    "32128-439488"
   ]
 }
 ```
 
-## Use cases
+## Coverage and honest limits
 
-- **Ranch and farm brokerages** monitor competing listings and pricing across states.
-- **Land investors** track acreage and price trends for hunting or recreational tracts.
-- **Agricultural buyers** filter for farms with a specific acreage range and bedroom count.
-- **Appraisers and researchers** pull detail records (coordinates, square footage, year built) for a shortlist of comparable properties.
-- **Relocation and lifestyle buyers** browse country homes and small acreage listings by state.
+- **500 results per query on the source site.** This actor splits broad searches by state, then by property type and price band, and de-duplicates by listing ID. In very large single-filter slices, a listing that has no price and no property type can be unreachable; narrow by state or county if that matters.
+- **Sorting across split searches.** Price sorts are applied to the combined result set. Newest/oldest order follows the source's order within each split, so a merged multi-state run is grouped by state rather than globally interleaved.
+- **Sold comparable data is not searchable.** The site's sold-properties page is a marketing carousel, not a searchable archive, so sold prices are not available as a dataset.
+- **No price history, parcel boundaries, parcel IDs, zoning, tax data, or school data** are published on these public listing pages.
+- **`datePosted` is the page's structured-data date**, which can reflect a refresh rather than the original list date.
+- **City and county filters are exact names**, not fuzzy or partial matches. Keyword search covers partial text.
+- **The main site's property auctions are included** with event dates and links. Equipment, personal-property, and standalone auction-house catalogs live on a separate platform and are outside this listing dataset.
+- **International coverage** follows United Country's public markets: Canada, Colombia, Costa Rica, Panama, and Mexico. US county names are not published for non-US listings.
 
 ## FAQ
 
-**Is this affiliated with United Country Real Estate?**
-No. This actor reads United Country's public website independently and is not affiliated with or endorsed by United Country Real Estate.
+**Do I need a proxy or a United Country account?**
+No. The actor reads public pages directly and configures nothing for you.
 
-**Why do search-mode records have fewer fields than byUrl records?**
-Search result cards show a summary (title, price, status, photo); full details like acreage, bedrooms, and coordinates only exist on each listing's own detail page, which `byUrl` mode fetches directly.
+**Why is a price missing on some records?**
+Auctions and "call for price" listings do not publish an asking price. The actor omits it rather than inserting `$0`, `$1`, or a placeholder.
 
-**Does `state` limit the search to one state only?**
-Yes — when set, only listings located in that state are returned; leave it blank to search nationwide.
+**Why do some land listings have no bedrooms or square footage?**
+Those fields only exist when the property has a dwelling. Bare land is not given invented room counts.
 
-**Why might `price` look unusually low, like $1?**
-Some listings are marked "auction" or "price upon request," which some brokers list with a placeholder price instead of omitting it. The actor reports exactly what the listing page shows.
+**What does `includeDetails` change?**
+Search cards already include price, acreage, beds, baths, square footage, coordinates, photo/video counts, and the agent's name and office. Turning it on adds the full description, county, every photo, video links, documents, features, amenities, and the agent's phone, email, title, and bio. It costs one page request per listing.
 
-**Why are `acres`, `bedrooms`, or `squareFeet` sometimes missing from a byUrl record?**
-Those fields come from attributes the listing's broker filled in; commercial or land-only listings commonly omit bedroom/bathroom counts, and some listings don't specify square footage.
+**Can I fetch more than 500 listings?**
+Yes. Raise `maxItems` above 500 and the actor partitions the search automatically. Filtering by state, county, or property type is still the fastest way to get a focused, complete result.
 
-**Can I combine a keyword, a state, and a property type in one search?**
-Yes — `searchQuery`, `state`, and `propertyType` all narrow the same search together.
+**How does monitoring work?**
+With `monitorMode` on, the actor stores a fingerprint of each listing it sees. On the next run it emits only new listings and ones whose price, status, acreage, auction date, or agent changed. Use a scheduled task and `sortBy: "Newest Listings"` for a regular watchlist.
 
-**Does this cover every US state?**
-Yes — United Country operates nationwide; `state` is optional and only needed to narrow results.
+**Are the photo, document, and listing links usable outside Apify?**
+Yes. Listing pages, images, PDFs, and video embeds are public and load without cookies.
+
+## Use cases
+
+- Ranch and farm brokerages comparing inventory and asking prices across states.
+- Land investors screening acreage, price per acre, and auction opportunities.
+- Appraisers and analysts building a shortlist of comparable rural properties.
+- Hunting, timber, and recreational buyers tracking new listings in target counties.
+- Relocation buyers browsing country homes and small-acreage properties by state.
+
+## Data source
+
+All data comes from United Country's public property search and listing pages. This actor is independent and is not affiliated with or endorsed by United Country Real Estate. Verify all facts with the listing office before making a purchase decision.

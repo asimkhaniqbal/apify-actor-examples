@@ -4,119 +4,204 @@
 
 # FSA Hygiene Rating Lookup for UK Food Businesses
 
-Every restaurant, takeaway, pub and food shop inspected under England, Wales, Northern Ireland and Scotland's official hygiene schemes gets a public rating. This actor turns that register into structured records — search by name, browse a council area, or browse a whole category of business.
+Every food business inspected in England, Wales, Northern Ireland and Scotland has a public hygiene result. This actor reads the Food Standards Agency's live register and returns clean, structured records: search by name, postcode, council, business type, country or map radius; filter by rating; or look up exact FHRS IDs and pasted ratings.food.gov.uk URLs.
 
-## What this actor does
+The data is open government data. No API key, login, cookie or proxy is needed.
 
-- Searches establishments by business name, with optional address/town and postcode filters.
-- Browses every establishment registered with a specific local authority (council).
-- Browses by business type: restaurants, takeaways, pubs, hotels, retailers, caterers, and more.
-- Keeps only establishments at or above a chosen minimum hygiene rating.
-- Omits any field the register didn't publish for a given establishment, instead of returning it blank.
+## Modes
 
-## Output per establishment
-
-| Field | Description |
+| Mode | What it returns |
 |---|---|
-| `fhrsId` | Unique establishment ID in the register |
-| `businessName` | Name of the food business |
-| `businessType` | Business category, e.g. Restaurant/Cafe/Canteen, Takeaway, Pub/Bar |
-| `businessTypeId` | Numeric ID behind `businessType` |
-| `address` | Full street address |
-| `postCode` | UK postcode |
-| `localAuthorityName` | Name of the council that inspected this business |
-| `localAuthorityCode` | Council's internal code |
-| `localAuthorityWebSite` | Council's website |
-| `localAuthorityEmailAddress` | Council's contact email, when published |
-| `ratingValue` | Hygiene rating: `5` to `0` under FHRS, or `Pass`/`Improvement Required` under FHIS |
-| `ratingKey` | Internal rating key used by the register |
-| `ratingDate` | Date of the most recent inspection |
-| `schemeType` | `FHRS` (England, Wales, Northern Ireland) or `FHIS` (Scotland) |
-| `newRatingPending` | Whether a new inspection result is pending |
-| `hygieneScore` | Hygiene sub-score from the inspection |
-| `structuralScore` | Structural sub-score from the inspection |
-| `confidenceScore` | Confidence-in-management sub-score |
-| `latitude`, `longitude` | Establishment coordinates, when published |
-| `phone` | Contact phone number, when published |
-| `sourceUrl` | Link to the establishment's page on the ratings register |
-| `scrapedAt` | When the actor collected the record |
+| Search by name, address or postcode | Any combination of text and filters |
+| Browse one or more councils | Every establishment a council covers |
+| Browse one or more business types | Restaurants, takeaways, pubs, hotels, shops, caterers and more |
+| Browse a country | England, Northern Ireland, Scotland or Wales |
+| Search around coordinates or a postcode | Nearest results within a mileage radius |
+| Look up exact FHRS IDs | Bulk IDs or business URLs, deduplicated |
+| Paste ratings.food.gov.uk URLs | Search, council, region or business pages |
+| Download FSA lookup tables | Councils, business types, ratings, schemes, countries, regions, operators and sorts |
 
-## Input
+## Inputs
 
-| Field | Type | Default | Description |
-|---|---|---|---|
-| `mode` | Select | `search` | `search` by name/address, `byLocalAuthority` to browse one council area, or `byBusinessType` to browse one business category. |
-| `businessName` | String | – | Business name or partial name to search for (`search` mode). Defaults to `restaurant` when `search` mode has no `businessName`, `address`, or `postCode` set. |
-| `address` | String | – | Address, town, or city to filter by. |
-| `postCode` | String | – | UK postcode to filter by. |
-| `businessTypeId` | Select | `-1` (all types) | Business category to filter or browse by. In `byBusinessType` mode, leaving this at `-1` browses Restaurant/Cafe/Canteen rather than every type, since that mode needs one category to browse. |
-| `localAuthorityId` | Integer | – | Numeric local authority ID (`byLocalAuthority` mode). |
-| `ratingValueFilter` | Select | `""` (no filter) | Only return establishments rated this value or better (`5` highest to `0` lowest). |
-| `maxItems` | Integer | `50` | Maximum number of establishments to return (1–1000). |
+| Field | Default | What it does |
+|---|---|---|
+| `mode` | `search` | Pick one of the eight modes above. |
+| `language` | `en-GB` | English, or Welsh where the council publishes Welsh text. Search text is matched against the English register, then results are translated after lookup. |
+| `businessName` | – | Words in the business name, for example `pizza` or `Greggs`. |
+| `address` | – | Words in the address or town. This is a text match, not a geographic boundary, so `London` also matches a "London Road" elsewhere. |
+| `postCode` | – | Full or partial postcode. Spaces are optional. When set, the postcode is the server-side filter and any name/address text is applied on top. |
+| `localAuthorities` | `[]` | Council names from the FSA list. Select several to run each council. |
+| `businessTypeIds` | `[]` | One or more FSA business-type IDs. |
+| `countryId` | all | England, Northern Ireland, Scotland or Wales. |
+| `schemeTypeKey` | – (both) | FHRS (the 0–5 star scheme) or FHIS (Scotland's Pass / Improvement Required scheme). |
+| `ratingValues` | `[]` | Exact ratings: `0`–`5`, `Pass`, `ImprovementRequired`, `AwaitingInspection`, `AwaitingPublication` or `Exempt`. Select several for a lead list. |
+| `ratingOperator` | `Equal` | Match the selected rating exactly, at least (that rating or better) or at most (that rating or worse). |
+| `minRating` / `maxRating` | – | Numeric FHRS range from 0 to 5. Non-numeric ratings are excluded when a range is set. |
+| `ratedSince` | – | Keep only ratings dated on or after a day (`YYYY-MM-DD`). Combine it with a name, council, type or location. |
+| `sortBy` | `Relevance` | Relevance, rating high→low, rating low→high, name A→Z, name Z→A or distance. |
+| `latitude` / `longitude` | – | Centre of a map search. |
+| `maxDistanceMiles` | `1` | Radius around the centre, in miles. |
+| `nearPostcode` | – | Use a postcode as the centre of a map search when you do not have coordinates. |
+| `startUrls` | `[]` | Paste a ratings.food.gov.uk search, council, region or business URL. |
+| `fhrsIds` | `[]` | Exact FHRS IDs or business URLs. Invalid and duplicate values are ignored. |
+| `referenceType` | `localAuthorities` | Which FSA lookup table to download. |
+| `includeScoreDescriptions` | `true` | Add the FSA's plain-language meaning for each score. |
+| `maxItems` | `50` | Record cap from 1 to 100,000. The daily prefill uses 3. Reference tables return the whole table. |
 
-### Example: search by business name and postcode area
+Legacy tasks keep working: `businessTypeId`, `localAuthorityId`, `ratingValueFilter` and `maxResults` are mapped in code onto the new fields.
+
+## Output
+
+One row per establishment, with `recordType = food_establishment`:
+
+| Field | Meaning |
+|---|---|
+| `fhrsId` | Unique FSA establishment ID |
+| `businessName`, `businessType`, `businessTypeId` | Trading name and category |
+| `address`, `addressLine1`–`addressLine4`, `postCode`, `postcodeArea`, `postcodeDistrict` | Full address and postal parts |
+| `localAuthorityId`, `localAuthorityCode`, `localAuthorityName`, `regionName`, `countryName` | Inspecting council and its region |
+| `localAuthorityWebSite`, `localAuthorityEmailAddress`, `localAuthorityBusinessId` | Council contact and the council's own reference |
+| `ratingValue`, `ratingNumeric`, `ratingKey`, `ratingDate`, `schemeType`, `newRatingPending` | Published rating, numeric value for 0–5, inspection date and scheme |
+| `hygieneScore`, `structuralScore`, `confidenceScore` | Inspector's points; lower is better; Scotland does not publish them |
+| `hygieneScoreDescription`, `structuralScoreDescription`, `confidenceScoreDescription` | What each score means, when requested |
+| `latitude`, `longitude`, `distanceMiles` | Coordinates and distance for map searches |
+| `rightToReply`, `phone` | Operator reply and phone when the register publishes them |
+| `sourceUrl`, `scrapedAt`, `recordType` | Link to the live FSA page, collection time and row type |
+
+Reference modes return one row per lookup entry, with `recordType` set to `local_authority`, `business_type`, `rating`, `scheme_type`, `country`, `region`, `rating_operator` or `sort_option`.
+
+Every field is omit-empty: if the register does not publish a value for a business, the field is absent rather than blank.
+
+## Examples
+
+**Search by name and town**
 
 ```json
 {
   "mode": "search",
   "businessName": "pizza",
-  "postCode": "EC1A",
+  "address": "Leeds",
   "maxItems": 50
 }
 ```
 
-### Example: every restaurant in a local authority area
+**The hygiene watch-list**
 
 ```json
 {
-  "mode": "byLocalAuthority",
-  "localAuthorityId": 501,
-  "businessTypeId": "1",
+  "mode": "byCountry",
+  "countryId": "1",
+  "ratingValues": ["0", "1", "2"],
   "maxItems": 200
 }
 ```
 
-### Example: top-rated takeaways only
+**Everything in a council, best rated first**
 
 ```json
 {
-  "mode": "byBusinessType",
-  "businessTypeId": "7844",
-  "ratingValueFilter": "5",
+  "mode": "byLocalAuthority",
+  "localAuthorities": ["Birmingham"],
+  "sortBy": "rating",
+  "maxItems": 1000
+}
+```
+
+**Near a postcode**
+
+```json
+{
+  "mode": "byLocation",
+  "nearPostcode": "SW1A 1AA",
+  "maxDistanceMiles": 1,
   "maxItems": 100
 }
 ```
 
-## Use cases
+**Exact IDs or business URLs**
 
-- **Food delivery platforms** verify a restaurant's current hygiene rating before onboarding it.
-- **Journalists and researchers** compare hygiene outcomes across councils or business types.
-- **Property and franchise scouts** check the hygiene history of a venue before leasing it as a food business.
-- **Consumer apps** surface a nearby establishment's official rating alongside reviews.
-- **Local authorities and trade bodies** benchmark inspection outcomes in their own area against neighboring councils.
+```json
+{
+  "mode": "byFhrsIds",
+  "fhrsIds": ["982849", "https://ratings.food.gov.uk/business/1203805/pizza"],
+  "maxItems": 10
+}
+```
+
+**Paste a site URL**
+
+```json
+{
+  "mode": "byUrls",
+  "startUrls": [
+    "https://ratings.food.gov.uk/business-search?business-name-search=pizza&address-search=London&business_type=7844&hygiene_rating=5"
+  ]
+}
+```
+
+**Find council IDs**
+
+```json
+{
+  "mode": "referenceData",
+  "referenceType": "localAuthorities"
+}
+```
+
+## How it works
+
+- The actor calls the FSA's public FHRS API v2, the same source behind ratings.food.gov.uk.
+- Results are paged at 200 rows per request (the FSA's recommended size), with pacing and retries on rate limits and server errors.
+- Multi-value council, type and rating filters run as separate queries and are deduplicated by `fhrsId`.
+- Map searches can use coordinates directly or a postcode, which is geocoded once per run.
+- Records are enriched with the council's region and country from the FSA authority table.
+- Score descriptions are cached per score value, so a run adds only a handful of extra requests rather than one per record.
+- With `language: cy-GB`, search results are fetched once in English and then translated through the FSA list endpoint in batches of 50.
+- The actor never uses a browser, proxy, cookie or API key.
 
 ## FAQ
 
-**Is this official government data?**
-Yes — every record comes from the Food Standards Agency's own public ratings register, the statutory body responsible for food hygiene inspection oversight in the UK.
+**Is this official data?**
+Yes. The Food Standards Agency publishes the register; this actor reads its public API and is not affiliated with or endorsed by the FSA.
 
-**What's the difference between FHRS and FHIS?**
-FHRS is the 0–5 star scheme used in England, Wales, and Northern Ireland. FHIS is the Pass/Improvement Required scheme used in Scotland; `ratingValue` reflects whichever scheme applies to that establishment.
+**What is the difference between FHRS and FHIS?**
+FHRS is the 0–5 star scheme used in England, Wales and Northern Ireland. FHIS is Scotland's Pass / Improvement Required scheme. `ratingNumeric` is present only for 0–5 ratings.
 
-**How do I find a `localAuthorityId`?**
-Run `mode: search` with a postcode or town in the area you're interested in; the returned records include `localAuthorityName`, and the register's own local-authority list maps names to IDs.
+**How do I find a council ID?**
+Run `mode: referenceData` with `referenceType: localAuthorities`. The table includes each council's ID, code, region, contact details and establishment count.
 
-**Why do some establishments lack `hygieneScore`, `structuralScore`, or `confidenceScore`?**
-Those sub-scores are only published for establishments rated under the detailed scoring scheme; some records, especially recently registered or awaiting-inspection businesses, don't have them yet.
+**Are postcode and address searches geographic?**
+No. The FSA API matches address and postcode text. `address: "London"` also matches "London Road" in another city. Use `nearPostcode` or coordinates with `maxDistanceMiles` for a true radius.
 
-**Why is `latitude`/`longitude` sometimes missing?**
-Coordinates are only present when the register itself has geocoded that establishment.
+**Why are some fields missing?**
+The register omits what a council has not published. Home-based businesses may have no full address or coordinates; Scotland has no sub-scores; phone and right-to-reply are rare. Missing fields are omitted, never filled with guesses.
 
-**Can I get only establishments above a certain rating?**
-Yes — set `ratingValueFilter` to the minimum rating you'll accept; establishments are kept only if their own rating meets or beats it.
+**Why can some records show `Pass and Eat Safe`?**
+That value appears in the Scottish data but the API has no filter for it. It is returned as published; the API has no exact filter for this legacy value.
 
-**Does this cover all of the UK?**
-Yes — England, Wales, Northern Ireland, and Scotland are all covered by the underlying register.
+**Can I get the inspection report itself?**
+No. The register publishes the rating, scores and dates, not the inspector's narrative report.
 
-**Is this affiliated with the Food Standards Agency?**
-No. This actor independently reads the Agency's public ratings data and is not affiliated with or endorsed by the FSA.
+**Can I monitor changes or get aggregate statistics?**
+This is a lookup actor. The FSA API has no change or aggregate endpoint; monitoring and analytics are separate products.
+
+**Does it cover all of the UK?**
+Yes: England, Northern Ireland, Scotland and Wales. The register contains roughly 616,000 establishments.
+
+**Can I get every establishment in a large council?**
+Yes. The row cap is 100,000 and paging continues to the source's own total. Birmingham, for example, has over 10,000.
+
+**Is Welsh-language data available?**
+Yes, where the council publishes it. Select `language: cy-GB`; the actor searches the English register and then fetches the translated business names and addresses from the FSA list/detail endpoint. Welsh text is mainly available for Welsh councils; records without a translation stay in English.
+
+## Use cases
+
+- Build lead lists of low-rated food businesses for hygiene consultancies, cleaning, pest control and training providers.
+- Verify a venue's current rating for delivery platforms, insurers, franchise or property due diligence.
+- Compare inspection outcomes across councils, business types or regions.
+- Keep a CRM or mapping product in sync with official ratings.
+- Research the register with reproducible filters and a hard row cap.
+
+## Data licence
+
+The register is published under the Open Government Licence v3.0. Attribution to the Food Standards Agency is required when reusing the data.

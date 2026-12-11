@@ -4,153 +4,187 @@
 
 # Ulta Beauty Clean Ingredient Filter & Price Finder
 
-Ulta's own site lets shoppers filter by Clean Ingredients, Vegan, Cruelty Free and dozens of other "Preferences" tags — this actor applies those same filters programmatically, on top of keyword search, category, or brand browsing, and pulls full product detail plus a sample of customer reviews from any product page.
+Ulta Beauty's catalog is large, but its useful filters are buried in the site's own
+"Preferences" panel and its review pages only show a handful of reviews at a time. This
+actor applies those same filters through Ulta's public product API, returns every shade
+or size as its own row, and pages through the complete review and Q&A services that power
+the product page.
 
-## What this actor does
+No Ulta account, cookies, browser, or user-supplied proxy is needed.
 
-- Searches products by keyword, browses any of Ulta's category paths, or browses a specific brand's catalog.
-- Applies Ulta's own sort order (Best Sellers, Price, New Arrivals, Top Rated) and its Preferences, Shopping Preference, and Special Offers facets before results are returned.
-- Further filters listing results by minimum rating, minimum review count, maximum price, or sale status.
-- Fetches full detail for specific product URLs — description, ingredients, how-to-use text, and badges — plus a sample of recent customer reviews.
-- Flattens a product's review sample into one record per review, with the product's name, brand, and SKU carried along.
-- Omits any field the page didn't publish for that product, instead of returning it empty.
+## Modes
 
-## Output per product (search, byCategory, byBrand, productDetails)
-
-| Field | Description |
+| Mode | What it does |
 |---|---|
-| `sku` | Ulta's numeric product SKU |
-| `productUrl` | Canonical product page URL |
-| `brand`, `productName` | Product identity |
-| `fullName` | Full listing-card title, e.g. with shade name (listing modes only) |
-| `description` | Full product description (`productDetails` mode only) |
-| `ingredients` | Full ingredients list (`productDetails` mode, when published for that product type) |
-| `howToUse` | Usage instructions (`productDetails` mode, when published) |
-| `badges` | Conscious Beauty / Clean at Ulta badges shown on the page, e.g. Vegan, Cruelty Free, Clean Ingredients (`productDetails` mode only) |
-| `imageUrl` | Product image |
-| `price` | Current price (USD) |
-| `originalPrice` | Pre-sale price, when the item is marked down |
-| `priceMax` | Top of a price range, when the listing card shows one across shades |
-| `currency` | Always `USD` |
-| `onSale` | Whether the item is currently marked down |
-| `rating`, `reviewCount` | Average star rating and review count |
-| `tags` | Listing badges such as `Sale` or `New` (listing modes) |
-| `variantInfo` | Variant count as shown on the card, e.g. "9 colors" (listing modes) |
-| `color` | Selected shade/variant (`productDetails` mode only) |
-| `productId`, `availability` | Internal product ID and stock status (`productDetails` mode only) |
-| `breadcrumbs`, `category` | Category path for the product (`productDetails` mode only) |
-| `reviews` | Sample of recent reviews, each with `reviewTitle`, `reviewerName`, `rating`, `reviewText`, `reviewDate`, `reviewerLocation` (`productDetails` mode only) |
-| `recordType` | Always `"product"` |
-| `scrapedAt` | When the actor collected the record |
+| `search` | Keyword search with Ulta's sort order and Preferences/Shopping/Special-offer facets. |
+| `byCategory` | Browse any Ulta category path, e.g. `skin-care/cleansers/face-wash`. |
+| `byBrand` | Browse a brand's catalog by slug, e.g. `rare-beauty` or `cerave`. |
+| `productDetails` | Full detail for product URLs: pricing, description, usage, ingredients, attributes, images, UPC, all shade/size variants. |
+| `productReviews` | Paginate the complete review list for product URLs, with sort, star, keyword, media and verified-buyer filters. |
+| `productQuestions` | Paginate customer questions and their answers for product URLs. |
 
-## Output per review (productReviews mode)
+Listing modes accept more than one target: `searchQueries`, `categoryPaths`, and
+`brandSlugs` run in the same job and are de-duplicated. The report's `maxItems` cap is
+shared across all targets.
 
-| Field | Description |
-|---|---|
-| `productUrl`, `productName`, `brand`, `sku` | Product the review belongs to |
-| `reviewTitle`, `reviewerName`, `rating`, `reviewText`, `reviewDate`, `reviewerLocation` | Review content |
-| `recordType` | Always `"review"` |
-| `scrapedAt` | When the actor collected the record |
+## What you get
 
-Ulta's product pages embed only a sample of recent/featured reviews — usually no more than 5 — even when the product's own `reviewCount` is much larger. This actor returns exactly that published sample and never invents additional reviews.
+### Listing records (`search`, `byCategory`, `byBrand`)
 
-## Input
+`sku`, `productId`, `productUrl`, `brand`, `productName`, `imageUrl`, `price`,
+`listPrice`, `salePrice`, `originalPrice`, `priceMax`, `discountAmount`,
+`discountPercent`, `currency`, `onSale`, `rating`, `reviewCount`, `variantInfo`,
+`variantCount`, `tags`, `limitedStock`, `sponsored`, `promoText`, `offersText`,
+`recordType`, `scrapedAt`.
 
-| Field | Type | Default | Description |
-|---|---|---|---|
-| `mode` | Select | `search` | `search`, `byCategory`, `byBrand`, `productDetails`, or `productReviews`. |
-| `searchQuery` | String | `lipstick` | Free-text keyword (`search` mode). |
-| `categoryPath` | Select | `makeup/lips/lipstick` | Category taxonomy path to browse (`byCategory` mode). |
-| `brandSlug` | Select | `rare-beauty` | Curated brand slug to browse (`byBrand` mode). |
-| `customBrandSlug` | String | – | Any Ulta brand slug, overriding `brandSlug`; use for brands not in the curated list (`byBrand` mode). |
-| `productUrls` | Array of strings | – | Full product page URLs (`productDetails` / `productReviews` modes). |
-| `sortBy` | Select | `relevance` | `relevance`, `best_sellers`, `price_asc`, `price_desc`, `new_arrivals`, or `top_rated` (listing modes). |
-| `preferences` | Array of strings | `[]` | Ulta "Preferences" tags to require, matching all selected (listing modes). |
-| `shoppingPreference` | Select | – (any) | One Shopping Preference facet: Only at Ulta, Dermatologist Recommended, K-Beauty, Online Only, Refill, or Refillable (listing modes). |
-| `specialOffer` | Select | – (any) | Gift With Purchase or Buy More, Save More badge (listing modes). |
-| `minRating` | Number | – | Drop products rated below this value (0–5); unrated products still pass through. |
-| `minReviewCount` | Integer | – | Drop products with fewer reviews than this; products with no review count still pass through. |
-| `maxPrice` | Number | – | Drop products priced above this amount (USD); unpriced products still pass through. |
-| `onSaleOnly` | Boolean | `false` | Only return products currently marked down. |
-| `maxItems` | Integer | `60` | Maximum number of records to return (1–1000). |
-| `proxyConfiguration` | Proxy | Apify Proxy | Used automatically as a fallback if Ulta blocks a direct request. |
+### Product detail records (`productDetails`)
 
-### Example: keyword search with price and rating filters
+Everything above plus `description`, `howToUse`, `ingredients`, `restrictions`,
+`prop65Warning`, `badges`, `images`, `upc`, `attributes`, `inStock`, `availability`,
+`color`, `variantLabel`, `variantType`, `questionsCount`, `breadcrumbs`, `category`,
+`variants[]`, a `reviews[]` sample, and `recordType`.
+
+Each `variants[]` entry carries `sku`, `name`, `color`, `shadeDescription`,
+`productUrl`, `imageUrl`, and `available`. Set `includeVariantPrices` to add each
+variant's own `price`, `salePrice`, `listPrice`, `originalPrice`, `priceMax` and stock
+status (one extra request per variant, capped at 50).
+
+### Review records (`productReviews`)
+
+`productUrl`, `productName`, `brand`, `sku`, `reviewId`, `reviewTitle`, `reviewerName`,
+`reviewText`, `reviewDate`, `reviewerLocation`, `rating`, `recommended`,
+`verifiedBuyer`, `verifiedReviewer`, `staffReviewer`, `helpfulVotes`,
+`notHelpfulVotes`, `mediaUrls`, `reviewLocale`, `recordType`, `scrapedAt`.
+
+### Question records (`productQuestions`)
+
+`productUrl`, `productName`, `brand`, `sku`, `questionId`, `questionText`,
+`questionAuthor`, `questionDate`, `questionLocation`, `answerCount`, `answers[]`
+(`answerText`, `answerAuthor`, `answerDate`, `expert`, `verified`, `authorType`,
+`helpfulVotes`), `recordType`, `scrapedAt`.
+
+Empty fields are omitted, never returned as `null`.
+
+## Examples
+
+Vegan, cruelty-free moisturizers under $40, best rated first:
 
 ```json
 {
   "mode": "search",
-  "searchQuery": "vitamin c serum",
-  "minRating": 4,
+  "searchQuery": "moisturizer",
+  "preferences": ["vegan", "cruelty_free"],
   "maxPrice": 40,
+  "minRating": 4,
   "maxItems": 100
 }
 ```
 
-### Example: vegan, cruelty-free moisturizers sorted cheapest first
+Several keyword searches and a category in one job:
 
 ```json
 {
-  "mode": "byCategory",
-  "categoryPath": "skin-care/moisturizers/face-moisturizer",
+  "mode": "search",
+  "searchQueries": ["vitamin c serum", "niacinamide serum"],
+  "searchQuery": "sunscreen",
   "sortBy": "price_asc",
-  "preferences": ["vegan", "cruelty_free"],
-  "maxItems": 60
+  "maxItems": 200
 }
 ```
 
-### Example: a brand's full catalog, on sale only
-
-```json
-{
-  "mode": "byBrand",
-  "brandSlug": "rare-beauty",
-  "onSaleOnly": true,
-  "maxItems": 60
-}
-```
-
-### Example: product detail with review sample
+Every shade of a lipstick with its own price:
 
 ```json
 {
   "mode": "productDetails",
   "productUrls": [
-    "https://www.ulta.com/p/vice-hydrating-lipstick-pimprod2026577?sku=2584521"
-  ]
+    "https://www.ulta.com/p/luxe-satin-lipstick-pimprod2046768?sku=2624602"
+  ],
+  "includeVariantPrices": true
 }
 ```
 
-## Use cases
+Five-star reviews with photos, most helpful first:
 
-- **Clean-beauty shoppers and curators** build a shortlist of vegan, cruelty-free, or fragrance-free products in a category before buying.
-- **Price trackers** watch `onSale` and `price` across a brand or category to catch markdowns.
-- **Review researchers** pull `productReviews` for sentiment analysis on specific SKUs.
-- **Assortment analysts** compare how many products a brand or category carries, and at what price points, over time.
-- **Merchandising teams** spot which products currently carry `Sale`, `New`, or Special Offer badges within a department.
+```json
+{
+  "mode": "productReviews",
+  "productUrls": [
+    "https://www.ulta.com/p/luxe-satin-lipstick-pimprod2046768?sku=2624602"
+  ],
+  "reviewSort": "most_helpful",
+  "reviewRating": 5,
+  "reviewsWithMediaOnly": false,
+  "maxItems": 100
+}
+```
 
-## FAQ
+Customer questions about a product:
 
-**Is this affiliated with Ulta Beauty?**
-No. This is an independent actor that reads Ulta's publicly accessible pages; it is not affiliated with or endorsed by Ulta Beauty.
+```json
+{
+  "mode": "productQuestions",
+  "productUrls": [
+    "https://www.ulta.com/p/luxe-satin-lipstick-pimprod2046768?sku=2624602"
+  ],
+  "questionSort": "newest",
+  "maxItems": 50
+}
+```
 
-**Do I need an account or cookies?**
-No. Every mode works without logging in.
+## Input reference
 
-**Why do some products have no `rating` or `price`?**
-Ulta doesn't show a rating for products with zero reviews, and some listing cards briefly omit price during a promotional refresh; those fields are simply left out rather than filled with a placeholder.
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| `mode` | Select | `search` | One of the six modes above. |
+| `searchQuery` | String | `lipstick` | Main keyword for `search`. |
+| `searchQueries` | String array | `[]` | Extra keywords for `search`. |
+| `categoryPath` | Select | `makeup/lips/lipstick` | Main category for `byCategory`. |
+| `categoryPaths` | String array | `[]` | Extra categories for `byCategory`. |
+| `brandSlug` | Select | `rare-beauty` | Curated brand for `byBrand`. |
+| `brandSlugs` | String array | `[]` | Any brand slugs for `byBrand`. |
+| `customBrandSlug` | String | – | Overrides `brandSlug`; useful for brands outside the dropdown. |
+| `productUrls` | String array | – | Product links for the three URL modes. |
+| `sortBy` | Select | `relevance` | Relevance, Best Sellers, Price asc/desc, New Arrivals, Top Rated. |
+| `preferences` | String array | `[]` | Ulta Preferences facet; all selected must match. |
+| `shoppingPreference` | Select | any | Only at Ulta, Dermatologist Recommended, K-Beauty, Online Only, Refill, Refillable. |
+| `specialOffer` | Select | any | Gift With Purchase or Buy More, Save More. |
+| `minRating` | Number | – | Drop rated products below this; unrated products pass. |
+| `minReviewCount` | Integer | – | Drop products with fewer reviews; products with no count pass. |
+| `maxPrice` | Number | – | Drop products above this price; unpriced products pass. |
+| `onSaleOnly` | Boolean | `false` | Only products currently marked down. |
+| `reviewSort` | Select | `newest` | Newest, Oldest, Highest/Lowest rating, Most helpful. |
+| `reviewRating` | Integer | – | Exact 1-5 star filter for reviews. |
+| `reviewSearch` | String | – | Keyword filter applied by the review service. |
+| `reviewsWithMediaOnly` | Boolean | `false` | Only reviews with customer photos. |
+| `includeSyndicatedReviews` | Boolean | `false` | Include brand-site syndicated reviews; off matches Ulta's default display. |
+| `verifiedOnly` | Boolean | `false` | Keep only verified-buyer reviews (local filter after fetch). |
+| `questionSort` | Select | `newest` | Newest or Oldest. |
+| `questionSearch` | String | – | Keyword filter applied by the Q&A service. |
+| `includeVariantPrices` | Boolean | `false` | Add per-shade price/stock for `productDetails`. |
+| `maxItems` | Integer | `60` | Shared record cap (1-10,000); use 1-3 for a test run. |
+| `proxyConfiguration` | Proxy | Apify Proxy | Optional; the actor tries direct first and only uses a proxy if Ulta blocks the container. |
 
-**Why does `productReviews` only return a few reviews even for products with hundreds?**
-Ulta's own product page embeds a curated sample of recent/featured reviews, typically five at most, rather than the full history. This actor extracts exactly what the page publishes.
+## Data source and behavior
 
-**How do I target a brand that isn't in the `brandSlug` dropdown?**
-Set `customBrandSlug` to the brand's slug from its Ulta URL (e.g. `fenty-skin-body` from `ulta.com/brand/fenty-skin-body`); it overrides the dropdown.
+- Listing and product pages come from the same content API that renders ulta.com. Listings
+  return 64-78 cards per page and an exact result count; pagination stops on the source's
+  own count or when a page adds no new SKUs.
+- Reviews and Q&A come from Ulta's PowerReviews display service, at 25 items per request.
+  The merchant ID and public API key are read from the product page on every run, so a
+  key rotation does not break the actor.
+- Requests go direct first. On a 403/429/5xx block the actor retries through Apify Proxy,
+  escalating from datacenter to residential only if needed. The working proxy is chosen
+  by the actor; no setup is required from you.
 
-**Can I combine sorting, Preferences, and my own rating/price filters in one run?**
-Yes. `sortBy`, `preferences`, `shoppingPreference`, and `specialOffer` are applied as Ulta's own listing page would apply them; `minRating`, `minReviewCount`, `maxPrice`, and `onSaleOnly` are then applied on top of those results.
+## Limitations
 
-**Why do `ingredients`, `howToUse`, or `badges` only appear on some products?**
-Ulta doesn't publish an ingredients list, usage instructions, or Conscious Beauty badges for every product type — tools and brushes, for example, typically have none. The actor includes only what's actually published.
-
-**What currency are prices in?**
-USD. Ulta operates only in the United States.
+- Ulta's review display defaults to reviews written on Ulta. Brand-site syndicated reviews
+  are included only when `includeSyndicatedReviews` is on; that is why the review total can
+  differ slightly from the number shown on the product page.
+- Per-shade prices require one product-page request per variant. The actor caps this at 50
+  variants per product and only does it when `includeVariantPrices` is on.
+- Store-level pickup inventory depends on a selected store and ZIP session. This actor does
+  not select a store, so it reports online availability only.
+- Ulta's content API is cached. A price or review count can lag the live page by a few
+  minutes; re-run for a fresh fetch.

@@ -4,135 +4,186 @@
 
 # US Senate, House & Governor Roster Finder
 
-Knowing exactly who holds a seat right now — and what they've been doing legislatively — is the starting point for most civic and political research. This actor pulls current Senators, Representatives, and Governors, plus recent bill activity for any numbered Congress.
+Build a clean, joinable roster of who holds office right now — or who held it in any Congress since 1789 — without logins, cookies, or an API key. The actor returns Senators, Representatives (including non-voting delegates), state and territorial Governors, and a D.C. Mayor record, with official contact details, social accounts, district offices, committee assignments, and term history. A separate bill mode turns the GovInfo bill-status archive into a recent-legislation feed.
 
-## What this actor does
+## What it does
 
-- Returns current officeholders: Senators and Representatives from the official congressional record, or Governors from a maintained reference list.
-- Filters officeholders by US state and party affiliation.
-- Returns recent bills for a specific Congress, each with its latest recorded action.
-- Lets you target any Congress by number, not just the current one.
-- Omits any field that isn't published for a given record, instead of filling it with a placeholder.
+- **Members of Congress** — current roster by default, or a historical roster when you set a Congress number. Filter by chamber, state/territory, party, House district, name, or an exact Bioguide ID list.
+- **Governors** — all 50 states, five territories, and the District of Columbia, with party, term dates, birth date, prior experience, photo, and profile links.
+- **Recent bills** — official bill status records with title, type/number, sponsor, introduction and update dates, latest action, policy area, and a public Congress.gov link. Defaults to House bills and Senate bills; set a bill type for resolutions.
+- **Contact and context** — Washington office address and phone, official website, contact form, official X/Twitter, Facebook, Instagram, YouTube, Threads, and Mastodon, plus optional district offices and committee/subcommittee roles.
+- **Stable keys** — `bioguideId` for members, `stateCode` for governors, and `billNumber`/`congress` for bills. Every record omits fields the source does not publish instead of returning nulls.
 
-## Output per officeholder (mode: officials)
+## Data sources
 
-| Field | Description |
-|---|---|
-| `name`, `memberName` | Officeholder's full name |
-| `bioguideId` | Biographical Directory ID — the stable cross-system key for members of Congress (Senators/Representatives only) |
-| `office` | `Senator`, `Representative`, or `Governor` |
-| `chamber` | `Senate`, `House of Representatives`, or `Executive` |
-| `state` | State name or code (depends on office) |
-| `stateCode` | Two-letter state code (Governors only) |
-| `district` | Congressional district number (Representatives only) |
-| `party` | Party affiliation |
-| `imageUrl` | Official portrait, when published |
-| `profileUrl` | Link to the member's or governor's official profile page |
-| `updatedAt` | When the underlying record was last revised (Senators/Representatives only) |
-| `recordType` | `"official"` for Senators/Representatives, `"governor"` for Governors |
-| `scrapedAt` | When the actor collected the record |
+| Data | Source | Credentials |
+|---|---|---|
+| Current and historical members, social accounts, district offices, committees | The public `unitedstates/congress-legislators` dataset (updated as Congress changes) | None |
+| Portraits | `unitedstates/images`, with a Wikipedia thumbnail fallback | None |
+| Governors | National Governors Association roster and profiles, merged with Wikipedia's current-governors table | None |
+| Recent bills | GovInfo BILLSTATUS bulk archive (U.S. Government Publishing Office) | None |
 
-## Output per bill (mode: recentBills)
+All sources are read directly over HTTPS. No proxy, account, cookie, or key is required.
+
+## Output
+
+Every record has a `recordType`: `official` (members), `governor`, or `bill`.
+
+### Member record (`recordType: official`)
 
 | Field | Description |
 |---|---|
-| `billTitle` | Full title of the legislation |
-| `billNumber` | Bill identifier, e.g. `HR1234`, `S567` |
-| `congress` | Congress number the bill belongs to |
-| `originChamber` | `House` or `Senate` |
-| `latestAction` | Text of the most recent recorded action |
-| `latestActionDate` | Date of that action |
-| `billUrl` | Link to the bill's record |
-| `recordType` | Always `"bill"` |
-| `scrapedAt` | When the actor collected the record |
+| `name`, `memberName`, `officialFullName`, `sortName` | Display and sort names |
+| `firstName`, `lastName`, `middleName`, `nickname`, `suffix` | Name parts, when published |
+| `bioguideId` | Stable Biographical Directory key |
+| `office`, `chamber`, `state`, `stateCode`, `district` | Seat identity (`Senator`, `Representative`; House districts use `0` for at-large) |
+| `party` | Normalized affiliation (`Democratic`, `Republican`, `Independent`, or the source label) |
+| `congress` | Congress number represented by the selected term |
+| `termStart`, `termEnd`, `firstTermStart`, `termCount`, `terms` | Selected term and full service history |
+| `stateRank`, `senateClass` | Senate seniority and class |
+| `birthday`, `gender` | Biographical details |
+| `websiteUrl`, `contactFormUrl`, `officeAddress`, `officeBuilding`, `phone`, `fax` | Official contact details |
+| `profileUrl`, `bioguideUrl`, `wikipediaUrl`, `ballotpediaUrl`, `wikidataUrl` | Profile links |
+| `imageUrl` | Verified portrait URL |
+| `twitterUrl`, `facebookUrl`, `instagramUrl`, `youtubeUrl`, `threadsUrl`, `mastodonUrl` | Official social accounts |
+| `districtOffices` | Optional array of state/district offices with address, phone, fax, hours, and coordinates |
+| `committees` | Optional array of committee/subcommittee assignments with role, majority/minority, and rank |
+| `govtrackId`, `opensecretsId`, `votesmartId`, `fecIds`, `cspanId`, `thomasId`, `lisId`, `icpsrId` | Cross-system join keys |
+| `updatedAt`, `scrapedAt` | Source revision date and collection time |
+
+### Governor record (`recordType: governor`)
+
+| Field | Description |
+|---|---|
+| `name`, `memberName`, `office`, `chamber` | `Governor` (or `Mayor` for D.C.) and `Executive` |
+| `party`, `state`, `stateCode` | Affiliation and jurisdiction |
+| `termStart`, `termEnd`, `termEndYear`, `termEndNote` | Current term dates and status note (`term limits`, `retiring`, …) |
+| `birthday`, `priorExperience` | Background details |
+| `imageUrl`, `profileUrl`, `ngaProfileUrl`, `wikipediaUrl` | Portrait and profile links |
+| `updatedAt`, `scrapedAt` | Source revision date and collection time |
+
+### Bill record (`recordType: bill`)
+
+| Field | Description |
+|---|---|
+| `billTitle`, `title`, `billType`, `billNumber`, `billNumberNumeric` | Bill identity |
+| `congress`, `originChamber` | Congress and originating chamber |
+| `introducedDate`, `updateDate` | Introduction and latest status update |
+| `latestAction`, `latestActionDate` | Most recent recorded action |
+| `policyArea` | Policy area, when published |
+| `sponsorName`, `sponsorBioguideId`, `sponsorParty`, `sponsorState`, `sponsorDistrict` | Sponsor details |
+| `billUrl`, `apiUrl`, `packageId`, `source` | Public link, archive link, and provenance |
+| `scrapedAt` | Collection time |
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | Select | `officials` | `officials` for current officeholders, or `recentBills` for legislation in a given Congress. |
-| `office` | Select | `Senator` | `Senator`, `Representative`, or `Governor` (`officials` mode). Senators and Representatives come from the official congressional record; Governors come from a maintained reference list. |
-| `state` | String | – | Two-letter US state code; leave blank for all states. |
-| `party` | Select | – (any party) | `Democratic`, `Republican`, or `Independent`; leave blank for all parties. |
-| `congress` | Integer | `119` | Congress number (93–130) to query. Applies to `recentBills` and to state-filtered member lookups. |
-| `maxItems` | Integer | `20` | Maximum number of records to return (1–500). |
+| `mode` | Select | `members` | `members`, `governors`, or `recentBills`. |
+| `chamber` | Select | – | `Senate` or `House` for member mode. |
+| `state` | Select | Any | Two-letter state or territory code. |
+| `party` | Select | Any | `Democratic`, `Republican`, `Independent`, or `Other`. |
+| `district` | Integer | – | House district number; `0` means at-large. |
+| `nameSearch` | String | – | Case-insensitive name match. |
+| `bioguideIds` | String list | – | Exact Bioguide IDs or congress.gov member URLs. |
+| `congress` | Integer | – | Congress number (1–150). Members use the historical roster file for earlier Congresses. |
+| `billType` | Select | – | One bill type for the recent-bills feed. |
+| `includeSocialMedia` | Boolean | `true` | Add official social accounts (current members only). |
+| `includeDistrictOffices` | Boolean | `false` | Add district office contact details. |
+| `includeCommittees` | Boolean | `false` | Add committee and subcommittee assignments. |
+| `maxItems` | Integer | `20` | Maximum records (1–1000). |
 
-### Example: every current senator
+### Examples
+
+Current California Senators:
 
 ```json
 {
-  "mode": "officials",
-  "office": "Senator",
-  "state": "",
-  "maxItems": 100
+  "mode": "members",
+  "chamber": "Senate",
+  "state": "CA",
+  "maxItems": 10
 }
 ```
 
-### Example: one state's House delegation
+A full Texas House delegation with district offices:
 
 ```json
 {
-  "mode": "officials",
-  "office": "Representative",
+  "mode": "members",
+  "chamber": "House",
   "state": "TX",
+  "includeDistrictOffices": true,
   "maxItems": 50
 }
 ```
 
-### Example: governors of one party
+Democratic governors:
 
 ```json
 {
-  "mode": "officials",
-  "office": "Governor",
+  "mode": "governors",
   "party": "Democratic",
   "maxItems": 60
 }
 ```
 
-### Example: recent bills in the current Congress
+The 118th Congress, California House members:
+
+```json
+{
+  "mode": "members",
+  "congress": 118,
+  "chamber": "House",
+  "state": "CA",
+  "maxItems": 60
+}
+```
+
+Recent House bills:
 
 ```json
 {
   "mode": "recentBills",
   "congress": 119,
-  "maxItems": 200
+  "billType": "hr",
+  "maxItems": 100
 }
 ```
 
 ## Use cases
 
-- **"Who represents me" tools** look up Senators, a state's House delegation, or a state's governor by state code.
-- **Advocacy and public affairs teams** keep a current contact roster across the Senate, House, and governorships.
-- **Journalists** track party composition changes by state and monitor recent legislative activity.
-- **Academic researchers** join member rosters (via `bioguideId`) against voting or campaign-finance datasets.
-- **CRM and outreach teams** keep legislator contact records current with official portraits and profile links.
+- **“Who represents me”** lookups by state, district, or name, with phone numbers and office addresses.
+- **Advocacy and public affairs** teams keeping a current contact roster across Congress and governorships.
+- **Journalists** comparing party composition, term timelines, and committee assignments.
+- **Researchers** joining member records to voting, finance, or lobbying datasets through `bioguideId` and other stable IDs.
+- **Legislative monitoring** feeds for new bill status activity, sponsor details, and latest actions.
 
 ## FAQ
 
-**Where does officeholder data come from?**
-Senators and Representatives come from the official congressional record maintained by the Library of Congress. Governors are not part of that record — they're state executives — so they come from a reference list embedded in this actor, current as of 2026.
-
-**Is this affiliated with Congress.gov or the Library of Congress?**
-No. This actor independently reads their public data and is not affiliated with or endorsed by them.
-
 **Do I need an API key?**
-No — this actor works without you supplying any credentials.
+No. Every source used by the actor is public and keyless.
 
-**What is a Bioguide ID?**
-The Biographical Directory of the United States Congress identifier (e.g. `P000197`). It's stable across sessions and the standard key for joining a member record against voting records or other legislative datasets. It only applies to Senators and Representatives, not Governors.
+**How current is the roster?**
+The member dataset is updated as Congress changes, usually within a day of a seat change. The governor roster is read from the National Governors Association and Wikipedia at run time. Bills are read from the GovInfo archive at run time. Each record reports the source revision in `updatedAt` when the source provides one.
 
-**Should I treat Governor records as live data?**
-Treat them as a maintained convenience list rather than a live feed from a government API — verify against a state's own site if you need up-to-the-minute accuracy, since a governor's term can change between updates to the reference list.
+**Why are some fields missing on some records?**
+Sources do not publish every field for every person. Optional enrichment (social accounts, district offices, committees, contact forms) is omitted when the source has no entry. The actor never writes null, empty-string, or placeholder values.
 
-**Does `recentBills` include how individual members voted?**
-No. It returns each bill's latest recorded action — a legislative-activity feed — not per-member roll-call vote tallies.
+**Are all portraits available?**
+Portraits are verified before they are emitted: the main congressional portrait archive is checked first, then a Wikipedia thumbnail. Every current member resolved a portrait at revamp time. A person added to Congress after the revamp may not have a published portrait yet, in which case `imageUrl` is omitted rather than returning a broken link.
 
-**What does the `congress` number mean?**
-Each two-year session is numbered; 119 covers 2025–2027, 118 covers 2023–2025, and so on. It selects which session `recentBills` draws from and scopes state-filtered member lookups.
+**Does the historical mode include current contact details?**
+No. For a Congress before the current one, the actor returns the historical term, party, state, district, chamber, portrait, and profile links. Social accounts, district offices, and committee assignments describe current members, so they are skipped for historical rosters.
 
-**Why do some officials have no `district`?**
-Only Representatives have districts — Senators represent an entire state, so the field doesn't apply and is left out.
+**How are governors chosen?**
+The actor reads the National Governors Association roster and profiles (50 states and five territories) for name, party, term, birth date, and portrait, then merges Wikipedia's current-governors list for prior experience and article links when NGA omits them. The District of Columbia's Mayor is included as an executive record so a `state=DC` lookup is never empty.
 
-**How current is the data?**
-Officeholder and bill data reflect the live congressional record at the time of the run; the Governor list is refreshed periodically rather than scraped live.
+**What are the bill-mode limits?**
+The default feed covers House bills (HR) and Senate bills (S). Set `billType` to include joint/concurrent resolutions or simple resolutions. Historical Congresses are available when the GovInfo archive has bill-status files for them. The feed is ordered by the archive's latest update time; it is a recent-activity feed, not a complete legislative history.
+
+**What are the known limits?**
+Contact-form links are published mostly for Senators; the House source does not list a web form for most members. Committee `rank` reflects the source's display order and is not a formal seniority guarantee. Historical rosters omit current social accounts, district offices, and committee assignments because those files describe current members only. Social accounts are the office's official accounts, not campaign or personal accounts. The default bill feed covers House bills (HR) and Senate bills (S); set `billType` for resolutions, and expect the feed to follow the archive's update order rather than introduction order.
+
+**Is this affiliated with Congress.gov, GovInfo, NGA, or Wikipedia?**
+No. The actor independently reads public data from those sources and is not affiliated with or endorsed by them.

@@ -127,6 +127,14 @@
       "title": "Brand (mode=byBrand)",
       "type": "string"
     },
+    "brandSlugs": {
+      "default": [],
+      "description": "More brand slugs from Ulta brand URLs, e.g. `cerave`, `the-ordinary`. Combined with the dropdown and custom slug, de-duplicated.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Additional brand slugs (mode=byBrand)",
+      "type": "array"
+    },
     "categoryPath": {
       "default": "makeup/lips/lipstick",
       "description": "Ulta category taxonomy path to browse.",
@@ -645,18 +653,40 @@
       "title": "Category (mode=byCategory)",
       "type": "string"
     },
+    "categoryPaths": {
+      "default": [],
+      "description": "More Ulta category paths to browse in the same job, e.g. `skin-care/cleansers/face-wash`. Combined with `categoryPath` and de-duplicated.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Additional categories (mode=byCategory)",
+      "type": "array"
+    },
     "customBrandSlug": {
       "description": "Any Ulta brand slug from the brand page URL, e.g. `fenty-skin-body` (from https://www.ulta.com/brand/fenty-skin-body). Overrides the Brand dropdown above if set. Use this for brands not in the curated list (Ulta carries ~700 brands total).",
       "editor": "textfield",
       "title": "Custom brand slug (mode=byBrand, overrides dropdown)",
       "type": "string"
     },
+    "includeSyndicatedReviews": {
+      "default": false,
+      "description": "Include reviews syndicated from brand sites in addition to reviews written on Ulta. Off by default, matching Ulta's default review display.",
+      "prefill": false,
+      "title": "Include syndicated reviews (mode=productReviews)",
+      "type": "boolean"
+    },
+    "includeVariantPrices": {
+      "default": false,
+      "description": "Fetch each shade/size variant's own product page to fill its current price and stock status. Adds one request per variant (capped at 50).",
+      "prefill": false,
+      "title": "Include per-shade prices (mode=productDetails)",
+      "type": "boolean"
+    },
     "maxItems": {
       "default": 60,
-      "description": "Hard cap on emitted records (products, or reviews in mode=productReviews). The actor scrolls and paginates as far as Ulta's own listing pages allow to get as close to this number as possible. Note: Ulta's anti-bot layer can intermittently limit automated access beyond the first results page (roughly 50-90 products/one search or category page) regardless of this setting - the actor automatically retries blocked pages with a fresh session and proxy identity, but a very large maxItems value is not always fully reachable on every run.",
-      "maximum": 1000,
+      "description": "Hard cap on emitted records (products, reviews, or questions). The actor paginates as far as Ulta's own listings and review/Q&A services allow. Set `maxItems` to 1-3 for the smallest test run.",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 60,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
@@ -681,21 +711,23 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to fetch. Listing modes use Ulta's own search, category, and brand pages; URL modes accept product links.",
       "editor": "select",
       "enum": [
         "search",
         "byCategory",
         "byBrand",
         "productDetails",
-        "productReviews"
+        "productReviews",
+        "productQuestions"
       ],
       "enumTitles": [
         "Search products",
         "Browse by category",
         "Browse by brand",
         "Product details (by URL)",
-        "Product reviews (by URL)"
+        "Product reviews (by URL)",
+        "Product questions & answers (by URL)"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -771,7 +803,7 @@
     },
     "productUrls": {
       "default": [],
-      "description": "Full Ulta product page URLs, e.g. `https://www.ulta.com/p/vice-hydrating-lipstick-pimprod2026577?sku=2584521`. Get these from the `productUrl` field of a search/category/brand run.",
+      "description": "Full Ulta product page URLs, e.g. `https://www.ulta.com/p/vice-hydrating-lipstick-pimprod2026577?sku=2584521`. Use for productDetails, productReviews, and productQuestions. Get them from the `productUrl` field of a listing run.",
       "editor": "stringList",
       "prefill": [
         "https://www.ulta.com/p/vice-hydrating-lipstick-pimprod2026577?sku=2584521"
@@ -783,13 +815,85 @@
       "default": {
         "useApifyProxy": true
       },
-      "description": "Optional. The actor tries direct access first, falls back to the free Apify AUTO datacenter group if blocked, and auto-escalates to the RESIDENTIAL group when Ulta suppresses the product grid for datacenter IPs. You can also pin a specific proxy setup here.",
+      "description": "Optional. Ulta's public content API and review service are tried directly first; if Ulta blocks the container's IP, the actor automatically retries through Apify Proxy (datacenter, then residential). You can pin your own proxy setup here.",
       "editor": "proxy",
       "prefill": {
         "useApifyProxy": true
       },
       "title": "Proxy configuration",
       "type": "object"
+    },
+    "questionSearch": {
+      "description": "Only return questions whose text matches this keyword. Filtered by Ulta's Q&A service.",
+      "editor": "textfield",
+      "title": "Question keyword (mode=productQuestions)",
+      "type": "string"
+    },
+    "questionSort": {
+      "default": "newest",
+      "description": "Order in which Ulta's Q&A service returns questions.",
+      "editor": "select",
+      "enum": [
+        "newest",
+        "oldest"
+      ],
+      "enumTitles": [
+        "Newest",
+        "Oldest"
+      ],
+      "prefill": "newest",
+      "title": "Question sort (mode=productQuestions)",
+      "type": "string"
+    },
+    "reviewRating": {
+      "description": "Only return reviews with this exact star rating (1-5). Leave empty for all ratings.",
+      "maximum": 5,
+      "minimum": 1,
+      "title": "Review star filter (mode=productReviews)",
+      "type": "integer"
+    },
+    "reviewSearch": {
+      "description": "Only return reviews whose text matches this keyword. Filtered by Ulta's review service.",
+      "editor": "textfield",
+      "title": "Review keyword (mode=productReviews)",
+      "type": "string"
+    },
+    "reviewSort": {
+      "default": "newest",
+      "description": "Order in which Ulta's review service returns reviews.",
+      "editor": "select",
+      "enum": [
+        "newest",
+        "oldest",
+        "highest_rating",
+        "lowest_rating",
+        "most_helpful"
+      ],
+      "enumTitles": [
+        "Newest",
+        "Oldest",
+        "Highest rating",
+        "Lowest rating",
+        "Most helpful"
+      ],
+      "prefill": "newest",
+      "title": "Review sort (mode=productReviews)",
+      "type": "string"
+    },
+    "reviewsWithMediaOnly": {
+      "default": false,
+      "description": "Only return reviews that include at least one customer photo.",
+      "prefill": false,
+      "title": "Reviews with photos only (mode=productReviews)",
+      "type": "boolean"
+    },
+    "searchQueries": {
+      "default": [],
+      "description": "More free-text queries to run in the same job. Combined with `searchQuery` and de-duplicated.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Additional search queries (mode=search)",
+      "type": "array"
     },
     "searchQuery": {
       "default": "lipstick",
@@ -866,6 +970,13 @@
       "prefill": "",
       "title": "Special offer (listing modes)",
       "type": "string"
+    },
+    "verifiedOnly": {
+      "default": false,
+      "description": "Only emit reviews from verified buyers. Applied after fetching, so very restrictive filters may need a larger `maxItems`.",
+      "prefill": false,
+      "title": "Verified buyers only (mode=productReviews)",
+      "type": "boolean"
     }
   },
   "required": [
