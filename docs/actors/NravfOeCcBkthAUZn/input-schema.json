@@ -1,0 +1,89 @@
+{
+  "description": "Fetch current members of the US Congress and recent legislation from the official Congress.gov API.",
+  "properties": {
+    "congress": {
+      "default": 119,
+      "description": "Which Congress to query (e.g. 119 for the 2025-2027 session). Applies to mode=recentBills and to state-filtered member lookups.",
+      "maximum": 130,
+      "minimum": 93,
+      "prefill": 119,
+      "title": "Congress number",
+      "type": "integer"
+    },
+    "maxItems": {
+      "default": 20,
+      "description": "Maximum number of records to return.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "officials",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "officials",
+        "recentBills"
+      ],
+      "enumTitles": [
+        "Officials (current members of Congress)",
+        "Recent bills (legislation for a Congress)"
+      ],
+      "prefill": "officials",
+      "title": "Mode",
+      "type": "string"
+    },
+    "office": {
+      "default": "Senator",
+      "description": "Which officeholders to return (mode=officials). Senator and Representative come from Congress.gov; Governor comes from an embedded reference list.",
+      "editor": "select",
+      "enum": [
+        "Senator",
+        "Representative",
+        "Governor"
+      ],
+      "enumTitles": [
+        "Senator (US Senate)",
+        "Representative (US House)",
+        "Governor (state executive, embedded list)"
+      ],
+      "prefill": "Senator",
+      "title": "Office",
+      "type": "string"
+    },
+    "party": {
+      "default": "",
+      "description": "Filter by party affiliation. Leave blank for all parties.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Democratic",
+        "Republican",
+        "Independent"
+      ],
+      "enumTitles": [
+        "Any party",
+        "Democratic",
+        "Republican",
+        "Independent"
+      ],
+      "title": "Party",
+      "type": "string"
+    },
+    "state": {
+      "description": "Filter by US state, 2-letter code (e.g. CA, NY, TX). Leave blank for all states.",
+      "editor": "textfield",
+      "prefill": "CA",
+      "title": "State",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "US Congress Members Scraper Input",
+  "type": "object"
+}

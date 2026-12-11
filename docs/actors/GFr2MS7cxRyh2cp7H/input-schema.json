@@ -1,0 +1,132 @@
+{
+  "description": "Search UK food establishments and their hygiene ratings from the Food Standards Agency.",
+  "properties": {
+    "address": {
+      "description": "Address, town, or city to filter by (e.g. 'London', 'Manchester', 'Bristol').",
+      "editor": "textfield",
+      "title": "Address / town",
+      "type": "string"
+    },
+    "businessName": {
+      "description": "Name (or partial name) of the food business to search for. Leave blank to search by post code or address only.",
+      "editor": "textfield",
+      "prefill": "pizza",
+      "title": "Business name",
+      "type": "string"
+    },
+    "businessTypeId": {
+      "default": "-1",
+      "description": "Filter by type of food business.",
+      "editor": "select",
+      "enum": [
+        "-1",
+        "1",
+        "7844",
+        "7843",
+        "7842",
+        "7841",
+        "7846",
+        "7840",
+        "4613",
+        "7839",
+        "7838",
+        "7845",
+        "5",
+        "7",
+        "14"
+      ],
+      "enumTitles": [
+        "All types",
+        "Restaurant/Cafe/Canteen",
+        "Takeaway/sandwich shop",
+        "Pub/bar/nightclub",
+        "Hotel/bed & breakfast/guest house",
+        "Other catering premises",
+        "Mobile caterer",
+        "Retailers - supermarkets/hypermarkets",
+        "Retailers - other",
+        "Manufacturers/packers",
+        "Farmers/growers",
+        "School/college/university",
+        "Hospitals/Childcare/Caring Premises",
+        "Distributors/Transporters",
+        "Importers/Exporters"
+      ],
+      "prefill": "-1",
+      "title": "Business type",
+      "type": "string"
+    },
+    "localAuthorityId": {
+      "description": "ID of the UK local authority. Find IDs via the FSA API.",
+      "maximum": 999,
+      "minimum": 1,
+      "title": "Local authority ID (mode=byLocalAuthority)",
+      "type": "integer"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Maximum number of establishments to return.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byLocalAuthority",
+        "byBusinessType"
+      ],
+      "enumTitles": [
+        "Search establishments by name/address",
+        "Browse by local authority",
+        "Browse by business type"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "postCode": {
+      "description": "UK postcode to filter by (e.g. 'EC1A 1BB', 'SW1A 2AA').",
+      "editor": "textfield",
+      "title": "Post code",
+      "type": "string"
+    },
+    "ratingValueFilter": {
+      "default": "",
+      "description": "Only return establishments with this rating or better (5 = highest, 0 = lowest).",
+      "editor": "select",
+      "enum": [
+        "",
+        "5",
+        "4",
+        "3",
+        "2",
+        "1",
+        "0"
+      ],
+      "enumTitles": [
+        "No filter",
+        "5 (Highest - Very Good)",
+        "4 (Good)",
+        "3 (Generally Satisfactory)",
+        "2 (Improvement Necessary)",
+        "1 (Major Improvement Necessary)",
+        "0 (Urgent Improvement Necessary)"
+      ],
+      "prefill": "",
+      "title": "Minimum hygiene rating",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "UK Food Hygiene Ratings Scraper Input",
+  "type": "object"
+}
