@@ -4,135 +4,181 @@
 
 # Tractor Supply Co. Product Catalog Extractor
 
-Tractor Supply stocks everything from fencing to chainsaws to pet feed across dozens of categories. This actor turns a keyword, a category, or a list of product links into structured product data — price, rating, stock status, specs, and images — pulled straight from the live site.
+Turn a search, a category, a SKU list or a set of Tractor Supply links into clean product records. Prices are localised to a real store: online price, pickup price, list price, savings, stock, rating, specs, UPC, variants, promotions, images and category path. No login, cookies or API key.
 
 ## What this actor does
 
-- Searches the catalog by free-text keyword, or browses a curated category list (or any category slug from the site).
-- Fetches individual product pages, category pages, or search pages directly when you already have the URLs.
-- Filters results by brand, price range, minimum star rating, or a required keyword before anything is saved.
-- Adds a SKU-level `variants` array to each record on request, for products sold in multiple options.
-- Omits any field the page didn't actually publish — no empty strings, no placeholder nulls.
+- **Search** one or many keywords and collect every matching product.
+- **Browse** a curated category, any category slug, or numeric category ids.
+- **Look up** products by part number, variation id or product URL.
+- **Fetch** product, category, brand and search URLs directly.
+- **Localise** price and availability with a store id or ZIP code.
+- **Filter** by brand, price range, minimum rating, required keyword and deals only.
+- **Enrich** each record with long description, UPC, category breadcrumb, full specifications, variants, promotions and documents.
 
-## Output per product
+The actor uses Tractor Supply's own public JSON surfaces. It starts with a direct connection and automatically retries blocked requests through Apify Proxy, so no proxy setup is required.
 
-| Field | Description |
+## Modes
+
+| Mode | What it reads |
 |---|---|
-| `productId`, `itemNumber` | Tractor Supply's part number (same value under both keys) |
-| `title` | Product name |
-| `brand` | Brand name |
-| `price` | Current selling price (USD) |
-| `listPrice` | Regular "was" price, when the item is discounted |
-| `pricePerUnit` | Per-unit price as shown on the page (e.g. a per-pound price) |
-| `priceText`, `wasPriceText` | Price and was-price exactly as displayed on the page |
-| `rating` | Average star rating |
-| `reviewCount` | Number of customer reviews |
-| `availability` | Stock status, e.g. in stock, out of stock, low stock, special order |
-| `isBuyable`, `isOutOfStock`, `isItemPickupEligible`, `isTruckDelivery`, `isCasePack`, `hasSingleSku` | Fulfillment/purchase flags the page exposes |
-| `shortDescription`, `description` | Product copy |
-| `specs` | Attribute `{name, value}` pairs from the product details |
-| `images`, `imageUrl` | Product image URLs (`imageUrl` is the first image) |
-| `categoryId`, `categoryName`, `categoryPath` | Category the product is filed under, when exposed |
-| `variants` | SKU option records (`skuId`, `name`, `isBuyable`, `attributes`, `imageUrl`), only when `includeVariants` is on |
-| `sourceUrl` | Canonical product page URL |
-| `recordType` | Always `"product"` |
-| `scrapedAt` | When the actor collected the record |
+| `search` | Keyword search; one or more `searchQueries` |
+| `browseByCategory` | Curated `category`, custom `categorySlug`, or `categoryIds` |
+| `byId` | `productIds` (part numbers, variation ids, product URLs) |
+| `byUrl` | Any mix of product, category, brand and search URLs in `urls` |
+
+## Store-local pricing
+
+Tractor Supply prices by store and price zone. The actor resolves a store set from your `storeId` or `zipCode`:
+
+- `storeId` wins over `zipCode`.
+- `zipCode` picks the nearest store.
+- Neither set: the actor prices with the reference store near ZIP 37027 (Brentwood, TN, where Tractor Supply is headquartered), so repeat runs compare like with like.
+- `zoneId` is an advanced override when you already know the price zone.
+
+Every record carries `storeId`, `storeName`, `storeAddress`, `zipCode`, `priceZoneId`, `priceScope`, `onlinePrice` (when available) and `pickupPrice` (when available). Compare pickup with pickup and online with online.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | Select | `search` | `search` by keyword, `browseByCategory` by category, or `byUrl` for direct product/category/search links. |
-| `searchQuery` | String | `hay rack` | Free-text keyword (`search` mode). |
-| `category` | Select | – | Curated category to browse; also narrows `search` results when set. |
-| `categorySlug` | String | – | Any category slug from the live site, for categories not in the curated list (`browseByCategory` mode). Overrides `category`. |
-| `brand` | Select | – | Limit results to one of the curated popular brands. |
-| `minPrice` | Number | – | Drop products priced below this amount (USD). |
-| `maxPrice` | Number | – | Drop products priced above this amount (USD). |
-| `minRating` | Number | – | Drop products with a star rating below this value (0–5). |
-| `containsKeyword` | String | – | Keep only products whose title, brand, description, or category path contains this text. |
-| `includeVariants` | Boolean | `false` | Add the `variants` array of SKU options to each record. |
-| `urls` | Array of strings | – | Product, category, brand, or search page URLs to fetch directly (`byUrl` mode). |
-| `maxItems` | Integer | `25` | Maximum number of product records to return (1–1000). |
-| `proxyConfiguration` | Proxy | Apify Proxy (AUTO group) | Used automatically if the site rejects a direct request. |
+| `mode` | select | `search` | `search`, `browseByCategory`, `byId` or `byUrl` |
+| `searchQueries` | array | `["hay rack"]` | Keywords, one per item |
+| `productIds` | array | `[]` | Part numbers, variation ids or product URLs |
+| `urls` | array | `[]` | Product, category, brand or search URLs |
+| `category` | select | - | Curated category |
+| `categorySlug` | string | - | Any category slug, e.g. `dog-food` |
+| `categoryIds` | array | `[]` | Numeric category ids |
+| `brand` | select | - | Curated brand filter |
+| `brands` | array | `[]` | Arbitrary or multiple brand filters |
+| `sortBy` | select | `relevance` | `relevance`, `topRated`, `nameAsc`, `nameDesc`, `priceLow`, `priceHigh`, `newest`, `newArrivals` |
+| `storeId` | string | - | Physical store number |
+| `zipCode` | string | - | US ZIP code |
+| `zoneId` | string | - | Advanced price zone override |
+| `minPrice` / `maxPrice` | number | - | Price range in USD |
+| `minRating` | number | - | Minimum star rating (0-5) |
+| `containsKeyword` | string | - | Required substring in title, brand, description or category |
+| `dealsOnly` | boolean | `false` | Keep only products below their regular price |
+| `includeDetails` | boolean | `true` | Long description, UPC, breadcrumb, specifications, documents |
+| `includeVariants` | boolean | `false` | SKU-level variants with prices and UPCs |
+| `includePromotions` | boolean | `false` | Public promotions with dates |
+| `maxItems` | integer | `25` | Hard cap, 1-10,000 |
+| `proxyConfiguration` | object | - | Optional proxy preference; blocked requests retry automatically |
 
-### Example: keyword search
+Existing tasks that still send `searchQuery` keep working: the actor maps it to `searchQueries` in code.
+
+## Output
+
+| Field | Description |
+|---|---|
+| `productId`, `itemNumber` | Product part number |
+| `title`, `brand`, `manufacturer` | Identity |
+| `manufacturerPartNumber`, `modelNumber`, `upc` | Matching keys for a PIM or catalog |
+| `price`, `priceMax`, `priceText` | Current price (low end of a range when prices differ) |
+| `pricePerUnit`, `priceUnit` | Price per pound/kg/oz when the source publishes a package weight |
+| `listPrice`, `wasPriceText`, `onSale`, `savingsAmount`, `savingsPercent` | Regular price and savings |
+| `onlinePrice`, `pickupPrice`, `priceScope` | Price channel evidence |
+| `currency` | `USD` |
+| `rating`, `reviewCount` | Aggregate rating and review count |
+| `availability`, `isBuyable`, `isOutOfStock` | Sales channel and buyability |
+| `isItemPickupEligible`, `isSameDayEligible`, `isStandardDeliveryEligible`, `isAutoshipEligible`, `isTruckDelivery`, `isBuyNowEligible`, `isOnlineOrStandard` | Fulfillment flags |
+| `pickupInStock`, `pickupStockLevel`, `shippingInStock`, `shippingStockLevel`, `inStock` | Stock signals when the source supplies them |
+| `shortDescription`, `description`, `descriptionHtml` | Product copy |
+| `specs`, `size`, `productGroup`, `unitOfMeasure` | Specifications and package metadata |
+| `images`, `imageUrl` | Product image URLs |
+| `categoryId`, `categoryIds`, `categoryName`, `categoryPath`, `categoryPaths` | Category mapping |
+| `variants` | SKU records with id, name, UPC, price, attributes and image (`includeVariants`) |
+| `promotions` | Public promotion records (`includePromotions`) |
+| `documents` | Attachments when the product page publishes them |
+| `storeId`, `storeName`, `storeAddress`, `zipCode`, `priceZoneId` | Store the price is for |
+| `sourceUrl`, `recordType`, `scrapedAt` | Traceability |
+
+Fields the source does not publish for a product are omitted; empty strings, empty arrays and nulls are never written.
+
+## Examples
+
+Search horse feeders near Dallas:
 
 ```json
 {
   "mode": "search",
-  "searchQuery": "hay rack",
-  "maxItems": 20
+  "searchQueries": ["horse feeder", "hay rack"],
+  "zipCode": "75001",
+  "sortBy": "priceLow",
+  "maxItems": 100
 }
 ```
 
-### Example: category browse with price and rating filters
+Browse a category and keep deals under $100:
 
 ```json
 {
   "mode": "browseByCategory",
-  "category": "pet",
-  "brand": "Purina",
-  "minPrice": 10,
+  "category": "horse",
+  "dealsOnly": true,
   "maxPrice": 100,
-  "minRating": 4,
-  "maxItems": 50
+  "includeDetails": true,
+  "maxItems": 200
 }
 ```
 
-### Example: fetch by direct URL
+Monitor exact SKUs at a store:
+
+```json
+{
+  "mode": "byId",
+  "productIds": ["217966999", "135276099"],
+  "storeId": "2314",
+  "includeVariants": true,
+  "maxItems": 10
+}
+```
+
+Fetch a product and a category by URL:
 
 ```json
 {
   "mode": "byUrl",
   "urls": [
-    "https://www.tractorsupply.com/tsc/product/gorilla-lift-trailer-tailgate-lift-assist",
-    "https://www.tractorsupply.com/tsc/catalog/chicken-coops"
-  ]
+    "https://www.tractorsupply.com/tsc/product/tarter-farm-and-ranch-equipment-galvanized-rod-hay-feeder-wall-mount",
+    "https://www.tractorsupply.com/tsc/catalog/horse-feed"
+  ],
+  "maxItems": 50
 }
 ```
 
-### Example: custom category slug with variants
+## Data source
 
-```json
-{
-  "mode": "browseByCategory",
-  "categorySlug": "horse-trailers",
-  "includeVariants": true,
-  "maxItems": 25
-}
-```
+The actor reads the same public JSON surfaces the site's own storefront uses:
 
-## Use cases
+- the listing/search worker for products, prices, availability and stock;
+- the product detail gateway for descriptions, breadcrumbs, specifications, variants, promotions and documents;
+- the public store locator for store numbers, addresses and price zones.
 
-- **Price tracking** — watch current and was-prices across a category or brand to catch sales as they go live.
-- **Assortment research** — see which brands and SKUs a category carries before planning a competing product line.
-- **Stock monitoring** — poll `availability` on a short list of hard-to-find farm or livestock items.
-- **Catalog migration** — pull titles, specs, descriptions, and images for products you need to list elsewhere.
-- **Review benchmarking** — compare `rating` and `reviewCount` across brands within the same category.
+HTML pages are not required, so the actor runs without a browser and stays fast. A small number of products without a published numeric price or with a store-specific restriction are omitted rather than guessed.
+
+## Limits
+
+- **10,000 records per run** (`maxItems`).
+- **Unit price** is computed from the published package weight when one is available; products without a weight omit it. **Member-only price** needs an account and is omitted.
+- **Review bodies** are not published in these endpoints; the actor returns rating and review count only.
+- **Multi-variant stock** can be absent from the source; stock fields are omitted for those products instead of guessed.
+- **Promotions and stock change by store, time and membership**; the actor reports the public values it sees at run time.
+- Store lookup uses the nearest stores to the selected ZIP. An exact store id is resolved through the public store directory; if a store is not in the returned neighbourhood, the nearest returned store is used and the run log says so.
+- The source can refuse requests or change its public routes; blocked requests are retried automatically and failures are reported in the run status.
 
 ## FAQ
 
-**Do I need a proxy to run this?**
-Not usually. The actor tries a direct request first and only falls back to the proxy you configure if the site rejects it. The default `AUTO` proxy group is a reasonable starting point.
+**Do I need cookies or a login?** No. The actor never asks for credentials.
 
-**What's the difference between `category` and `categorySlug`?**
-`category` picks from a curated list of common categories. `categorySlug` lets you target any category that exists on the live site but isn't in that curated list, and takes priority over `category` when both are set.
+**Why are prices different between two runs?** The store or ZIP decides the price zone. Use the same `storeId`/`zipCode` for comparable runs, and keep `priceScope` in any comparison.
 
-**Why is `listPrice` missing on most products?**
-`listPrice` only appears when a product is currently marked down from its regular price. Full-price items only carry `price`.
+**How do I get every product in a category?** Use `browseByCategory` with `categoryIds` or a category slug and a high `maxItems`. The actor follows the site's own result count to the end of the listing.
 
-**Why do some records lack `categoryPath` or `specs`?**
-Those details come from the product's own page. A lighter search-result listing may not expose the full breadcrumb or attribute table that a full product page does.
+**Can I use product URLs?** Yes. `byUrl` accepts product, category, brand and search URLs; `byId` also accepts product URLs in `productIds`.
 
-**Does `maxItems` apply per mode?**
-Yes — it's the hard cap on how many product records the run emits overall, regardless of which mode produced them.
+**What does `includeDetails` add?** Long description, UPC, category breadcrumb, full specifications and documents. It is on by default; turn it off for the fastest listing-only runs.
 
-**What if my filters match nothing?**
-The run finishes with zero records and a status message instead of failing. Try a wider price range, a lower `minRating`, or drop `containsKeyword`.
+**What does `priceScope` mean?** `selected-store-pickup` means the price is the selected store's pickup price; `selected-store` means the store's advertised price; `online` means the online catalog price.
 
-**Is this official Tractor Supply data?**
-No. This actor independently reads the public tractorsupply.com website and is not affiliated with or endorsed by Tractor Supply Co.
-
-**Does this cover Tractor Supply stores outside the US?**
-No, it targets the US site, tractorsupply.com, only.
+**Is this affiliated with Tractor Supply?** No. It is an independent tool that reads publicly available product data.

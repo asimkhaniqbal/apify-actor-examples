@@ -1,48 +1,148 @@
 {
-  "description": "Scrape NHTSA vehicle safety data: decode VINs, get recalls, safety ratings, consumer complaints, vehicle models, or all makes. No API key or proxy required.",
+  "description": "Decode VINs, browse the NHTSA vehicle catalog, or look up recalls, complaints and crash-test ratings. Public NHTSA and vPIC data; no key, cookie or proxy.",
   "properties": {
+    "allModelYears": {
+      "default": false,
+      "description": "getVehicleModels only: ignore Model Year and return every model NHTSA lists for the make.",
+      "prefill": false,
+      "title": "All Model Years",
+      "type": "boolean"
+    },
+    "campaignNumbers": {
+      "default": [],
+      "description": "getRecalls only: direct campaign lookups, for example 23V865000. Takes precedence over Make/Model/Year.",
+      "editor": "stringList",
+      "prefill": [],
+      "sectionCaption": "Direct ID lookups",
+      "title": "Recall Campaign Numbers",
+      "type": "array"
+    },
+    "includeComplaintSummaries": {
+      "default": true,
+      "description": "decodeVIN only: keep the full complaint narrative. Turn off for much smaller rows with dates and counts only.",
+      "prefill": true,
+      "title": "Include Complaint Text",
+      "type": "boolean"
+    },
+    "includeComplaints": {
+      "default": false,
+      "description": "decodeVIN only: attach owner complaints. Popular models can have thousands; cap them with Max Complaints per Vehicle.",
+      "prefill": false,
+      "title": "Include Complaints",
+      "type": "boolean"
+    },
+    "includeRecalls": {
+      "default": true,
+      "description": "decodeVIN only: attach every NHTSA recall campaign for the decoded make, model and year, with do-not-drive flags.",
+      "prefill": true,
+      "sectionCaption": "VIN attachments",
+      "title": "Include Recalls",
+      "type": "boolean"
+    },
+    "includeSafetyRatings": {
+      "default": true,
+      "description": "decodeVIN only: attach the closest NCAP crash-test variant with stars, rollover result and photos/videos.",
+      "prefill": true,
+      "title": "Include Safety Ratings",
+      "type": "boolean"
+    },
+    "includeUnrated": {
+      "default": false,
+      "description": "getSafetyRatings only: also emit models or trims that NHTSA lists but never crash-tested.",
+      "prefill": false,
+      "title": "Include Unrated Vehicles",
+      "type": "boolean"
+    },
     "make": {
-      "description": "Vehicle manufacturer name (e.g. Toyota, Ford, Honda). Used for getRecalls, getSafetyRatings, getComplaints, and getVehicleModels modes.",
+      "description": "Vehicle manufacturer, for example Toyota, Ford or Honda. Used by models, types, makes, recalls, ratings, complaints and Canadian specs.",
       "editor": "textfield",
       "prefill": "Toyota",
+      "sectionCaption": "Vehicle filter",
       "title": "Make",
       "type": "string"
     },
+    "makeId": {
+      "description": "NHTSA make ID. Alternative to Make for getVehicleModels and getVehicleTypes.",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Make ID",
+      "type": "integer"
+    },
+    "manufacturer": {
+      "description": "Manufacturer name for getMakes, getManufacturerDetails and getWMIs.",
+      "editor": "textfield",
+      "prefill": "Toyota",
+      "sectionCaption": "Catalog lookups",
+      "title": "Manufacturer",
+      "type": "string"
+    },
+    "matchModelVariants": {
+      "default": true,
+      "description": "Automatically try NHTSA's spelling variants, for example Silverado 1500 for a decoded Silverado. The matched name is reported on the record.",
+      "prefill": true,
+      "title": "Match Model Name Variants",
+      "type": "boolean"
+    },
+    "maxComplaintsPerVehicle": {
+      "default": 50,
+      "description": "decodeVIN only: complaints attached per VIN, newest first. 0 keeps every complaint. The true total is always in complaintCount.",
+      "maximum": 5000,
+      "minimum": 0,
+      "prefill": 50,
+      "title": "Max Complaints per Vehicle",
+      "type": "integer"
+    },
     "maxItems": {
       "default": 20,
-      "description": "Maximum number of records to return. For getMakes this caps the 12,000+ entry list.",
-      "maximum": 500,
+      "description": "Maximum records to return. The full make catalog has 12,475 entries.",
+      "maximum": 20000,
       "minimum": 1,
-      "prefill": 20,
+      "prefill": 3,
+      "sectionCaption": "Limit",
       "title": "Max Items",
       "type": "integer"
     },
     "mode": {
       "default": "decodeVIN",
-      "description": "What data to fetch from NHTSA/VPIC.",
+      "description": "Choose what to collect.",
       "editor": "select",
       "enum": [
         "decodeVIN",
         "getVehicleModels",
+        "getVehicleTypes",
+        "getMakes",
+        "getManufacturers",
+        "getManufacturerDetails",
+        "getWMIs",
+        "decodeWMI",
+        "getVehicleVariables",
+        "getCanadianSpecs",
         "getRecalls",
         "getSafetyRatings",
-        "getComplaints",
-        "getMakes"
+        "getComplaints"
       ],
       "enumTitles": [
-        "Decode VIN — full vehicle specs from a Vehicle Identification Number",
-        "Vehicle Models — all models for a make and year (VPIC)",
-        "Recalls — official NHTSA safety recalls by make/model/year",
-        "Safety Ratings — NCAP crash test star ratings by make/model/year",
-        "Consumer Complaints — driver-reported safety issues by make/model/year",
-        "All Makes — every vehicle make in the NHTSA VPIC database"
+        "Decode VIN — full factory specs, plus optional recalls, complaints and crash ratings",
+        "Vehicle Models — models for a make, one year or all years",
+        "Vehicle Types — car, truck, SUV, bus or motorcycle types for a make",
+        "Makes — every make, by vehicle type, or by manufacturer",
+        "Manufacturers — the NHTSA manufacturer directory",
+        "Manufacturer Details — address, contact, DBAs and equipment",
+        "WMIs — manufacturer identifiers for a manufacturer",
+        "Decode WMI — look up a 3-character WMI",
+        "Vehicle Variables — NHTSA variable definitions or allowed values",
+        "Canadian Specs — dimensions for a Canadian vehicle configuration",
+        "Recalls — recall campaigns by vehicle or campaign number",
+        "Safety Ratings — NCAP crash-test stars, photos and videos",
+        "Complaints — owner-filed ODI complaints"
       ],
       "prefill": "getRecalls",
+      "sectionCaption": "What to collect",
       "title": "Mode",
       "type": "string"
     },
     "model": {
-      "description": "Vehicle model name (e.g. Camry, F-150, Civic). Used for getRecalls, getSafetyRatings, and getComplaints modes.",
+      "description": "Model name, for example Camry or F-150. Required for recalls and complaints; optional for safety ratings.",
       "editor": "textfield",
       "prefill": "Camry",
       "title": "Model",
@@ -50,32 +150,122 @@
     },
     "modelYear": {
       "default": 2022,
-      "description": "Four-digit model year (e.g. 2022). Used for getRecalls, getSafetyRatings, getComplaints, and getVehicleModels modes.",
+      "description": "Four-digit model year. Used by models (unless All Model Years), recalls, ratings, complaints and Canadian specs.",
       "maximum": 2027,
       "minimum": 1950,
       "prefill": 2022,
       "title": "Model Year",
       "type": "integer"
     },
-    "vin": {
-      "description": "17-character Vehicle Identification Number to decode (mode=decodeVIN with a single VIN).",
+    "odiNumbers": {
+      "default": [],
+      "description": "getComplaints only: direct complaint lookups, for example 11780533. Takes precedence over Make/Model/Year.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Complaint ODI Numbers",
+      "type": "array"
+    },
+    "page": {
+      "default": 1,
+      "description": "getManufacturers: first directory page to read. Each page holds up to 100 manufacturers.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 1,
+      "title": "Manufacturer Directory Page",
+      "type": "integer"
+    },
+    "units": {
+      "default": "Metric",
+      "description": "getCanadianSpecs only: Metric (cm/kg) or US customary (inch/lb).",
+      "editor": "select",
+      "enum": [
+        "Metric",
+        "US"
+      ],
+      "enumTitles": [
+        "Metric (cm, kg)",
+        "US customary (inch, lb)"
+      ],
+      "prefill": "Metric",
+      "title": "Canadian Spec Units",
+      "type": "string"
+    },
+    "variableId": {
+      "description": "getVehicleVariables: alternative to Variable Name.",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Variable ID",
+      "type": "integer"
+    },
+    "variableName": {
+      "description": "getVehicleVariables: return allowed values for this variable, for example Body Class. Leave empty for the full variable list.",
       "editor": "textfield",
-      "prefill": "1HGBH41JXMN109186",
+      "title": "Variable Name",
+      "type": "string"
+    },
+    "vehicleIds": {
+      "default": [],
+      "description": "getSafetyRatings only: direct NCAP vehicle-ID lookups, for example 16662. Takes precedence over Make/Model/Year.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Safety Rating Vehicle IDs",
+      "type": "array"
+    },
+    "vehicleType": {
+      "description": "Optional vehicle-type filter for models and makes, or the configuration type for Canadian specs.",
+      "editor": "select",
+      "enum": [
+        "Motorcycle",
+        "Passenger Car",
+        "Truck",
+        "Bus",
+        "Trailer",
+        "Multipurpose Passenger Vehicle (MPV)",
+        "Low Speed Vehicle (LSV)",
+        "Incomplete Vehicle",
+        "Off-Road Vehicle"
+      ],
+      "enumTitles": [
+        "Motorcycle",
+        "Passenger Car",
+        "Truck",
+        "Bus",
+        "Trailer",
+        "Multipurpose Passenger Vehicle (MPV / SUV / Minivan)",
+        "Low Speed Vehicle (LSV / NEV)",
+        "Incomplete Vehicle",
+        "Off-Road Vehicle"
+      ],
+      "title": "Vehicle Type",
+      "type": "string"
+    },
+    "vin": {
+      "description": "One VIN, or paste several separated by new lines, commas or spaces. Used by decodeVIN.",
+      "editor": "textarea",
+      "prefill": "1HGCM82633A004352",
       "title": "VIN",
       "type": "string"
     },
     "vins": {
       "default": [],
-      "description": "List of VINs to decode in batch (mode=decodeVIN). When provided, takes precedence over the single `vin` field.",
+      "description": "List of VINs for decodeVIN. Takes precedence over the single VIN field; duplicates are removed. Decoded in batches of 50.",
       "editor": "stringList",
+      "prefill": [],
       "title": "VINs (batch decode)",
       "type": "array"
+    },
+    "wmi": {
+      "description": "Three-character World Manufacturer Identifier for decodeWMI, for example 1HG.",
+      "editor": "textfield",
+      "prefill": "1HG",
+      "title": "WMI",
+      "type": "string"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "NHTSA Vehicle Safety Scraper Input",
+  "title": "NHTSA VIN Decoder & Vehicle Data Input",
   "type": "object"
 }

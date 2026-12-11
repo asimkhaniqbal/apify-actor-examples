@@ -4,61 +4,46 @@
 
 # TrueCar Inventory & Deal Rating Extractor
 
-TrueCar scores every listing against similar cars nearby, so a buyer can tell a good deal from an overpriced one at a glance. This actor pulls that inventory — new, used, or certified pre-owned — along with TrueCar's own deal rating, vehicle history flags, and dealer details.
+TrueCar rates every listing against similar cars nearby. This actor collects that inventory — new, used, or certified pre-owned — together with TrueCar's own price rating, vehicle history signals, dealer contact details, and the listing's full photo and specification set. It reads the same marketplace API the website uses, so filters and sort orders are applied by TrueCar itself rather than trimmed afterwards.
 
 ## What this actor does
 
-- Searches by make and model, by free-text keyword, or scrapes a TrueCar search URL you already built with the site's own filters.
-- Narrows results by condition (new/used/certified), year range, price range, mileage ceiling, and location (ZIP code plus radius).
-- Returns full vehicle specs: trim, engine, fuel type, transmission, drivetrain, body style, and EPA fuel economy.
-- Carries TrueCar's own price rating and vehicle history signals (accident count, owner count, clean-title flag) alongside dealership name and address.
-- Omits any field the listing didn't publish, so a truck without MPG data simply has no `mpgCity`/`mpgHighway`/`mpgCombined`.
+- Searches by make and model, or opens a TrueCar search URL or single listing URL you paste in.
+- Applies true server-side filters: condition, body style, fuel type, year, price, mileage, ZIP/radius, certified pre-owned, and ten sort orders.
+- Returns the full summary record for every listing: price, VIN, mileage, trim, drivetrain, engine, colours, MPG, electric range, TrueCar price rating, accident/owner counts, title flag, stock number, listing date, days on market, dealer name/address/city/state/ZIP, photos, and available finance estimate.
+- Optionally opens each listing page to add the seller's description, dealer phone and opening hours, the complete photo gallery, warranties, categorized equipment and specifications, history flags, and the dealer's own listing link.
+- Optionally remembers each VIN's price between runs and adds first-seen date, previous price, price change, percentage change, and a price-history series.
+- Omits a field when TrueCar does not publish it for that vehicle — nothing is invented, and no empty strings or nulls reach the dataset.
 
-## Output per listing
+## Modes
 
-| Field | Description |
+| Mode | Use it for |
 |---|---|
-| `title` | Full listing title (year, make, model, trim) |
-| `url` | TrueCar listing URL |
-| `vin` | Vehicle Identification Number |
-| `year`, `make`, `model`, `trim`, `styleName` | Vehicle identity fields |
-| `price` | List price in USD |
-| `mileage` | Odometer reading in miles |
-| `condition` | `used`, `new`, or `certified` |
-| `exteriorColor`, `interiorColor` | Paint and interior color |
-| `engine`, `fuelType`, `transmission`, `drivetrain`, `bodyStyle` | Vehicle specs |
-| `certifiedPreOwned` | Whether the listing is certified pre-owned |
-| `mpgCity`, `mpgHighway`, `mpgCombined` | EPA fuel economy ratings |
-| `keyFeatures` | Notable features listed for the vehicle (e.g. Apple CarPlay, Backup Camera) |
-| `priceRating` | TrueCar's own price assessment: `excellent`, `great`, `good`, `fair`, or `high` |
-| `accidentCount` | Number of reported accidents in the vehicle history |
-| `ownerCount` | Number of previous owners on record |
-| `cleanTitle` | Whether the vehicle has a clean title |
-| `dealer`, `city`, `state`, `zip`, `dealerAddress` | Selling dealership and location |
-| `imageUrls` | Listing photo URLs (up to 5) |
-| `distanceMiles` | Distance from the search ZIP code, when one was provided |
-| `scrapedAt` | When the actor collected the record |
+| `search` | Build a query from the make/model/filter fields below. This is the normal mode. |
+| `byUrl` | Paste a TrueCar search URL (its path and query filters are read) or a single `https://www.truecar.com/used-cars-for-sale/listing/<VIN>/` URL. |
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | Select | `search` | `search` by make/model/keyword, or `byUrl` to scrape a TrueCar search URL directly. |
-| `make` | Select | `toyota` | Manufacturer slug (`search` mode). |
-| `model` | String | `""` | Model slug; leave blank for every model under the chosen make. |
+| `mode` | Select | `search` | `search` or `byUrl`. |
+| `make` | Select | `toyota` | Manufacturer. Choose "Any make" to search all brands. |
+| `model` | String | – | Model slug, e.g. `camry`, `f-150`, `civic`. Blank means every model of the make. |
 | `condition` | Select | `used` | `used`, `new`, or `certified` pre-owned. |
-| `keyword` | String | – | Free-text keyword search; overrides `make`/`model` when set. |
-| `zip` | String | – | US ZIP code to search near; results are sorted by distance when set. |
-| `searchRadius` | Integer | `100` | Search radius in miles around `zip` (only used when `zip` is set). |
-| `yearMin` | Integer | – | Minimum model year. |
-| `yearMax` | Integer | – | Maximum model year. |
-| `priceMin` | Integer | – | Minimum listing price (USD). |
-| `priceMax` | Integer | – | Maximum listing price (USD). |
-| `mileageMax` | Integer | – | Maximum odometer reading, in miles. |
-| `listingUrl` | String | – | Full TrueCar search URL to scrape directly (`byUrl` mode). |
-| `maxItems` | Integer | `50` | Maximum number of listings to return (1–1000). |
+| `bodyStyle` | Select | any | Sedan, SUV, truck, hatchback, coupe, convertible, minivan, van, or wagon. |
+| `fuelType` | Select | any | Gas, hybrid, plug-in hybrid, electric, diesel, hydrogen, or CNG. |
+| `sort` | Select | `best_match` | Best match, best deal, price/mileage/year ascending or descending, distance, or newest. |
+| `zip` | String | – | US ZIP code for a local search. |
+| `searchRadius` | Integer | `100` | Radius in miles (10–500); used only with a ZIP code. |
+| `yearMin`, `yearMax` | Integer | – | Model-year range. |
+| `priceMin`, `priceMax` | Integer | – | Listing-price range in USD. |
+| `mileageMin`, `mileageMax` | Integer | – | Odometer range in miles. |
+| `listingUrl` | String | – | Search or listing URL for `byUrl` mode. |
+| `includeDetails` | Boolean | `false` | Open each listing page for description, phone/hours, full gallery, warranties, specs, history flags, and finance estimate. One extra request per listing. |
+| `trackPriceHistory` | Boolean | `false` | Store each VIN's price between runs and add price-change fields. |
+| `maxItems` | Integer | `50` | Maximum listings to return (1–10,000). |
 
-### Example: used Camrys near a ZIP code, under budget
+### Example: used Camrys near a ZIP, under budget
 
 ```json
 {
@@ -69,62 +54,116 @@ TrueCar scores every listing against similar cars nearby, so a buyer can tell a 
   "zip": "10001",
   "searchRadius": 50,
   "priceMax": 25000,
+  "sort": "price_asc",
   "maxItems": 50
 }
 ```
 
-### Example: keyword search for a body style
+### Example: certified hybrid SUVs, full detail
 
 ```json
 {
   "mode": "search",
-  "keyword": "hybrid SUV",
-  "condition": "used",
-  "yearMin": 2020,
-  "maxItems": 30
+  "make": "lexus",
+  "condition": "certified",
+  "bodyStyle": "suv",
+  "fuelType": "hybrid",
+  "includeDetails": true,
+  "maxItems": 25
 }
 ```
 
-### Example: scraping a TrueCar search URL directly
+### Example: a search URL copied from the site
 
 ```json
 {
   "mode": "byUrl",
-  "listingUrl": "https://www.truecar.com/used-cars-for-sale/listings/toyota/camry/?zip=90001&search_radius=50",
+  "listingUrl": "https://www.truecar.com/used-cars-for-sale/listings/toyota/camry/year-2022-2025/price-10000-30000/?zip=90001&search_radius=50",
   "maxItems": 100
 }
 ```
 
+### Example: one listing by URL
+
+```json
+{
+  "mode": "byUrl",
+  "listingUrl": "https://www.truecar.com/used-cars-for-sale/listing/4T1DAACK3SU055809/"
+}
+```
+
+## Output per listing
+
+Summary fields are always populated when TrueCar publishes them. Fields marked **(detail)** need `includeDetails`; fields marked **(history)** need `trackPriceHistory`.
+
+| Field | Description |
+|---|---|
+| `title` | Year, make, model, and trim |
+| `url`, `sourceUrl` | Canonical TrueCar listing URL |
+| `recordType` | Always `carListing` |
+| `vin` | Vehicle Identification Number |
+| `year`, `make`, `model`, `trim`, `styleName` | Vehicle identity |
+| `condition` | `used`, `new`, or `certified` |
+| `certifiedPreOwned` | Manufacturer CPO flag |
+| `price`, `priceCurrency` | Advertised price in USD |
+| `offerPrice`, `msrp`, `discountLabel`, `discountAmount`, `transferFee` | Price breakdown when published |
+| `priceRating` | TrueCar's rating: `excellent`, `great`, `good`, `fair`, `high`, or `overpriced` |
+| `mileage` | Odometer in miles |
+| `exteriorColor`, `interiorColor`, `exteriorColorHex`, `interiorColorHex` | Colours |
+| `engine`, `fuelType`, `transmission`, `drivetrain`, `bodyStyle` | Mechanical specifications |
+| `electricRange` | EPA electric range for EVs/PHEVs |
+| `mpgCity`, `mpgHighway`, `mpgCombined` | Fuel economy |
+| `keyFeatures` | Notable features TrueCar lists |
+| `accidentCount`, `ownerCount`, `cleanTitle` | Summary history signals |
+| `stockNumber`, `listedAt`, `daysOnMarket` | Dealer stock number, listing date, and age |
+| `dealer`, `dealerId`, `dealerAddress`, `dealerAddress2`, `city`, `state`, `zip` | Selling dealership |
+| `dealerPhone`, `dealerType`, `dealerHours` | **(detail)** Phone, franchise/independent type, and opening hours |
+| `dealerListingUrl` | **(detail)** Dealer's own listing page when published |
+| `description` | **(detail)** Seller notes / vehicle description |
+| `imageUrls`, `imageCount` | Listing photos (full gallery with details) |
+| `featureHighlights` | **(detail)** Technology, safety, comfort, and appearance groups |
+| `specifications` | **(detail)** Flattened specification groups |
+| `warranties` | **(detail)** Warranty name, years, and miles |
+| `isFleetCar`, `isRentalCar`, `titleFlags`, `historyReportDate`, `historyReportUrl` | **(detail)** AutoCheck-style history signals |
+| `monthlyPayment`, `monthlyPaymentTermMonths`, `monthlyPaymentApr`, `monthlyPaymentDownPayment`, `monthlyPaymentDueAtSigning` | Finance estimate when TrueCar shows one |
+| `availability`, `noExtraDealerFees` | Listing flags |
+| `distanceMiles` | Distance from the search ZIP |
+| `firstSeenAt`, `previousPrice`, `priceChange`, `priceChangePercent`, `priceHistory` | **(history)** Cross-run price tracking |
+| `scrapedAt` | When the record was collected |
+
 ## Use cases
 
-- **Car shoppers** filter by year, price, and mileage, then sort mentally by `priceRating` to find the best-value match nearby.
-- **Dealership competitors** monitor a rival dealer's listed inventory and pricing in a given ZIP radius.
-- **Market analysts** compare `priceRating` distribution and average price across makes, models, or regions.
-- **Fleet buyers** screen `accidentCount`, `ownerCount`, and `cleanTitle` across a shortlist before requesting a vehicle history report.
-- **Lead-gen and automotive marketers** build a current inventory feed for a specific make/model combination.
+- **Car shoppers** filter by year, price, mileage, body, and fuel, then sort by TrueCar's deal rating or price to shortlist nearby cars.
+- **Dealerships and market analysts** snapshot a competitor's inventory and price distribution by region, make, and model.
+- **Fleet and procurement teams** screen accident/owner/title signals before requesting a history report.
+- **Price-monitoring teams** enable price history to detect drops on saved VINs.
+- **Lead-generation teams** export dealer names, addresses, phones, and hours for a target market.
 
 ## FAQ
 
-**Do I need an account or API key?**
-No. TrueCar's search results and listing pages are publicly accessible.
+**Do I need an account, API key, or proxy setup?**
+No. The actor reads public TrueCar pages and picks its own connection path automatically.
 
-**What does `priceRating` actually mean?**
-It's TrueCar's own comparison of a listing's price against similar vehicles nearby, from `excellent` (best deal) down to `high` (priced above market).
+**Why did my `keyword` input stop working?**
+TrueCar no longer offers a free-text keyword filter on its marketplace. A simple `make model` keyword such as `"toyota camry"` is mapped onto the make/model fields; other keywords are ignored and reported in the run status.
 
-**Why is `zip` optional?**
-Without a ZIP code, results come back for the broader market rather than sorted by distance; `distanceMiles` is only populated when `zip` is set.
+**Why are some fields missing on some listings?**
+TrueCar does not publish every field for every vehicle. New and certified listings often lack a price rating or history report; some dealers publish no phone or opening hours. Missing fields are omitted, never filled with placeholders.
 
-**Can I filter by a specific feature like a backup camera?**
-Not as an input filter — but every record's `keyFeatures` array lists the notable features TrueCar published for that vehicle, so you can filter the output yourself.
+**Why can't I get more than 10,000 listings from one search?**
+TrueCar caps each query at 10,000 rows. Split a large search by year, price band, body style, fuel type, or region to collect more.
 
-**Why do some listings lack `mpgCity`/`mpgHighway`/`mpgCombined`?**
-Fuel-economy ratings only appear when TrueCar published them for that specific trim; some listings (certain electric or commercial vehicles) don't carry one.
+**Is the dealer's website available?**
+TrueCar does not publish dealer websites. When a dealer exposes its own listing page, it appears as `dealerListingUrl`; otherwise the field is absent.
 
-**What's the difference between `search` and `byUrl` mode?**
-`search` builds the query from the make/model/condition/filter fields you set. `byUrl` scrapes a TrueCar search URL you already constructed yourself, including any filters applied there.
+**How current are the prices?**
+Each run reads live listing and pricing data from TrueCar at run time. Price-history fields compare against the last run that saw the same VIN.
 
-**How current is the data?**
-Each run reads live listing and pricing data directly from TrueCar at the time it runs.
+**Why doesn't `price_asc` produce a perfectly ascending `price` column?**
+Sorting is done by TrueCar with its own price definition, which can include fees and incentives. The actor forwards TrueCar's order; it does not re-sort records locally, so the output matches what a visitor sees on the site.
+
+**What are the known limits?**
+TrueCar caps each query at 10,000 rows: narrow the year, price, body, fuel, or ZIP filters to collect more. New and certified listings often have no price rating or history report, and some dealers publish no description, phone, or hours; those fields are omitted. Full details add one request per listing, so very large `maxItems` values take longer. Price history is stored in the actor's key-value store and adds one read per VIN per run.
 
 **Is this affiliated with TrueCar?**
-No. This actor independently reads TrueCar's public pages and is not affiliated with or endorsed by TrueCar, Inc.
+No. This actor independently reads TrueCar's public marketplace data and is not affiliated with or endorsed by TrueCar, Inc.

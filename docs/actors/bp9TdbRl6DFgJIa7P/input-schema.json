@@ -1,106 +1,322 @@
 {
-  "description": "Scrape listings from Tradera.com — Sweden's largest second-hand marketplace. Search by keyword or browse a category by its numeric ID.",
+  "description": "Scrape Tradera.com (Sweden) listings by keyword, category, item URL, seller URL, or any pasted Tradera URL. Collect auctions, buy-now, sold and unsold results with prices in SEK, bids, descriptions, all photos, condition, seller ratings and location, shipping and payment options.",
   "properties": {
-    "categoryId": {
-      "description": "Tradera numeric category ID. Find it in the category URL on tradera.com/category/{id}. Example: `302393` for Laptops.",
-      "editor": "textfield",
-      "prefill": "302393",
-      "title": "Category ID (mode=byCategory)",
-      "type": "string"
+    "categoryIds": {
+      "description": "Tradera category IDs or category URLs, e.g. `302393` (Laptops) or `https://www.tradera.com/category/302393`. In `search` mode they narrow the keyword search; in `byCategory` mode they are the categories to browse.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "title": "Category IDs (optional)",
+      "type": "array"
     },
-    "itemType": {
-      "default": "",
-      "description": "Filter by listing type. \"Fixed Price\" includes both private-seller and verified-store listings — both display as \"Köp nu\" (Buy Now) on tradera.com with no bidding.",
+    "condition": {
+      "default": "any",
+      "description": "Keep listings with this condition label, as Tradera sellers use it.",
       "editor": "select",
       "enum": [
-        "",
-        "Auction",
-        "AuctionBin",
-        "PureBin"
+        "any",
+        "Oanvänt",
+        "Mycket gott skick",
+        "Gott skick",
+        "Okej skick",
+        "Defekt"
       ],
       "enumTitles": [
-        "Any type",
-        "Auction — bidding only",
-        "Auction with Buy Now — bid or buy instantly",
-        "Fixed Price — no bidding, buy now only"
+        "Any condition",
+        "Oanvänt",
+        "Mycket gott skick",
+        "Gott skick",
+        "Okej skick",
+        "Defekt"
       ],
-      "title": "Listing type",
+      "prefill": "any",
+      "title": "Condition",
       "type": "string"
+    },
+    "county": {
+      "default": "any",
+      "description": "Restrict results to one Swedish county.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "Blekinge",
+        "Dalarna",
+        "Gavleborg",
+        "Gotland",
+        "Halland",
+        "Jamtland",
+        "Jonkoping",
+        "Kalmar",
+        "Kronoberg",
+        "Norrbotten",
+        "Skane",
+        "Sodermanland",
+        "Stockholm",
+        "Uppsala",
+        "Varmland",
+        "Vasterbotten",
+        "Vasternorrland",
+        "Vastmanland",
+        "VastraGotaland"
+      ],
+      "enumTitles": [
+        "Any county",
+        "Blekinge",
+        "Dalarna",
+        "Gävleborg",
+        "Gotland",
+        "Halland",
+        "Jämtland",
+        "Jönköping",
+        "Kalmar",
+        "Kronoberg",
+        "Norrbotten",
+        "Skåne",
+        "Södermanland",
+        "Stockholm",
+        "Uppsala",
+        "Värmland",
+        "Västerbotten",
+        "Västernorrland",
+        "Västmanland",
+        "Västra Götaland"
+      ],
+      "prefill": "any",
+      "title": "County",
+      "type": "string"
+    },
+    "endedAfter": {
+      "description": "Only for Sold/Unsold results: keep listings that ended on or after this date (YYYY-MM-DD). Results are read newest-ended first and stop early at the cutoff.",
+      "editor": "datepicker",
+      "title": "Sold/unsold on or after",
+      "type": "string"
+    },
+    "endingWithinHours": {
+      "description": "Keep active listings whose auction ends within this many hours. Applied after fetching.",
+      "maximum": 720,
+      "minimum": 1,
+      "title": "Ending within (hours)",
+      "type": "integer"
+    },
+    "freeShippingOnly": {
+      "default": false,
+      "description": "Keep only listings that offer free shipping.",
+      "prefill": false,
+      "title": "Free shipping only",
+      "type": "boolean"
+    },
+    "includeItemDetails": {
+      "default": false,
+      "description": "Search/category modes only. Open every listing to add description, all photos, seller rating and location, visits, payment methods and shipping. Slower and uses more proxy bandwidth.",
+      "prefill": false,
+      "title": "Fetch full item details",
+      "type": "boolean"
+    },
+    "itemUrls": {
+      "description": "Tradera item links (e.g. `https://www.tradera.com/item/302393/123456789/...`) or bare numeric item IDs. Used by `byItemUrls`.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "title": "Item URLs or IDs",
+      "type": "array"
     },
     "maxItems": {
       "default": 20,
-      "description": "Maximum number of listings to return. Tradera returns up to 80 items per search page.",
-      "maximum": 80,
+      "description": "Maximum number of listings to return in total. Tradera serves up to 10,000 results per search (125 pages of 80).",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 20,
-      "title": "Max items",
+      "prefill": 3,
+      "sectionCaption": "Output",
+      "title": "Max listings",
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Only include listings with a current price at or below this value (SEK). Applied client-side after fetching results.",
+      "description": "Only listings priced at or below this amount in Swedish kronor. Applied by Tradera and checked again in the output.",
       "minimum": 0,
       "title": "Maximum price (SEK)",
       "type": "number"
     },
+    "minBids": {
+      "description": "Keep only auctions with at least this many bids. Applied after fetching.",
+      "minimum": 0,
+      "title": "Minimum bids",
+      "type": "integer"
+    },
     "minPrice": {
-      "description": "Only include listings with a current price at or above this value (SEK). Applied client-side after fetching results.",
+      "description": "Only listings priced at or above this amount in Swedish kronor. Applied by Tradera and checked again in the output.",
       "minimum": 0,
       "title": "Minimum price (SEK)",
       "type": "number"
     },
     "mode": {
       "default": "search",
-      "description": "What to scrape: `search` for keyword-based search, `byCategory` to browse a category by its numeric ID.",
+      "description": "What to scrape. `search` finds listings by keyword; `byCategory` browses a category ID; `byItemUrls` fetches specific items; `bySeller` reads a seller profile and their active listings; `byUrl` auto-detects any pasted Tradera search, category, item or profile URL.",
       "editor": "select",
       "enum": [
         "search",
-        "byCategory"
+        "byCategory",
+        "byItemUrls",
+        "bySeller",
+        "byUrl"
       ],
       "enumTitles": [
-        "Search listings by keyword",
-        "Browse listings by category ID"
+        "Search by keyword",
+        "Browse category IDs",
+        "Fetch item URLs / IDs",
+        "Fetch seller profiles",
+        "Paste any Tradera URLs"
       ],
       "prefill": "search",
+      "sectionCaption": "What to scrape",
       "title": "Mode",
       "type": "string"
     },
-    "searchQuery": {
-      "default": "laptop",
-      "description": "Keyword(s) to search for on Tradera.com. Example: `laptop`, `iPhone`, `vintage camera`.",
-      "editor": "textfield",
-      "prefill": "laptop",
-      "title": "Search query (mode=search)",
+    "offerType": {
+      "default": "all",
+      "description": "Auction (bidding only), auction with buy-now, fixed price buy-now, or contact-only classified ads.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "auction",
+        "auctionWithBuyNow",
+        "buyNow",
+        "contactOnly"
+      ],
+      "enumTitles": [
+        "Any type",
+        "Auction only",
+        "Auction with buy-now",
+        "Buy now / fixed price",
+        "Contact seller (classified)"
+      ],
+      "prefill": "all",
+      "title": "Listing type",
+      "type": "string"
+    },
+    "searchQueries": {
+      "default": [
+        "laptop"
+      ],
+      "description": "One or more keywords, e.g. `laptop`, `iPhone 15`, `vintage kamera`. Each keyword is searched across all of Tradera unless you also set category IDs. Used by `search`.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [
+        "laptop"
+      ],
+      "title": "Search keywords",
+      "type": "array"
+    },
+    "sellerRefs": {
+      "description": "Seller profile links (`https://www.tradera.com/profile/items/<memberId>/<alias>`) or any item URL from that seller. Used by `bySeller`.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "title": "Seller profile or item URLs",
+      "type": "array"
+    },
+    "sellerType": {
+      "default": "any",
+      "description": "Keep only private sellers or only registered businesses.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "private",
+        "company"
+      ],
+      "enumTitles": [
+        "Any seller",
+        "Private sellers",
+        "Companies"
+      ],
+      "prefill": "any",
+      "title": "Seller type",
       "type": "string"
     },
     "sortBy": {
       "default": "Relevance",
-      "description": "How to sort the search results.",
+      "description": "How to order results. `AddedOn` is newest first; for sold/unsold results it means most recently ended first. The four trailing values are legacy aliases kept for existing saved tasks.",
       "editor": "select",
       "enum": [
         "Relevance",
+        "TimeLeft",
+        "AddedOn",
+        "HighestPrice",
+        "LowestPrice",
+        "HighestPriceWithShipping",
+        "LowestPriceWithShipping",
         "MostBids",
+        "LeastBids",
+        "HighestWishListCount",
         "NewestFirst",
         "EndDateAscending",
         "PriceAscending",
         "PriceDescending"
       ],
       "enumTitles": [
-        "Relevance (default)",
-        "Most bids",
-        "Newest first",
+        "Best match",
         "Ending soonest",
-        "Price: low to high",
-        "Price: high to low"
+        "Newest first",
+        "Highest price",
+        "Lowest price",
+        "Highest price incl. shipping",
+        "Lowest price incl. shipping",
+        "Most bids",
+        "Fewest bids",
+        "Most popular (wishlist)",
+        "Newest first (legacy alias)",
+        "Ending soonest (legacy alias)",
+        "Lowest price (legacy alias)",
+        "Highest price (legacy alias)"
       ],
       "prefill": "Relevance",
+      "sectionCaption": "Filters and sorting",
       "title": "Sort order",
       "type": "string"
+    },
+    "startUrls": {
+      "description": "Any mix of Tradera search, category, item and seller URLs. Each URL is detected and scraped automatically. Used by `byUrl`.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "title": "Tradera URLs to process",
+      "type": "array"
+    },
+    "status": {
+      "default": "Active",
+      "description": "Read active listings, sold (ended with a buyer) listings, or unsold (ended without a buyer) listings. Sold results include the final price. Also applies to seller profiles.",
+      "editor": "select",
+      "enum": [
+        "Active",
+        "Sold",
+        "Unsold"
+      ],
+      "enumTitles": [
+        "Active listings",
+        "Sold listings",
+        "Unsold listings"
+      ],
+      "prefill": "Active",
+      "title": "Listing status",
+      "type": "string"
+    },
+    "titleMustContainQuery": {
+      "default": false,
+      "description": "Drop results whose title does not contain every word of the search keyword. Useful for exact product searches.",
+      "prefill": false,
+      "title": "Title must contain the keyword",
+      "type": "boolean"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Tradera Scraper Input",
+  "title": "Tradera Listings, Sold Prices & Sellers",
   "type": "object"
 }

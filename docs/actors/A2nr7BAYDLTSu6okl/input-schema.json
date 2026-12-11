@@ -1,9 +1,40 @@
 {
-  "description": "Search TrueCar for used and new car listings by make/model, keyword, or direct URL.",
+  "description": "Search TrueCar used, new, and certified listings by make/model, filters, or a TrueCar URL. Full detail enrichment and cross-run price history are optional.",
   "properties": {
+    "bodyStyle": {
+      "default": "",
+      "description": "Filter by vehicle body style. Leave as Any body style for all.",
+      "editor": "select",
+      "enum": [
+        "",
+        "sedan",
+        "suv",
+        "truck",
+        "hatchback",
+        "coupe",
+        "convertible",
+        "minivan",
+        "van",
+        "wagon"
+      ],
+      "enumTitles": [
+        "Any body style",
+        "Sedan",
+        "SUV",
+        "Truck",
+        "Hatchback",
+        "Coupe",
+        "Convertible",
+        "Minivan",
+        "Van",
+        "Wagon"
+      ],
+      "title": "Body style",
+      "type": "string"
+    },
     "condition": {
       "default": "used",
-      "description": "New, used, or certified pre-owned listings.",
+      "description": "Used, new, or certified pre-owned listings.",
       "editor": "select",
       "enum": [
         "used",
@@ -19,24 +50,53 @@
       "title": "Condition",
       "type": "string"
     },
-    "keyword": {
-      "description": "Free-text keyword to search listings (mode=search). Overrides make/model when set. e.g. 'electric truck', 'hybrid sedan'.",
-      "editor": "textfield",
-      "title": "Keyword search",
+    "fuelType": {
+      "default": "",
+      "description": "Filter by fuel type. Leave as Any fuel type for all.",
+      "editor": "select",
+      "enum": [
+        "",
+        "gas",
+        "hybrid",
+        "plug-in-hybrid",
+        "electric",
+        "diesel",
+        "hydrogen",
+        "cng"
+      ],
+      "enumTitles": [
+        "Any fuel type",
+        "Gas",
+        "Hybrid",
+        "Plug-in hybrid",
+        "Electric",
+        "Diesel",
+        "Hydrogen",
+        "CNG"
+      ],
+      "title": "Fuel type",
       "type": "string"
     },
+    "includeDetails": {
+      "default": false,
+      "description": "Open each listing page to add the description, dealer phone and hours, full photo gallery, warranties, specifications, history flags, and finance estimate. Adds one request per listing.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Include full listing details",
+      "type": "boolean"
+    },
     "listingUrl": {
-      "description": "Full TrueCar search URL to scrape (mode=byUrl). e.g. https://www.truecar.com/used-cars-for-sale/listings/toyota/camry/?zip=10001",
+      "description": "A TrueCar search URL (e.g. https://www.truecar.com/used-cars-for-sale/listings/toyota/camry/?zip=10001) or a single listing URL (e.g. https://www.truecar.com/used-cars-for-sale/listing/<VIN>/).",
       "editor": "textfield",
       "title": "TrueCar URL (mode=byUrl)",
       "type": "string"
     },
     "make": {
       "default": "toyota",
-      "description": "Car manufacturer slug (mode=search). e.g. toyota, ford, honda, chevrolet.",
+      "description": "Car manufacturer (mode=search). Choose Any make to search across all brands.",
       "editor": "select",
       "enum": [
-        "",
+        "any",
         "acura",
         "alfa-romeo",
         "aston-martin",
@@ -135,30 +195,40 @@
     },
     "maxItems": {
       "default": 50,
-      "description": "Maximum number of listings to return.",
-      "maximum": 1000,
+      "description": "Maximum number of listings to return. TrueCar caps each query at 10,000 rows.",
+      "editor": "number",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
     "mileageMax": {
       "description": "Maximum odometer reading in miles.",
+      "editor": "number",
       "maximum": 500000,
       "minimum": 0,
       "title": "Mileage max",
       "type": "integer"
     },
+    "mileageMin": {
+      "description": "Minimum odometer reading in miles.",
+      "editor": "number",
+      "maximum": 500000,
+      "minimum": 0,
+      "title": "Mileage min",
+      "type": "integer"
+    },
     "mode": {
       "default": "search",
-      "description": "What to scrape. 'search' finds listings by make/model/keyword. 'byUrl' scrapes a specific TrueCar search URL you provide.",
+      "description": "What to scrape. 'search' builds a filtered search from the fields below. 'byUrl' reads a TrueCar search URL or a single TrueCar listing URL you paste in.",
       "editor": "select",
       "enum": [
         "search",
         "byUrl"
       ],
       "enumTitles": [
-        "Search listings (by make/model/keyword)",
+        "Search listings (by make/model)",
         "Scrape a TrueCar URL directly"
       ],
       "prefill": "search",
@@ -167,7 +237,7 @@
     },
     "model": {
       "default": "",
-      "description": "Model slug (mode=search). e.g. camry, f-150, civic. Leave blank to get all models for the selected make.",
+      "description": "Model slug (mode=search), e.g. camry, f-150, civic. Leave blank for all models of the selected make.",
       "editor": "textfield",
       "prefill": "",
       "title": "Model",
@@ -175,6 +245,7 @@
     },
     "priceMax": {
       "description": "Maximum listing price in USD.",
+      "editor": "number",
       "maximum": 1000000,
       "minimum": 0,
       "title": "Price max ($)",
@@ -182,6 +253,7 @@
     },
     "priceMin": {
       "description": "Minimum listing price in USD.",
+      "editor": "number",
       "maximum": 1000000,
       "minimum": 0,
       "title": "Price min ($)",
@@ -189,7 +261,7 @@
     },
     "searchRadius": {
       "default": 100,
-      "description": "Radius in miles around the ZIP code. Only used when zip is set.",
+      "description": "Radius around the ZIP code. Only used when a ZIP code is set.",
       "editor": "number",
       "maximum": 500,
       "minimum": 10,
@@ -197,22 +269,64 @@
       "title": "Search radius (miles)",
       "type": "integer"
     },
+    "sort": {
+      "default": "best_match",
+      "description": "How TrueCar orders the results.",
+      "editor": "select",
+      "enum": [
+        "best_match",
+        "best_deal",
+        "price_asc",
+        "price_desc",
+        "distance",
+        "mileage_asc",
+        "mileage_desc",
+        "year_asc",
+        "year_desc",
+        "newest"
+      ],
+      "enumTitles": [
+        "Best match",
+        "Best deal",
+        "Price: low to high",
+        "Price: high to low",
+        "Distance",
+        "Mileage: low to high",
+        "Mileage: high to low",
+        "Year: low to high",
+        "Year: high to low",
+        "Newest listings"
+      ],
+      "prefill": "best_match",
+      "title": "Sort order",
+      "type": "string"
+    },
+    "trackPriceHistory": {
+      "default": false,
+      "description": "Remember each VIN's price between runs and add firstSeenAt, previousPrice, priceChange, priceChangePercent, and a price history list. Useful for price-drop monitoring.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Track price history across runs",
+      "type": "boolean"
+    },
     "yearMax": {
-      "description": "Maximum model year. e.g. 2024.",
-      "maximum": 2030,
+      "description": "Maximum model year.",
+      "editor": "number",
+      "maximum": 2035,
       "minimum": 1900,
       "title": "Year (max)",
       "type": "integer"
     },
     "yearMin": {
-      "description": "Minimum model year. e.g. 2018.",
-      "maximum": 2030,
+      "description": "Minimum model year.",
+      "editor": "number",
+      "maximum": 2035,
       "minimum": 1900,
       "title": "Year (min)",
       "type": "integer"
     },
     "zip": {
-      "description": "US ZIP code to find listings near a location. e.g. 10001 (New York). Leave blank for nationwide results.",
+      "description": "US ZIP code to search near, e.g. 10001. Leave blank for nationwide results.",
       "editor": "textfield",
       "title": "ZIP code",
       "type": "string"

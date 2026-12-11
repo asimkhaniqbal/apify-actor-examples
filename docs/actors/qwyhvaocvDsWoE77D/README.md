@@ -4,117 +4,153 @@
 
 # Thomasnet Industrial Company Profile Extractor
 
-Thomasnet is the directory North American buyers use to find manufacturers, machinists, and distributors by product or capability. This actor turns a product search, a company-name search, or a list of profile links into structured company records you can filter, compare, or load into a CRM.
+Turn a product search, a company name, a Thomasnet category page, or a list of company links into complete supplier profiles: contact details, address and coordinates, size bands, named personnel, certifications, products, brands, capabilities, videos, news, and branch locations.
 
-## What this actor does
+Thomasnet is the North American directory buyers use to find manufacturers, custom machinists, distributors, and service companies. This actor reads the directory's public data, so you do not need a Thomasnet account, cookies, or a proxy.
 
-- Searches Thomasnet by product/category keyword or by company name, and expands the results list into full company profiles.
-- Restricts a search to a North American region: all of the US, all of Canada, Mexico, or a single US state/Canadian province.
-- Accepts direct Thomasnet profile links or listing links as `startUrls`, skipping the search step entirely.
-- Pulls company detail (contact info, size, products, certifications) straight from each profile page.
-- Omits any field a company's profile page didn't publish, rather than returning it empty.
+## What you can do
 
-## Output per company
-
-| Field | Description |
-|---|---|
-| `type` | Always `"supplier_thomasnet"` for a normal company record |
-| `url` | Thomasnet profile URL |
-| `tgramsId` | Thomasnet's internal numeric supplier ID |
-| `slug` | URL slug portion of the profile link |
-| `name` | Company name |
-| `description` | Company description, from the profile's meta or detail data |
-| `logoUrl` | Company logo image URL |
-| `address` | Primary address: `streetAddress`, `city`, `state`, `postalCode`, `country` |
-| `social` | Social links the company lists, keyed by `linkedin`, `facebook`, `twitter`, `youtube`, `instagram` |
-| `primaryPhone` | Primary contact phone number |
-| `website` | Company's own website |
-| `yearFounded` | Year the company was founded |
-| `numberEmployees` | Employee count or employee-count range |
-| `annualSales` | Annual sales range |
-| `supplierType` | Supplier/company type as listed on the profile |
-| `products` | Product categories or products the company lists |
-| `brands` | Brands the company manufactures or distributes |
-| `certifications` | Quality certifications, e.g. ISO 9001 |
-| `headings` | Thomasnet category headings the company is listed under |
-| `scrapedAt` | When the actor collected the record |
-
-If every attempt to reach Thomasnet for a run is blocked, the run instead returns a single status record (`type: "supplier_thomasnet_blocked"`) describing the query and which URLs failed, so the run still finishes instead of erroring out silently.
+- **Search by product or service** (`mode: all`) — `cnc machining`, `injection molding`, `industrial valves`. The actor resolves the best matching Thomasnet category and searches it.
+- **Search by company name** (`mode: name`) — `Parker Hannifin`, `Siemens`. One row is returned per listed company location, exactly as Thomasnet lists it.
+- **Browse the A–Z company index** (`mode: browse`) — set `browseLetter` to a letter or `ALL`.
+- **Paste URLs** (`startUrls`) — search URLs, category URLs such as `/suppliers/usa/cnc-machining-45330503`, or company profile URLs.
+- **Use company IDs** (`companyIds`) — the number at the end of a Thomasnet profile link.
+- **Narrow the list** — 70 US/Canada regions, ZIP + radius, company type, certification (ISO 9001, AS9100, IATF 16949, ISO 13485, ITAR, FDA, RoHS), Thomasnet validation, video type, and catalog type.
+- **Go past one page** — results are collected across regions and company types, so categories with hundreds of suppliers are returned in full (up to `maxResults`).
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `query` | String | – | Product, service, or company name to search for. |
-| `startUrls` | Array of strings | – | Direct Thomasnet profile URLs (one company each) or listing URLs (many companies); overrides `query` when set. |
-| `mode` | Select | `all` | `all` searches by product/category; `name` searches by company name. |
-| `area` | Select | `NA` | North American region filter: `NA` (all), `US`, `CA` (Canada), `MX`, or a specific US state/province code. |
-| `maxResults` | Integer | `25` | Maximum number of company records to return (1–500). |
-| `includeFamilies` | Boolean | `false` | Reserved for product-family detail; the current build does not change output based on this flag. |
+| `searchQueries` | Array of strings | `["valve"]` | Products, services, or company names to search. Ignored when `startUrls` or `companyIds` are set. |
+| `startUrls` | Array of strings | – | Thomasnet search, category, or company profile URLs. |
+| `companyIds` | Array of strings | – | Numeric Thomasnet supplier IDs. |
+| `mode` | Select | `all` | `all` (product/service keyword), `name` (company name), `browse` (A–Z index). |
+| `browseLetter` | Select | `A` | Letter for browse mode, or `ALL`. |
+| `area` | Select | `NA` | All North America, USA, Canada, or one of 70 US/Canada regions. |
+| `companyTypes` | Multi-select | – | Manufacturer, Distributor, Custom Manufacturer, Service Company, Finishing Service, Systems Integrator, Manufacturers' Rep, Remanufacturer, Custom Manufacturer (Instant Quote). |
+| `certification` | Select | Any | ISO 9001, ISO 9001:2015, AS9100, AS9100D, IATF 16949:2016, ISO 13485, ISO 13485:2016, ITAR, FDA, RoHS. |
+| `supplierValidation` | Select | Any | Thomas Verified, Xometry Verified, or Thomas Registered. |
+| `videoType` | Select | Any | Factory tour, company overview, product spotlight, project spotlight. |
+| `catalogs` | Select | Any | Product catalogs or capabilities profile. |
+| `zipCode` | String | – | US ZIP for a distance search, e.g. `60601`. |
+| `radiusMiles` | Integer | `50` | Maximum distance from the ZIP (1–500). |
+| `sortBy` | Select | `relevance` | `distance` requires a ZIP. |
+| `maxResults` | Integer | `25` (prefill `3`) | Maximum company profiles to return (1–10,000). |
+| `includeFamilies` | Boolean | `false` | Add the product-family capability map for each company. |
 
-### Example: product search in one US state
+### Examples
+
+Product search in one region:
 
 ```json
 {
-  "query": "cnc machining",
-  "mode": "all",
-  "area": "OH",
+  "searchQueries": ["cnc machining"],
+  "area": "NO",
   "maxResults": 50
 }
 ```
 
-### Example: company-name search across all of North America
+Company-name search:
 
 ```json
 {
-  "query": "Parker Hannifin",
+  "searchQueries": ["Parker Hannifin"],
   "mode": "name",
-  "area": "NA",
   "maxResults": 10
 }
 ```
 
-### Example: scraping specific profile URLs
+Suppliers within 50 miles of a ZIP, holding ISO 9001:2015:
+
+```json
+{
+  "searchQueries": ["precision machining"],
+  "zipCode": "60601",
+  "radiusMiles": 50,
+  "certification": "157",
+  "maxResults": 25
+}
+```
+
+Scrape specific companies:
 
 ```json
 {
   "startUrls": [
-    "https://www.thomasnet.com/profile/12345678/example-valves-inc.html"
+    "https://www.thomasnet.com/company/magnatrol-valve-corp-567647/profile",
+    "https://www.thomasnet.com/suppliers/usa/cnc-machining-45330503"
   ],
-  "maxResults": 5
+  "maxResults": 100
 }
 ```
 
+## Output
+
+Every row is one Thomasnet supplier profile. Core fields:
+
+| Field | Description |
+|---|---|
+| `type`, `recordType` | Always `supplier_thomasnet` |
+| `url`, `sourceUrl` | Canonical Thomasnet profile URL |
+| `url`, `tgramsId`, `slug` | Profile link and Thomasnet identifiers |
+| `name`, `description`, `descriptionByCompany` | Company name and descriptions |
+| `logoUrl`, `logoTitle`, `website`, `primaryPhone` | Contact and branding |
+| `address` | `streetAddress`, `city`, `state`, `stateName`, `postalCode`, `country`, `county`, `latitude`, `longitude` |
+| `yearFounded`, `numberEmployees`, `annualSales` | Size and age bands |
+| `tier`, `supplierType`, `companyTypeCode`, `otherActivities`, `otherActivityLabels` | Thomasnet tier and company types |
+| `isClaimed`, `xometryVerified`, `isAdvertiser`, `isMultiLocation` | Listing flags |
+| `personnel` | Named contacts with titles |
+| `certifications`, `certificationDetails`, `certificationTotals` | Certification names, scopes, dates, documents |
+| `products`, `productDetails`, `productFamilies` | Products, product details, optional family map |
+| `brands`, `headings`, `headingsDetailed` | Brands and directory categories |
+| `videos`, `news`, `whitepapers`, `additionalInformation` | Profile extras |
+| `locations` | Branch locations |
+| `distanceMiles` | Distance when a ZIP search is used |
+| `query`, `scrapedAt` | Provenance and timestamp |
+
+Fields the source does not publish for a company are omitted; no nulls or empty strings are written.
+
 ## Use cases
 
-- **Procurement teams** build a shortlist of qualified manufacturers for a specific part or material in a target region.
-- **Sales and lead-gen teams** pull company contact details and size signals (employee count, sales range) for an industrial outreach list.
-- **Market researchers** compare how many Thomasnet-listed suppliers serve a given category in each state or province.
-- **Supply-chain analysts** check which certifications (ISO 9001, AS9100, etc.) a shortlist of suppliers actually holds before issuing an RFQ.
-- **Competitive researchers** monitor a competitor's Thomasnet profile for changes in product lines or stated capabilities.
+- **Procurement** builds a shortlist of qualified manufacturers for a part, material, or process in a target region.
+- **Sales and lead generation** pulls company size signals, phone numbers, websites, and named contacts for an industrial outreach list.
+- **Supply-chain risk** checks certifications and audit scopes before issuing an RFQ.
+- **Market research** counts and compares suppliers by category, state, or certification.
+- **CRM enrichment** appends firmographics, coordinates, branch locations, and product lines to existing accounts.
+
+## Limitations
+
+- Thomasnet does not publish personnel emails, so none are returned. The actor gives personnel names and titles, the company phone, and the website.
+- The region filter uses Thomasnet's "Locations Served" facet; a company may be headquartered elsewhere and still serve the selected region.
+- Company-name search returns one row per listed location, exactly as Thomasnet lists it; rows are unique by `tgramsId`.
+- Filters apply to product/service and category searches. Company-name and A–Z browse searches log a warning and return unfiltered matches.
+- The category taxonomy tree is not a separate mode; pass a category URL in `startUrls` to list a category.
+- Very broad categories can still hit Thomasnet's own slice cap; the actor logs a status message when that happens.
+- Item-level CAD/catalog attributes are not included; each company's product overview and product families are.
 
 ## FAQ
 
-**Does this need a Thomasnet account or API key?**
-No. It reads Thomasnet's public search results and public company profile pages.
+**Do I need a Thomasnet account, cookies, or a proxy?**
+No. The actor reads the public directory data directly and needs no credentials or proxy setup.
 
-**What's the difference between `mode: all` and `mode: name`?**
-`all` searches by product or category keyword (what the company makes); `name` searches by the company's own name. Both return the same profile fields.
+**Why does company-name search return several rows with the same name?**
+Thomasnet lists each company location separately. Rows are unique by `tgramsId` (the location-level ID).
 
-**Why are some fields, like `annualSales` or `certifications`, missing from a record?**
-Thomasnet listings vary by membership tier — not every company publishes sales figures, certifications, or a full product list. The actor only includes a field when the profile actually states it.
+**Does the region filter mean the company is located there?**
+Thomasnet's facet is "Locations Served". A company may be headquartered elsewhere and still serve the selected region.
 
-**Does Thomasnet publish employee emails?**
-No. Thomasnet profiles expose a general phone number and website, not individual staff emails, so this actor cannot return personnel emails.
+**Can I get personnel emails?**
+Thomasnet does not publish personnel emails. The actor returns the names and titles Thomasnet lists, plus the company phone and website.
 
-**What happens if I pass both `query` and `startUrls`?**
-`startUrls` takes priority — the query is ignored once direct URLs are supplied.
+**Why are some fields missing on some companies?**
+Listing depth varies by supplier and membership tier. A field is included only when the profile actually provides it.
 
-**Can I pass a listing page instead of individual profile links?**
-Yes. A Thomasnet listing/search-results URL in `startUrls` is expanded into its individual company profiles, up to `maxResults`.
+**How far past the first page can I go?**
+The actor partitions large categories by region and company type and dedupes by `tgramsId`, so it can return the full category (verified 482/482 on a 482-supplier category) up to `maxResults` (10,000 max). Extremely broad categories may still hit Thomasnet's own slice cap; the actor logs a status message if that happens.
 
-**What does the `supplier_thomasnet_blocked` record mean?**
-It only appears when the entire run failed to retrieve any company profile. It reports the query/URLs that were attempted so you can retry or adjust your input; it does not represent a real supplier.
+**Are the links and images stable?**
+Company, logo, certification, video, and whitepaper URLs are the publisher's own absolute URLs.
 
 **Is this affiliated with Thomasnet?**
-No. This actor independently reads Thomasnet's public pages and is not affiliated with or endorsed by Thomasnet.
+No. This actor independently reads publicly available directory data and is not affiliated with or endorsed by Thomasnet or Xometry.

@@ -1,8 +1,8 @@
 {
-  "description": "Scrape Tractor Supply Co. products by keyword search, category browse, or direct URL. Optional filters: category, brand, price range, minimum rating, keyword.",
+  "description": "Collect Tractor Supply Co. products by keyword search, category, product id/SKU or URL. Prices are localised to the selected store or ZIP. Optional filters: brand, price range, minimum rating, required keyword and deals only.",
   "properties": {
     "brand": {
-      "description": "Curated list of popular brands stocked by Tractor Supply. Leave empty for all brands.",
+      "description": "Curated brand filter. Leave empty for all brands. Use `brands` for arbitrary or multiple brands.",
       "editor": "select",
       "enum": [
         "3M",
@@ -87,8 +87,16 @@
       "title": "Brand",
       "type": "string"
     },
+    "brands": {
+      "default": [],
+      "description": "Any brand names to keep, case-insensitive. Combined with `brand` when both are set.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Extra brand filters",
+      "type": "array"
+    },
     "category": {
-      "description": "Curated category to browse. Use `categorySlug` for a custom slug (mode=browseByCategory). Also filters search results when set.",
+      "description": "Curated category to browse (mode=browseByCategory) or to narrow a keyword search. Use `categorySlug` or `categoryIds` for any other category.",
       "editor": "select",
       "enum": [
         "pet",
@@ -173,21 +181,50 @@
       "title": "Category",
       "type": "string"
     },
+    "categoryIds": {
+      "default": [],
+      "description": "Numeric Tractor Supply category ids for advanced category harvesting. Each id is read with the site's own category listing.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Category ids",
+      "type": "array"
+    },
     "categorySlug": {
-      "description": "Any Tractor Supply category slug from the site, e.g. `dog-supplies`, `horse-trailers`, `garden-tools`. Overrides `category` (mode=browseByCategory). Also accepted inside a category URL in `urls`.",
+      "description": "Any Tractor Supply category slug, e.g. `dog-food`, `horse-trailers`, `poultry-feed-treats`. Overrides `category`.",
       "editor": "textfield",
-      "title": "Custom category slug (mode=browseByCategory)",
+      "title": "Custom category slug",
       "type": "string"
     },
     "containsKeyword": {
-      "description": "Only keep products whose title, brand, description, or category path contains this substring (case-insensitive).",
+      "description": "Keep only products whose title, brand, description or category path contains this text (case-insensitive).",
       "editor": "textfield",
       "title": "Must contain keyword",
       "type": "string"
     },
+    "dealsOnly": {
+      "default": false,
+      "description": "Keep only products with a current price below the regular/list price.",
+      "prefill": false,
+      "title": "Deals only",
+      "type": "boolean"
+    },
+    "includeDetails": {
+      "default": true,
+      "description": "Fetch the product page data for each item: long description, UPC, category breadcrumb, full specifications and documents. Adds one small JSON request per batch of products.",
+      "prefill": true,
+      "title": "Include full details",
+      "type": "boolean"
+    },
+    "includePromotions": {
+      "default": false,
+      "description": "Add the public promotions attached to each product, with short text and validity dates.",
+      "prefill": false,
+      "title": "Include promotions",
+      "type": "boolean"
+    },
     "includeVariants": {
       "default": false,
-      "description": "Add a `variants` array with the product's SKU options (part number, name, attributes, image).",
+      "description": "Add a `variants` array with each SKU's name, id, UPC, price and attributes.",
       "prefill": false,
       "title": "Include SKU variants",
       "type": "boolean"
@@ -195,7 +232,7 @@
     "maxItems": {
       "default": 25,
       "description": "Hard cap on emitted product records.",
-      "maximum": 1000,
+      "maximum": 10000,
       "minimum": 1,
       "prefill": 5,
       "title": "Max items",
@@ -216,7 +253,7 @@
       "type": "number"
     },
     "minRating": {
-      "description": "Drop products with a star rating below this value (0–5).",
+      "description": "Drop products rated below this value (0-5).",
       "maximum": 5,
       "minimum": 0,
       "title": "Min rating",
@@ -224,55 +261,109 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "Choose what to collect.",
       "editor": "select",
       "enum": [
         "search",
         "browseByCategory",
+        "byId",
         "byUrl"
       ],
       "enumTitles": [
         "Search products by keyword",
         "Browse products by category",
-        "Fetch products by URL"
+        "Look up products by id, SKU or part number",
+        "Fetch products from URLs"
       ],
       "prefill": "search",
       "title": "Mode",
       "type": "string"
     },
+    "productIds": {
+      "default": [],
+      "description": "Tractor Supply part numbers, variation ids or product URLs. Used by mode=byId and added to other modes when supplied.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Product ids, SKUs or part numbers",
+      "type": "array"
+    },
     "proxyConfiguration": {
-      "description": "Optional. Tractor Supply's CDN (Akamai) may block datacenter IPs on listing pages. The actor automatically uses the proxy here when it hits a 403/429. The free AUTO group is a good first try; RESIDENTIAL is the reliable option.",
+      "description": "Optional. The actor first uses direct connections and automatically retries blocked requests through Apify Proxy. Set this only if you want a specific proxy group or session.",
       "editor": "proxy",
-      "prefill": {
-        "apifyProxyGroups": [
-          "AUTO"
-        ],
-        "useApifyProxy": true
-      },
-      "title": "Proxy configuration",
+      "title": "Proxy configuration (optional)",
       "type": "object"
     },
-    "searchQuery": {
-      "default": "hay rack",
-      "description": "Free-text keyword, e.g. `hay rack`, `chainsaw`, `dog food` (mode=search).",
+    "searchQueries": {
+      "default": [
+        "hay rack"
+      ],
+      "description": "One or more free-text keywords, e.g. `hay rack`, `chainsaw`, `dog food`. Each query runs as its own search and all results land in one dataset (mode=search).",
+      "editor": "stringList",
+      "prefill": [
+        "hay rack"
+      ],
+      "title": "Search queries",
+      "type": "array"
+    },
+    "sortBy": {
+      "default": "relevance",
+      "description": "Order the listing the same way the site's sort menu does.",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "topRated",
+        "nameAsc",
+        "nameDesc",
+        "priceLow",
+        "priceHigh",
+        "newest",
+        "newArrivals"
+      ],
+      "enumTitles": [
+        "Most relevant",
+        "Highest rated",
+        "Name: A to Z",
+        "Name: Z to A",
+        "Price: low to high",
+        "Price: high to low",
+        "Newest",
+        "New arrivals"
+      ],
+      "prefill": "relevance",
+      "title": "Sort results",
+      "type": "string"
+    },
+    "storeId": {
+      "description": "Physical Tractor Supply store number for local price, pickup price and availability. Takes precedence over `zipCode`. Leave empty and set a ZIP, or leave both empty for the reference store near ZIP 37027.",
       "editor": "textfield",
-      "prefill": "hay rack",
-      "title": "Search query",
+      "title": "Store id",
       "type": "string"
     },
     "urls": {
       "default": [],
-      "description": "Product pages (`/tsc/product/...`), category pages (`/tsc/catalog/...`), brand pages, or search pages (`/tsc/search/...`) (mode=byUrl).",
+      "description": "Tractor Supply product URLs, category URLs (`/tsc/catalog/...`), brand pages or search URLs. Used by mode=byUrl.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Product or listing URLs (mode=byUrl)",
+      "title": "Product, category or search URLs",
       "type": "array"
+    },
+    "zipCode": {
+      "description": "US ZIP code; the nearest Tractor Supply store sets price, pickup price and availability.",
+      "editor": "textfield",
+      "title": "ZIP code",
+      "type": "string"
+    },
+    "zoneId": {
+      "description": "Optional Tractor Supply price zone. Use only when you already know the zone; otherwise the actor resolves it from the store or ZIP.",
+      "editor": "textfield",
+      "title": "Price zone (advanced)",
+      "type": "string"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Tractor Supply Co. Scraper Input",
+  "title": "Tractor Supply Co. Product Catalog Extractor Input",
   "type": "object"
 }
