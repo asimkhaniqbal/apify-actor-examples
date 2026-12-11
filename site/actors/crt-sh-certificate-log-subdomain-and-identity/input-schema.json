@@ -1,29 +1,75 @@
 {
-  "description": "Look up SSL/TLS certificates on crt.sh by domain or identity, or enumerate a domain's subdomains from Certificate Transparency logs.",
+  "description": "Look up SSL/TLS certificates on crt.sh by domain or identity, enumerate subdomains with first/last-seen dates, or download certificates for fingerprinting.",
   "properties": {
-    "domain": {
-      "default": "iana.org",
-      "description": "Domain to look up (mode=byDomain or mode=subdomainsOnly). Accepts a bare domain, a URL, or a `*.` wildcard - e.g. `iana.org`, `https://example.com`, `*.github.com`.",
-      "editor": "textfield",
-      "prefill": "iana.org",
-      "title": "Domain",
-      "type": "string"
+    "deduplicate": {
+      "default": false,
+      "description": "When on, crt.sh collapses duplicate precertificate and final-certificate log entries for the same certificate. This usually cuts result counts roughly in half.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Deduplicate (pre)certificate pairs",
+      "type": "boolean"
     },
-    "identity": {
-      "default": "Cloudflare, Inc.",
-      "description": "Identity string to search certificates for (mode=byIdentity). Matches a certificate subject organization or email - e.g. `Cloudflare, Inc.`, `DigiCert Inc`, `hostmaster@example.com`.",
-      "editor": "textfield",
-      "prefill": "Cloudflare, Inc.",
-      "title": "Identity (org name or email)",
-      "type": "string"
+    "domains": {
+      "default": [
+        "iana.org"
+      ],
+      "description": "One or more domains to look up (mode=byDomain or subdomainsOnly). Accepts bare domains, URLs, or `*.` wildcards - e.g. `iana.org`, `https://example.com`, `*.github.com`. One query is made per domain.",
+      "editor": "stringList",
+      "prefill": [
+        "iana.org"
+      ],
+      "title": "Domains",
+      "type": "array"
+    },
+    "expiringWithinDays": {
+      "description": "Optional filter: keep only certificates whose `notAfter` date falls within this many days from now (including already-expired certificates when they are included). Subdomain mode uses each host's latest certificate expiry. Leave empty to keep all rows.",
+      "editor": "number",
+      "maximum": 3650,
+      "minimum": 1,
+      "title": "Expiring within (days)",
+      "type": "integer"
+    },
+    "identities": {
+      "default": [],
+      "description": "Organization names or e-mail addresses to search for (mode=byIdentity). Each entry matches a certificate subject or issuer identity - e.g. `Cloudflare, Inc.`, `DigiCert Inc`, `hostmaster@example.com`.",
+      "editor": "stringList",
+      "prefill": [
+        "Cloudflare, Inc."
+      ],
+      "title": "Identities (organization or e-mail)",
+      "type": "array"
+    },
+    "includeCertificatePem": {
+      "default": false,
+      "description": "When on, the first 100 emitted certificates are downloaded from crt.sh and include the PEM certificate plus SHA-256 and SHA-1 fingerprints. This adds one request per certificate and is slower; leave off for large runs.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Download certificates (PEM + fingerprints)",
+      "type": "boolean"
+    },
+    "includeExpired": {
+      "default": true,
+      "description": "When on, historic certificates are included. When off, only currently valid certificates are requested from crt.sh (smaller, faster responses).",
+      "editor": "checkbox",
+      "prefill": true,
+      "title": "Include expired certificates",
+      "type": "boolean"
+    },
+    "includeSubdomains": {
+      "default": true,
+      "description": "When on, certificates for any subdomain of each queried domain are kept (mode=byDomain). When off, only certificates covering the exact domain are returned.",
+      "editor": "checkbox",
+      "prefill": true,
+      "title": "Include subdomains",
+      "type": "boolean"
     },
     "maxItems": {
       "default": 100,
-      "description": "Hard cap on the number of records emitted (certificates or subdomains).",
+      "description": "Hard cap on the number of records emitted across the whole run (certificates or subdomains).",
       "editor": "number",
       "maximum": 5000,
       "minimum": 1,
-      "prefill": 100,
+      "prefill": 3,
       "title": "Max items",
       "type": "integer"
     },
@@ -37,12 +83,34 @@
         "subdomainsOnly"
       ],
       "enumTitles": [
-        "By domain - all certificates for a domain",
-        "By identity - certificates matching an org name / email",
-        "Subdomains only - enumerate a domain's subdomains"
+        "Certificates by domain",
+        "Certificates by identity (organization or e-mail)",
+        "Subdomains only"
       ],
       "prefill": "byDomain",
       "title": "Mode",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "default",
+      "description": "Order of the emitted rows. `Default` keeps crt.sh's order (subdomains are alphabetical).",
+      "editor": "select",
+      "enum": [
+        "default",
+        "newestFirst",
+        "oldestFirst",
+        "expirySoonest",
+        "commonNameAsc"
+      ],
+      "enumTitles": [
+        "Default (crt.sh order)",
+        "Newest first",
+        "Oldest first",
+        "Expiring soonest",
+        "Common name A-Z"
+      ],
+      "prefill": "default",
+      "title": "Sort certificates and subdomains",
       "type": "string"
     }
   },

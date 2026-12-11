@@ -1,80 +1,14 @@
 {
-  "description": "Search Currys (UK electronics) by keyword, browse product categories, or fetch product pages by URL — with brand, price and rating filters.",
+  "description": "Search Currys UK or Ireland by keyword, browse a category, or fetch product/category/search URLs. Add price, rating, brand, stock and keyword filters, sort results, pull full specs and optionally customer reviews.",
   "properties": {
     "brand": {
-      "description": "Only emit products from this brand.",
-      "editor": "select",
-      "enum": [
-        "Samsung",
-        "Apple",
-        "Sony",
-        "LG",
-        "Bosch",
-        "Dyson",
-        "Dell",
-        "HP",
-        "Lenovo",
-        "Acer",
-        "Asus",
-        "Microsoft",
-        "Nintendo",
-        "PlayStation",
-        "Xbox",
-        "Beko",
-        "Shark",
-        "Ninja",
-        "Philips",
-        "Panasonic",
-        "Garmin",
-        "Fitbit",
-        "Google",
-        "Huawei",
-        "Hisense",
-        "TCL",
-        "VAX",
-        "Miele",
-        "Hoover",
-        "Hotpoint",
-        "Currys Essentials"
-      ],
-      "enumTitles": [
-        "Samsung",
-        "Apple",
-        "Sony",
-        "LG",
-        "Bosch",
-        "Dyson",
-        "Dell",
-        "HP",
-        "Lenovo",
-        "Acer",
-        "Asus",
-        "Microsoft",
-        "Nintendo",
-        "PlayStation",
-        "Xbox",
-        "Beko",
-        "Shark",
-        "Ninja",
-        "Philips",
-        "Panasonic",
-        "Garmin",
-        "Fitbit",
-        "Google",
-        "Huawei",
-        "Hisense",
-        "TCL",
-        "VAX",
-        "Miele",
-        "Hoover",
-        "Hotpoint",
-        "Currys Essentials"
-      ],
+      "description": "Only keep products from this brand, case-insensitive, e.g. `Samsung`, `Apple`, `Bosch`. Leave empty for all brands.",
+      "editor": "textfield",
       "title": "Brand filter",
       "type": "string"
     },
     "category": {
-      "description": "Currys category to browse. `offers` lists the perks & offers page.",
+      "description": "Currys category to browse. For any other category, paste its Currys URL in mode=byUrl.",
       "editor": "select",
       "enum": [
         "allLaptops",
@@ -83,6 +17,7 @@
         "tvs",
         "4kUhdTvs",
         "oledTvs",
+        "headphones",
         "washingMachines",
         "tumbleDryers",
         "fridgeFreezers",
@@ -90,14 +25,17 @@
         "freezers",
         "microwaves",
         "ovens",
+        "cookers",
         "dishwashers",
-        "consoles",
-        "mobilePhones",
+        "coffeeMachines",
+        "vacuumCleaners",
         "robotVacuums",
         "airPurifiers",
         "steamIrons",
         "heaters",
         "towerFans",
+        "consoles",
+        "mobilePhones",
         "offers"
       ],
       "enumTitles": [
@@ -107,6 +45,7 @@
         "Televisions",
         "4K UHD TVs",
         "OLED TVs",
+        "Headphones",
         "Washing machines",
         "Tumble dryers",
         "Fridge freezers",
@@ -114,50 +53,108 @@
         "Freezers",
         "Microwaves",
         "Built-in ovens",
+        "Cookers",
         "Dishwashers",
-        "Games consoles",
-        "Mobile phones",
+        "Coffee machines",
+        "Vacuum cleaners",
         "Robot vacuum cleaners",
         "Air purifiers",
         "Steam irons",
         "Heaters",
         "Tower fans",
+        "Games consoles",
+        "Mobile phones",
         "Perks & offers (deals)"
       ],
       "title": "Category (mode=browseByCategory)",
       "type": "string"
     },
     "containsKeyword": {
-      "description": "Only emit products whose name, brand, description or category contains this text (case-insensitive).",
+      "description": "Only keep products whose name, brand, description, category or key features contain this text (case-insensitive).",
       "editor": "textfield",
       "title": "Contains keyword",
       "type": "string"
     },
+    "country": {
+      "default": "uk",
+      "description": "Currys market: United Kingdom (GBP, currys.co.uk) or Ireland (EUR, currys.ie).",
+      "editor": "select",
+      "enum": [
+        "uk",
+        "ie"
+      ],
+      "enumTitles": [
+        "United Kingdom (GBP)",
+        "Ireland (EUR)"
+      ],
+      "prefill": "uk",
+      "title": "Market",
+      "type": "string"
+    },
+    "fetchDetails": {
+      "default": true,
+      "description": "On (default): visit each product page for specs, description, gallery and energy rating. Off: fast overview from search/category tiles (price, rating, offers, finance, availability).",
+      "prefill": true,
+      "title": "Fetch full product details",
+      "type": "boolean"
+    },
+    "fetchReviews": {
+      "default": false,
+      "description": "Add each product's customer reviews (rating, text, author, location, date) when Currys publishes them. Works in both markets; products without reviews omit the field.",
+      "prefill": false,
+      "title": "Fetch customer reviews",
+      "type": "boolean"
+    },
+    "inStockOnly": {
+      "default": false,
+      "description": "Keep only products Currys marks as available for delivery or collection.",
+      "prefill": false,
+      "title": "In stock only",
+      "type": "boolean"
+    },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records.",
-      "maximum": 1000,
+      "description": "Hard cap on emitted products across all queries/URLs.",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 2,
       "title": "Max items",
       "type": "integer"
     },
+    "maxPages": {
+      "default": 0,
+      "description": "Listing pages to walk per query/URL (20 products per page). 0 = follow Currys until the source ends or Max items is reached.",
+      "maximum": 500,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Max listing pages",
+      "type": "integer"
+    },
     "maxPrice": {
-      "description": "Drop products priced above this (GBP).",
+      "description": "Drop products priced above this amount (GBP for UK, EUR for Ireland). Also sent to Currys as a native price filter.",
       "maximum": 100000,
       "minimum": 0,
-      "title": "Max price (£)",
+      "title": "Max price",
       "type": "number"
     },
+    "maxReviews": {
+      "default": 20,
+      "description": "Cap on reviews fetched per product when 'Fetch customer reviews' is on.",
+      "maximum": 100,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max reviews per product",
+      "type": "integer"
+    },
     "minPrice": {
-      "description": "Drop products priced below this (GBP).",
+      "description": "Drop products priced below this amount (GBP for UK, EUR for Ireland). Also sent to Currys as a native price filter.",
       "maximum": 100000,
       "minimum": 0,
-      "title": "Min price (£)",
+      "title": "Min price",
       "type": "number"
     },
     "minRating": {
-      "description": "Drop products rated below this (0–5).",
+      "description": "Drop products rated below this (0–5). Products without a rating are excluded when this is set.",
       "maximum": 5,
       "minimum": 0,
       "title": "Min rating",
@@ -165,7 +162,7 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to fetch: keyword search, a named category, or URLs you already have.",
       "editor": "select",
       "enum": [
         "search",
@@ -173,36 +170,77 @@
         "byUrl"
       ],
       "enumTitles": [
-        "Search products by keyword",
+        "Search by keyword",
         "Browse a product category",
-        "Fetch products by URL (product or category page)"
+        "Fetch product or category URLs"
       ],
       "prefill": "search",
       "title": "Mode",
       "type": "string"
     },
+    "priceHistoryLimit": {
+      "default": 10,
+      "description": "How many recent observations to keep per product.",
+      "maximum": 50,
+      "minimum": 2,
+      "prefill": 10,
+      "title": "Price history points",
+      "type": "integer"
+    },
     "productUrls": {
       "default": [],
-      "description": "Currys product page URLs (e.g. `https://www.currys.co.uk/products/...-10292723.html`), or category/search page URLs to browse.",
+      "description": "Currys product pages, category pages, or search pages, e.g. `https://www.currys.co.uk/products/...-10292723.html` or `https://www.currys.co.uk/computing/laptops/laptops`. Duplicates are skipped.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Product URLs (mode=byUrl)",
+      "title": "URLs (mode=byUrl)",
       "type": "array"
     },
     "proxyConfiguration": {
-      "description": "Optional. Engaged automatically only if Currys blocks direct access (403/429). Leave empty to run without proxy.",
+      "description": "Optional. The actor runs without a proxy and automatically falls back to an Apify proxy only if Currys blocks direct access.",
       "editor": "proxy",
-      "prefill": {},
-      "title": "Proxy configuration",
+      "title": "Proxy configuration (optional)",
       "type": "object"
     },
-    "searchQuery": {
-      "default": "macbook",
-      "description": "Keyword query, e.g. `macbook`, `washing machine`, `ps5 console` (mode=search).",
-      "editor": "textfield",
-      "prefill": "macbook",
-      "title": "Search query",
+    "searchQueries": {
+      "default": [
+        "macbook"
+      ],
+      "description": "One or more keywords, e.g. `macbook`, `washing machine`, `ps5 console` (mode=search). Products are deduplicated across queries. Old saved tasks using `searchQuery` still work.",
+      "editor": "stringList",
+      "prefill": [
+        "macbook"
+      ],
+      "title": "Search queries",
+      "type": "array"
+    },
+    "sortBy": {
+      "default": "bestMatch",
+      "description": "Currys' own result ordering.",
+      "editor": "select",
+      "enum": [
+        "bestMatch",
+        "priceLowToHigh",
+        "priceHighToLow",
+        "customerRating",
+        "newest"
+      ],
+      "enumTitles": [
+        "Best match",
+        "Price (low to high)",
+        "Price (high to low)",
+        "Customer rating",
+        "Newest arrivals"
+      ],
+      "prefill": "bestMatch",
+      "title": "Sort results",
       "type": "string"
+    },
+    "trackPriceHistory": {
+      "default": false,
+      "description": "Save each product's price observations so later runs can show priceHistory, previousPrice and priceChangePercent.",
+      "prefill": false,
+      "title": "Track price history",
+      "type": "boolean"
     }
   },
   "required": [

@@ -4,30 +4,108 @@
 
 # crt.sh Certificate Log Subdomain & Identity Finder
 
-[crt.sh](https://crt.sh) is a public search engine over Certificate
-Transparency (CT) logs — the append-only record every publicly trusted
-Certificate Authority writes to on every certificate it issues. This
-actor queries those logs to discover every SSL/TLS certificate ever
-issued for a domain, enumerate the domain's subdomains, or find
-certificates matching an organization name or email identity.
+[crt.sh](https://crt.sh) is a public search engine over Certificate Transparency
+(CT) logs — the append-only record every publicly trusted Certificate Authority
+writes to when it issues a certificate. This actor queries those logs to build a
+certificate inventory for one or many domains, enumerate a domain's subdomains,
+or find certificates that match an organization name or e-mail identity.
 
-Certificate Transparency is a public, append-only record of every certificate issued by publicly trusted Certificate Authorities. Because a certificate must list every host name it protects, CT logs are one of the richest open sources for **subdomain enumeration, attack-surface mapping, and certificate inventory**.
+Because a certificate lists every host name it protects, CT logs are one of the
+richest open sources for **subdomain discovery, attack-surface mapping, and
+certificate hygiene**. This actor adds the pieces analysts actually need:
+per-host first/last-seen dates, expiry and wildcard signals, deduplication of
+(pre)certificate pairs, sorting, optional PEM downloads, and real SHA-256/SHA-1
+fingerprints.
 
 ## What this actor does
 
-- **Three modes:** `byDomain`, `byIdentity`, `subdomainsOnly`
-- **Certificate inventory** — pull the full issuance history for any domain (issuer, validity window, serial number, SANs)
-- **Subdomain enumeration** — extract every unique subdomain a domain has ever certified, deduped and sorted
-- **Identity search** — find certificates by subject organization name or email address
-- **Clean output** — empty fields are omitted; every record is timestamped and typed
+- **Three modes:** certificates by domain, certificates by identity, or
+  subdomains only.
+- **Batch inputs:** paste one or many domains or identities per run.
+- **Accurate scoping:** `byDomain` rows are checked against the queried domain,
+  so look-alike names returned by crt.sh do not leak into your inventory.
+- **Subdomain aggregates:** unique host names with `firstSeen`, `lastSeen`,
+  certificate count, issuer organizations, wildcard coverage, and the latest
+  certificate expiry.
+- **Certificate hygiene:** `isExpired`, `daysUntilExpiry`, `validityDays`,
+  `isWildcard`, SAN count, issuer organization/country, and crt.sh URL.
+- **Optional PEM + fingerprints:** download the first 100 certificates as PEM and
+  get SHA-256 and SHA-1 fingerprints computed from the DER.
+- **Clean output:** empty fields are omitted; every record is timestamped and
+  typed.
 
 ## Modes
 
 | Mode | Input | Returns |
 |---|---|---|
-| `byDomain` | `domain` | One record per unique certificate where the domain appears in the Common Name or SANs |
-| `byIdentity` | `identity` | One record per certificate matching an organization name or email string |
-| `subdomainsOnly` | `domain` | One record per unique discovered subdomain of the domain |
+| `byDomain` | `domains` | One record per unique certificate covering the domain (or its subdomains when `includeSubdomains` is on) |
+| `byIdentity` | `identities` | One record per certificate matching an organization name or e-mail string |
+| `subdomainsOnly` | `domains` | One record per unique discovered host, aggregated across its certificates |
+
+## Input
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `mode` | select | `byDomain` | `byDomain`, `byIdentity`, or `subdomainsOnly` |
+| `domains` | string list | `["iana.org"]` | Domains for `byDomain` / `subdomainsOnly`; bare domains, URLs, and `*.` are accepted |
+| `identities` | string list | `[]` | Organization names or e-mail addresses for `byIdentity` |
+| `includeSubdomains` | boolean | `true` | Keep certificates covering subdomains (`byDomain`) |
+| `includeExpired` | boolean | `true` | Include historic certificates; off requests only currently valid ones |
+| `deduplicate` | boolean | `false` | Collapse (pre)certificate pairs server-side |
+| `sortBy` | select | `default` | `default`, `newestFirst`, `oldestFirst`, `expirySoonest`, `commonNameAsc` |
+| `expiringWithinDays` | integer | — | Optional expiry window filter (1–3650 days) |
+| `maxItems` | integer | `100` | Hard cap on emitted records across the run (1–5000) |
+| `includeCertificatePem` | boolean | `false` | Download the first 100 emitted certificates as PEM + fingerprints |
+
+Legacy saved tasks that send a single `domain` or `identity` string keep working:
+the actor maps those keys onto `domains` / `identities` automatically.
+
+### Example: certificate inventory for several domains
+
+```json
+{
+  "mode": "byDomain",
+  "domains": ["iana.org", "example.org"],
+  "includeSubdomains": true,
+  "includeExpired": false,
+  "deduplicate": true,
+  "sortBy": "newestFirst",
+  "maxItems": 200
+}
+```
+
+### Example: enumerate subdomains with first/last seen
+
+```json
+{
+  "mode": "subdomainsOnly",
+  "domains": ["github.com"],
+  "includeExpired": true,
+  "sortBy": "newestFirst",
+  "maxItems": 500
+}
+```
+
+### Example: find certificates by organization
+
+```json
+{
+  "mode": "byIdentity",
+  "identities": ["Cloudflare, Inc.", "DigiCert Inc"],
+  "maxItems": 200
+}
+```
+
+### Example: download certificates and fingerprints
+
+```json
+{
+  "mode": "byDomain",
+  "domains": ["iana.org"],
+  "includeCertificatePem": true,
+  "maxItems": 10
+}
+```
 
 ## Output
 
@@ -38,13 +116,26 @@ Certificate Transparency is a public, append-only record of every certificate is
 | `crtId` | crt.sh certificate ID (unique per log entry) |
 | `issuerCaId` | Numeric ID of the issuing Certificate Authority |
 | `issuerName` | Distinguished name of the issuer (e.g. `C=US, O=Let's Encrypt, CN=R3`) |
-| `commonName` | Certificate Common Name (primary host) |
-| `sans` | Deduped list of Subject Alternative Names (all hosts the cert protects) |
+| `issuerOrganization` | `O=` value parsed from the issuer DN |
+| `issuerCountry` | `C=` value parsed from the issuer DN |
+| `commonName` | Certificate Common Name (primary host), when present |
+| `sans` | Deduped list of Subject Alternative Names |
+| `sanCount` | Number of SAN entries |
+| `isWildcard` | True when the certificate covers a wildcard name |
 | `serialNumber` | Certificate serial number (hex) |
-| `notBefore` | Validity start timestamp |
-| `notAfter` | Validity end / expiry timestamp |
-| `entryTimestamp` | When the certificate was logged in CT |
-| `sourceUrl` | The crt.sh query URL the record came from |
+| `notBefore` | Validity start timestamp (UTC) |
+| `notAfter` | Validity end / expiry timestamp (UTC) |
+| `isExpired` | True when `notAfter` is in the past |
+| `daysUntilExpiry` | Whole days until expiry (negative when already expired) |
+| `validityDays` | Total validity window in days |
+| `entryTimestamp` | When the certificate was logged in CT, when crt.sh supplies it |
+| `resultCount` | crt.sh's result count for the query that returned this row |
+| `crtshUrl` | Human-readable crt.sh certificate page (`?id=...`) |
+| `query` | The domain or identity that returned this certificate |
+| `sourceUrl` | The crt.sh JSON query URL |
+| `certificatePem` | PEM certificate (only with `includeCertificatePem`) |
+| `sha256Fingerprint` | SHA-256 of the DER certificate (with PEM) |
+| `sha1Fingerprint` | SHA-1 of the DER certificate (with PEM) |
 | `recordType` | Always `certificate` |
 | `scrapedAt` | ISO-8601 scrape timestamp |
 
@@ -52,87 +143,90 @@ Certificate Transparency is a public, append-only record of every certificate is
 
 | Field | Description |
 |---|---|
-| `subdomain` | A unique host name equal to, or a subdomain of, the queried domain (wildcards stripped, lowercased) |
+| `subdomain` | Unique host name equal to, or under, the queried domain (wildcards stripped, lowercased) |
+| `domain` | The domain that was queried |
+| `firstSeen` | Earliest CT entry or `notBefore` date for this host |
+| `lastSeen` | Latest CT entry or `notBefore` date for this host |
+| `certificateCount` | Number of distinct certificates that mention this host |
+| `issuerOrganizations` | Issuer organizations seen for this host |
+| `hasWildcard` | True when at least one certificate uses a wildcard for this host |
+| `latestCertificateId` | crt.sh ID of the most recently issued certificate for this host |
+| `latestNotAfter` | Expiry of that most recent certificate |
 | `recordType` | Always `subdomain` |
 | `scrapedAt` | ISO-8601 scrape timestamp |
 
-### Error record (any mode, only when the run can't proceed)
+### Error record (any mode, only when the run cannot proceed)
 
 | Field | Description |
 |---|---|
-| `error` | Error code: `missing_domain`, `invalid_domain`, `missing_identity`, or `invalid_identity` |
+| `error` | `missing_domain`, `invalid_domain`, `missing_identity`, or `invalid_identity` |
 | `message` | Human-readable explanation |
 | `input` | The offending input value, when one was supplied |
 | `sourceUrl` | The crt.sh base URL |
 | `recordType` | Always `error` |
 | `scrapedAt` | ISO-8601 scrape timestamp |
 
-## Input
-
-| Field | Type | Default | Description |
-|---|---|---|---|
-| `mode` | string | `byDomain` | `byDomain` / `byIdentity` / `subdomainsOnly` |
-| `domain` | string | `iana.org` | Domain to look up (used by `byDomain` and `subdomainsOnly`). Accepts bare domain, URL, or `*.` wildcard |
-| `identity` | string | `Cloudflare, Inc.` | Organization name or email to search (used by `byIdentity`) |
-| `maxItems` | int | `100` | Hard cap on emitted records (1–5000) |
-
-### Example: every certificate for a domain
-
-```json
-{
-  "mode": "byDomain",
-  "domain": "iana.org",
-  "maxItems": 100
-}
-```
-
-### Example: enumerate subdomains
-
-```json
-{
-  "mode": "subdomainsOnly",
-  "domain": "github.com",
-  "maxItems": 500
-}
-```
-
-### Example: search certificates by organization
-
-```json
-{
-  "mode": "byIdentity",
-  "identity": "Cloudflare, Inc.",
-  "maxItems": 200
-}
-```
-
 ## Use cases
 
-- **Attack-surface mapping** — enumerate an organization's subdomains from CT logs for security assessments and bug-bounty recon
-- **Certificate inventory & monitoring** — track every certificate issued for your domains, spot rogue or forgotten certs
-- **Expiry auditing** — pull `notAfter` dates across your estate to find certificates about to expire
-- **Brand / phishing monitoring** — search by identity to find look-alike certificates issued for your brand
-- **Asset discovery** — feed discovered hosts into vulnerability scanners or DNS tooling
-- **Threat intelligence** — correlate issuers, serial numbers, and SAN patterns across a target
+- **Attack-surface mapping** — enumerate an organization's subdomains from CT logs
+  for security assessments and bug-bounty recon.
+- **Certificate inventory and monitoring** — track issuance history, spot rogue or
+  forgotten certificates, and audit expiry dates.
+- **Brand and phishing monitoring** — search by identity to find look-alike
+  certificates issued for your organization or e-mail domain.
+- **Asset discovery** — feed discovered hosts into DNS, vulnerability, or CMDB
+  tooling.
+- **Threat intelligence** — correlate issuers, serial numbers, SAN patterns, and
+  fingerprints across a target.
 
 ## FAQ
 
-**What is crt.sh?**  A free, public search engine over Certificate Transparency logs, run by Sectigo. Every publicly trusted SSL/TLS certificate is recorded there. See [crt.sh](https://crt.sh).
+**What is crt.sh?** A free, public search engine over Certificate Transparency
+logs, operated by Sectigo. Every publicly trusted SSL/TLS certificate is recorded
+there. See [crt.sh](https://crt.sh).
 
-**Do I need an account, API key, or proxy?**  No. crt.sh is fully public and this actor talks to it directly over HTTPS.
+**Do I need an account, API key, cookie, or proxy?** No. crt.sh is fully public
+and this actor talks to it directly over HTTPS. No proxy configuration is needed.
 
-**Why does subdomain enumeration work through certificates?**  Every certificate must list all the host names it secures. By collecting the Common Name and Subject Alternative Names across every certificate a domain has ever obtained, you recover the set of subdomains that have been certified — including internal-looking ones.
+**Why does subdomain enumeration work through certificates?** Every certificate
+must list all host names it secures. Collecting the Common Name and Subject
+Alternative Names across a domain's certificates recovers the set of subdomains
+that have ever been certified.
 
-**How are wildcards handled in subdomain mode?**  A `*.example.com` entry is normalized to `example.com` (the wildcard prefix is stripped), then deduped and sorted with all other discovered names.
+**How are wildcards handled?** A `*.example.com` entry is normalized to
+`example.com` for subdomain rows, and `hasWildcard` records that the name was
+covered by a wildcard certificate. A wildcard does not prove that a specific
+concrete host exists.
 
-**Why did my query return no results?**  Some domains have no logged certificates, and some identity strings don't match any certificate subject. The actor sets a clear status message when crt.sh returns zero rows.
+**Why did my query return no results?** Some domains have no logged certificates,
+and some identity strings do not match any certificate subject or issuer. The
+actor sets a clear status message when crt.sh returns zero rows.
 
-**crt.sh sometimes times out or errors — is that a problem?**  crt.sh occasionally returns temporary errors under load; a re-run after a short wait typically succeeds once the service recovers.
+**crt.sh sometimes times out or errors — is that a problem?** crt.sh occasionally
+returns 429/502/503 under load. The actor retries both crt.sh JSON endpoints with
+jittered backoff and honours `Retry-After`; a re-run after the service recovers
+usually succeeds.
 
-**What's the difference between `byDomain` and `subdomainsOnly`?**  `byDomain` returns full certificate records (one per certificate). `subdomainsOnly` distills those certificates down to just the unique host names, giving you a clean subdomain list.
+**How fresh is the data?** CT logs are updated continuously as CAs issue
+certificates, so crt.sh reflects new certificates within minutes to hours. CT data
+is historical: a host in the logs may no longer resolve, and a certificate may
+have been revoked or expired.
 
-**How fresh is the data?**  Certificate Transparency logs are updated continuously as CAs issue certificates, so crt.sh reflects newly issued certificates within minutes to hours.
+**Why are some fields missing?** crt.sh omits `entry_timestamp` on some older
+records and may omit `common_name`; those fields are simply left out rather than
+filled with placeholders.
 
-**Is there a limit on how many records I get?**  Use `maxItems` (1–5000) to cap output. Popular domains can have thousands of logged certificates.
+**How many records can I get?** `maxItems` caps output at 1–5000. crt.sh itself
+caps a single search at 10,000 rows. Subdomain mode automatically merges extra
+issuer slices when that cap is hit, but a single issuer with more than 10,000 rows
+can still be partial; the actor tells you in the status message when the cap is
+hit. Certificate modes request at most 5,000 rows, so the cap rarely matters there.
 
-**Is this affiliated with crt.sh or Sectigo?**  No. This actor reads crt.sh's public Certificate Transparency search and is not affiliated with or endorsed by crt.sh or Sectigo.
+**Why are only some certificates downloaded as PEM?** PEM mode makes one extra
+crt.sh request per certificate, so it is capped at the first 100 emitted
+certificates to stay within crt.sh's rate limits. Lower `maxItems` or split large
+runs if you need fingerprints for a specific subset.
+
+**Is this affiliated with crt.sh or Sectigo?** No. This actor reads crt.sh's
+public Certificate Transparency search and is not affiliated with or endorsed by
+crt.sh or Sectigo.

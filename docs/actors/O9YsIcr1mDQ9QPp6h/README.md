@@ -4,103 +4,98 @@
 
 # Currys UK Product Pricing & Spec Sheet Scraper
 
-Currys is the UK's largest electronics retailer, with full technical
-specifications and live pricing published on every product page. This
-actor pulls that detail by keyword search, by category (laptops, TVs,
-washing machines, games consoles, phones, appliances, and more), by the
-Perks & Offers deals page, or by a list of product URLs you already
-have.
+Currys is the UK and Ireland's big-box electronics retailer, with live
+pricing, promotions and full technical specifications on every product page.
+This actor turns keyword searches, category pages, or a list of URLs into
+structured product records: prices, was-prices, discounts, offers, finance,
+care plans, ratings, customer reviews, specs, images, stock and product codes.
 
 ## What this actor does
 
-- Searches products by keyword, browses one of 21 Currys categories (or
-  the offers page), or fetches specific product/category URLs directly.
-- Returns full product detail for every result: price, was-price and
-  promotion window, save amount, monthly payment option, rating, review
-  count, description, key features, and a full specification table.
-- Reports product codes (SKU, GTIN/EAN, MPN) and availability across
-  delivery and Click & Collect channels.
-- Filters by brand, minimum/maximum price, minimum rating, or a free-text
-  keyword match against name/brand/description/category.
-- Empty fields (for example a missing was-price or rating) are omitted
-  from the record rather than written as null.
+- Searches one or many keywords, browses 26 Currys categories, or fetches
+  product/category/search URLs directly.
+- Works in the **United Kingdom** (`currys.co.uk`, GBP) and **Ireland**
+  (`currys.ie`, EUR) with the same record shape.
+- Uses Currys' own sorting (best match, price, rating, newest) and native
+  price filter, then applies your brand, price, rating, stock and keyword
+  filters to the final records.
+- **Fast overview mode** (`fetchDetails: false`) reads listing tiles only;
+  **detail mode** (default) adds the full spec table, description, gallery and
+  energy rating from each product page.
+- Optionally adds each product's **customer reviews** (rating, text, author,
+  location, date) from Currys' public Feefo feed in both markets.
+- Reads the product data layer for **promotions, finance terms (amount, APR,
+  months) and care plans**.
+- Deduplicates products across queries and URLs, and omits empty fields
+  instead of writing nulls.
 
 ## Output per product
 
-- `productId` — Currys product id (e.g. `10292723`)
+- `productId` — Currys product id (e.g. `10292843`)
+- `productCode` — the shorter code printed on the page (e.g. `428513`)
 - `name`, `brand`, `color`
-- `price` — current selling price (GBP)
-- `currency` — `GBP`
-- `wasPrice`, `wasPriceFrom`, `wasPriceTo` — previous price and its promotion window (when shown)
-- `saveAmount` — displayed saving vs. was-price
-- `monthlyPrice`, `monthlyTermMonths` — monthly payment option shown on the page
-- `rating`, `reviewCount` — Currys customer ratings (via Feefo)
-- `availability` — `inStock` / `outOfStock`
-- `availabilityChannels[]` — per-channel status: delivery vs. collect in store, stock status/type
-- `priceValidUntil` — offer validity date
-- `sku`, `gtin13`, `mpn` — product codes
-- `category`, `categoryPath[]` — Currys category and breadcrumb
-- `description` — product marketing description
-- `keyFeatures[]` — feature bullets shown on the product page
-- `specifications[]` — full technical-specification table (`section`, `name`, `value`)
-- `images[]` — product image URLs (media.currys.biz CDN)
-- `imageUrl` — listing-tile thumbnail image, when the product was reached via search/category browsing
-- `sourceUrl` — canonical product page
+- `price`, `currency` (`GBP` / `EUR`)
+- `wasPrice`, `wasPriceFrom`, `wasPriceTo`, `saveAmount`, `discountPercent`
+- `monthlyPrice`, `monthlyTermMonths`, `financeOffers[]` (`amount`, `apr`,
+  `termMonths`, `currency`)
+- `offers[]` — promotion, voucher and bundle text shown with the product
+- `carePlans[]` — extended-care options (`name`, `price`, `currency`,
+  `termMonths` when stated)
+- `rating`, `reviewCount`, `reviews[]` (when `fetchReviews` is on)
+- `priceHistory[]`, `previousPrice`, `priceChangePercent` (when `trackPriceHistory` is on)
+- `availability` (`inStock` / `outOfStock`), `inStock`,
+  `availabilityChannels[]` (delivery vs collection, stock status)
+- `priceValidUntil`
+- `sku`, `gtin13`, `mpn` — product identifiers
+- `category`, `categoryPath[]`
+- `description`, `keyFeatures[]`, `specifications[]` (`section`, `name`,
+  `value`), `energyRating` when the spec table publishes one
+- `images[]`, `imageUrl`, `sourceUrl`, `searchUrl`, `country`
 - `recordType: "product"`, `scrapedAt`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `search` | `search` / `browseByCategory` / `byUrl` |
-| `searchQuery` | string | `macbook` | Keyword query (mode=search) |
-| `category` | string | – | Category dropdown (mode=browseByCategory) |
-| `productUrls` | array | – | Product or category page URLs (mode=byUrl; duplicates deduped) |
-| `brand` | string | – | Brand filter dropdown (Samsung, Apple, Sony, LG, Bosch, Dyson…) |
-| `minPrice` | number | – | Minimum price in £ (0–100000) |
-| `maxPrice` | number | – | Maximum price in £ (0–100000) |
-| `minRating` | number | – | Minimum customer rating (0–5) |
-| `containsKeyword` | string | – | Keep only products whose name/brand/description/category contains the text |
-| `maxItems` | int | `50` | Hard cap (1–1000) |
-| `proxyConfiguration` | object | Apify AUTO | Optional — engaged automatically only if Currys blocks direct access |
+| `mode` | select | `search` | `search` / `browseByCategory` / `byUrl` |
+| `searchQueries` | stringList | `["macbook"]` | One or more keywords (mode=search) |
+| `category` | select | – | Category to browse (mode=browseByCategory) |
+| `productUrls` | stringList | – | Product, category or search URLs (mode=byUrl) |
+| `country` | select | `uk` | `uk` (GBP) or `ie` (EUR) |
+| `sortBy` | select | `bestMatch` | Best match, price low/high, rating, newest |
+| `brand` | text | – | Case-insensitive brand filter |
+| `minPrice`, `maxPrice` | number | – | Price range in the selected market's currency |
+| `minRating` | number | – | Minimum rating (0–5); unrated products are excluded |
+| `containsKeyword` | text | – | Match name, brand, description, category or features |
+| `inStockOnly` | boolean | `false` | Keep only products Currys marks available |
+| `fetchDetails` | boolean | `true` | Off = fast tile-only overview |
+| `fetchReviews` | boolean | `false` | Add customer reviews when published |
+| `maxReviews` | integer | `20` | Reviews per product when enabled (1–100) |
+| `trackPriceHistory` | boolean | `false` | Save price observations across runs |
+| `priceHistoryLimit` | integer | `10` | Recent observations kept per product (2–50) |
+| `maxItems` | integer | `50` | Hard cap across all queries/URLs (1–10000) |
+| `maxPages` | integer | `0` | Listing pages per source; 0 = until the source ends |
+| `proxyConfiguration` | proxy | – | Optional; Apify proxy is engaged automatically only after a block |
 
-### Example: search with price + rating filters
+Old saved tasks that send `searchQuery` (singular) still run: the actor maps
+that key onto `searchQueries` in code. All existing output fields keep their
+names and meanings.
+
+### Example: compare Apple laptops, on sale, sorted by price
 
 ```json
 {
   "mode": "search",
-  "searchQuery": "macbook",
+  "searchQueries": ["macbook", "macbook air"],
   "brand": "Apple",
-  "minPrice": 800,
   "maxPrice": 1500,
-  "minRating": 4.5,
-  "maxItems": 20
-}
-```
-
-### Example: browse a category
-
-```json
-{
-  "mode": "browseByCategory",
-  "category": "washingMachines",
-  "brand": "Bosch",
-  "containsKeyword": "heat pump",
+  "sortBy": "priceLowToHigh",
+  "inStockOnly": true,
   "maxItems": 30
 }
 ```
 
-### Example: everything discounted on the offers page
-
-```json
-{
-  "mode": "browseByCategory",
-  "category": "offers",
-  "maxItems": 100
-}
-```
-
-### Example: fetch specific products by URL
+### Example: spec sheet + reviews for a few products
 
 ```json
 {
@@ -108,28 +103,65 @@ have.
   "productUrls": [
     "https://www.currys.co.uk/products/apple-macbook-pro-14-2025-m5-512-gb-ssd-space-black-10292723.html",
     "https://www.currys.co.uk/products/lg-series-4-ai-direct-drive-f4c510gbtn1-10-kg-washing-machine-slate-grey-10254403.html"
-  ]
+  ],
+  "fetchDetails": true,
+  "fetchReviews": true,
+  "maxReviews": 10
+}
+```
+
+### Example: Irish TV prices, overview mode
+
+```json
+{
+  "mode": "browseByCategory",
+  "category": "oledTvs",
+  "country": "ie",
+  "fetchDetails": false,
+  "maxItems": 40
 }
 ```
 
 ## Use cases
 
-- **Price monitoring** — track Currys prices and was-price promotion windows over time
-- **Competitor price intelligence** — compare Currys pricing against other UK retailers
-- **Product catalogue enrichment** — bulk-build product databases with specs, codes (EAN/MPN) and images
-- **Deal alerts** — watch the offers page for discounted electronics
-- **Retail analytics** — analyse ratings, review counts and brand mix per category
+- **Price monitoring** — schedule runs and diff `price`, `wasPrice`,
+  `discountPercent` and `offers` over time.
+- **Competitor price intelligence** — compare Currys UK and Ireland pricing
+  against other retailers with `gtin13`/`mpn` joins.
+- **Product catalogue enrichment** — bulk-build feeds with specs, images,
+  energy ratings and product codes.
+- **Deal alerts** — watch `offers[]`, `wasPrice` and `discountPercent`.
+- **Review monitoring** — collect review text and ratings for sentiment.
 
 ## FAQ
 
-**What data does Currys publish?** Each product page carries the product name, price, promotional was-price, ratings (via Feefo), description, key features, a full technical-specifications table, product codes and images. The actor extracts all of it.
+**What data does Currys publish?** Each product page carries the name, price,
+promotional was-price and window, offers, finance terms, care plans, ratings,
+description, key features, a technical-specification table, energy rating,
+product codes and images. The actor extracts all of it.
 
-**How fresh is the data?** Every run reads the live product pages, so prices, availability and promotions are exactly what currys.co.uk shows at run time. Prices change frequently — schedule runs to track changes.
+**Do I need a proxy?** No. The actor normally runs directly. If Currys
+temporarily blocks the request, it retries with a warmed session and falls back
+to an Apify proxy automatically. You never have to configure one.
 
-**Do I need to configure a proxy?** No, the actor normally runs without one; the optional `proxyConfiguration` input is only used if Currys temporarily blocks direct access.
+**Why are some fields missing on some products?** Products differ: discontinued
+items show no price, some items have no reviews, was-price or energy label, and
+not every product offers finance or care plans. Empty fields are omitted — a
+missing field means Currys does not publish it for that product.
 
-**Why are some fields missing on some products?** Products differ: discontinued items show no price, items without reviews show no rating, and not all products have a was-price. Empty fields are omitted rather than padded — a missing field genuinely means Currys doesn't display that data for the product.
+**Are reviews available in Ireland?** Yes, where Currys publishes them. The Irish
+and UK sites share the same Feefo review feed, so `reviews[]` is filled for both
+markets when a product has reviews; products without reviews omit the field.
 
-**Does this include in-store stock?** The actor reports the availability channels Currys publishes on the page (delivery and Click & Collect status). Per-store stock levels require a postcode lookup on Currys' own checker and are not available server-side.
+**Does this include in-store stock by postcode?** No. The actor reports the
+availability channels Currys publishes on the product page (delivery and Click
+& Collect status). Per-store stock needs a postcode lookup on Currys' own
+checker, which is outside this product-record actor.
 
-**Is this affiliated with Currys?** No — this is a third-party actor that reads publicly published Currys web pages.
+**Does it remember prices between runs?** Yes, if `trackPriceHistory` is on.
+Each observation is stored in a named key-value store and the record returns
+`priceHistory[]`, `previousPrice` and `priceChangePercent` on later runs. Every
+record also carries `scrapedAt` and the current price.
+
+**Is this affiliated with Currys?** No — this is a third-party actor that reads
+public Currys web pages.

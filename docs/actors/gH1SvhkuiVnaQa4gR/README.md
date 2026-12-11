@@ -4,177 +4,204 @@
 
 # Das Telefonbuch German Business Finder by Trade & City
 
-Das Telefonbuch grew out of Germany's printed Gelbe Seiten tradition and now runs as an
-online lookup indexed by Branche (trade) and Ort (place). Give this actor a trade and a
-German city, town, or postcode and it hands back every matching listing's name, address,
-phone number, star rating, and live open/closed flag — and will walk into a business's own
-profile page for you when you need its GPS position, a day-by-day schedule, or an email
-address.
+Das Telefonbuch is Germany's phone book: a national directory of businesses filed under a
+Branche (trade) and Ort (place), plus a residential section for private numbers. This actor
+turns those public pages into clean records — names, addresses, phone/fax/mobile, emails,
+websites, ratings with their review sources, weekly opening hours, coordinates, and profile
+details — without a login, cookie, or API key.
 
-## What this actor does
+It can search one trade in one town, sweep many trades across many cities in a single run,
+look up who owns a phone number, or scrape pages you already filtered on the site.
 
-- Runs a `search` query against a trade-plus-city pair, or switches to `detail` mode to pull
-  specific business profile URLs you already have on hand
-- Offers 40+ ready-made Branche categories, with a `customCategory` escape hatch for anything
-  not on the list
-- Orders matches by relevance, star rating, or alphabetically, and can be narrowed to
-  currently-open businesses, a minimum star count, or "has at least one review"
-- Round-trips German umlauts and ß correctly on both the query side and the result side
-- Opening a business's profile (via `fetchDetails` or `detail` mode) adds coordinates, a
-  structured weekly schedule, its complete category list, and advertised services
-- Nothing comes back blank: a field DasTelefonbuch never published for that listing is left
-  out of the record entirely
+## What it can do
 
-## Output per business
-
-- `name` — the listed business name
-- `category` — primary trade shown on the results card (`mode=search`)
-- `categories[]` — the business's full self-listed category set (profile fetch only)
-- `rating`, `reviewCount` — DasTelefonbuch's star average out of 5 and how many reviews support it
-- `street`, `zipCode`, `city`, `district` — postal address components
-- `latitude`, `longitude` — coordinate pair read off the business's own profile page
-- `isOpenNow` — whether the search card currently shows a green "open" indicator
-- `openingHours[]` — per-day schedule as `{day, open, close}` entries, present only when the
-  profile publishes machine-readable hours
-- `openingHoursText` — the same schedule collapsed into one readable line
-- `phone`, `fax`, `email`, `website`, `logoUrl`
-- `isPremiumListing` — true when the card is marked as a paid "Premium" placement
-- `services[]` — advertised "Dienstleistungen"; `searchKeywords[]` — the business's own tag
-  list (both profile fetch only)
-- `searchCategory`, `searchCity` — the trade/city you queried (`mode=search`)
-- `sourceUrl` — direct link to the listing on dastelefonbuch.de
-- `recordType: "business"`, `scrapedAt`
+- **Trade + place search.** Type German trades, business names, or surnames and one or more
+  cities, districts, postcodes, or states. Every term is combined with every location.
+- **Business, person, or both.** Person entries return names, addresses, phone/mobile numbers,
+  and coordinates where the directory publishes them.
+- **Nationwide search.** Leave the locations list empty to search all of Germany.
+- **Reverse phone lookup.** Give it German landline or mobile numbers and get the matching
+  directory entries — the same public reverse search the site offers.
+- **Paste URLs.** Feed it result pages, Branchen pages, profile pages, or reverse-lookup URLs;
+  it recognises the type and paginates result pages for you.
+- **Full profiles.** Turn on profile fetching for emails, fax, mobile, coordinates, opening
+  hours (including closed days), services, search keywords, descriptions, social links, and
+  per-source ratings and recent reviews.
+- **Filters that behave.** Sort by relevance, rating, or name; keep only open-now businesses,
+  rated businesses, or a minimum star count. The star filter is enforced both on the site and
+  in the output.
+- **Clean records.** Nothing blank or null is written: a field the directory doesn't publish
+  for a listing is omitted from that row.
 
 ## Input
 
-| Field | Type | Default | Description |
+| Field | Type | Default | What it does |
 |---|---|---|---|
-| `mode` | string | `search` | `search` to query a trade and city, or `detail` to fetch specific profile URLs |
-| `category` | string (select) | `Klempner` | Choose a built-in Branche, or set it to `custom` and use `customCategory` (mode=search) |
-| `customCategory` | string | – | Free-text trade not on the curated list, e.g. `Fensterreinigung`; overrides `category` when set (mode=search) |
-| `city` | string | `Berlin` | German city, town, or postcode to search (mode=search) |
-| `sortBy` | string (select) | `relevance` | `relevance`, `rating` (best first), or `name` (A-Z) |
-| `openNowOnly` | boolean | `false` | Keep only businesses flagged as currently open |
-| `ratedOnly` | boolean | `false` | Keep only businesses with at least one review (skipped when `minRating` is set) |
-| `minRating` | string (select) | – (no minimum) | Keep only businesses rated at least `1`-`5` stars |
-| `fetchDetails` | boolean | `false` | Visit each business's profile page for coordinates, hours, and full category list (slower) |
-| `businessUrls` | array | – | DasTelefonbuch profile URLs to fetch directly (mode=detail) |
-| `maxItems` | int | `50` | Cap on the number of records returned (1-1000) |
+| `mode` | select | `search` | `search`, `reversePhone`, or `urls` |
+| `searchTerms` | string list | `["Klempner"]` | Trades, business names, or surnames; all are combined with every location |
+| `locations` | string list | `["Berlin"]` | Cities, districts (`Berlin--Mitte`), postcodes, or states; empty = nationwide |
+| `searchType` | select | `all` | `all`, `business`, or `person` |
+| `sortBy` | select | `relevance` | `relevance`, `rating`, or `name` |
+| `openNowOnly` | boolean | `false` | Keep businesses the site reports as open now |
+| `ratedOnly` | boolean | `false` | Keep only businesses with at least one rating |
+| `minRating` | select | – | `1`–`5` star floor; overrides `ratedOnly` |
+| `fetchDetails` | boolean | `false` | Open each profile for the full contact and review data |
+| `incremental` | boolean | `false` | Emit only new/changed listings compared with the previous run of the same search |
+| `stateKey` | string | `""` (derived) | Name for the saved monitoring baseline (use one per tracked search) |
+| `emitUnchanged` | boolean | `false` | Incremental only: also output unchanged listings |
+| `emitExpired` | boolean | `false` | Incremental only: also output listings that disappeared |
+| `searchUrls` | request list | – | Search, Branchen, profile, or reverse-lookup URLs (mode `urls`) |
+| `phoneNumbers` | string list | – | Numbers to look up (mode `reversePhone`) |
+| `maxItems` | integer | `50` | Hard cap across all searches (1–1000) |
+| `maxPagesPerSearch` | integer | `50` | Page cap per search (20 listings per page) |
 
-### Example: plumbers in Berlin
+Saved tasks that still send the old fields (`category`, `customCategory`, `city`,
+`businessUrls`, or `mode: "detail"`) keep working: the actor maps them onto the new fields
+when the new ones are absent.
+
+## Examples
+
+**Plumbers in Berlin, 50 rows:**
 
 ```json
 {
   "mode": "search",
-  "category": "Klempner",
-  "city": "Berlin",
+  "searchTerms": ["Klempner"],
+  "locations": ["Berlin"],
   "maxItems": 50
 }
 ```
 
-### Example: top-rated restaurants in Munich with full profiles
+**Dentists and tax advisors across Munich, Hamburg and Cologne, with full profiles:**
 
 ```json
 {
   "mode": "search",
-  "customCategory": "Restaurant",
-  "city": "München",
-  "sortBy": "rating",
+  "searchTerms": ["Zahnarzt", "Steuerberater"],
+  "locations": ["München", "Hamburg", "Köln"],
   "fetchDetails": true,
-  "ratedOnly": true,
-  "maxItems": 30
+  "maxItems": 200
 }
 ```
 
-### Example: lawyers currently open in Cologne, alphabetical
+**Private phone-book entries for a surname:**
 
 ```json
 {
   "mode": "search",
-  "category": "Rechtsanwalt",
-  "city": "Köln",
-  "sortBy": "name",
-  "openNowOnly": true,
+  "searchTerms": ["Schmidt"],
+  "locations": ["Berlin"],
+  "searchType": "person",
   "maxItems": 100
 }
 ```
 
-### Example: 4+ star electricians in Hamburg with profile data
+**Who owns these numbers?**
 
 ```json
 {
-  "mode": "search",
-  "category": "Elektroinstallation",
-  "city": "Hamburg",
-  "minRating": "4",
-  "fetchDetails": true,
-  "maxItems": 40
+  "mode": "reversePhone",
+  "phoneNumbers": ["030 43666177", "+49 30 8527162"],
+  "maxItems": 20
 }
 ```
 
-### Example: fetch one profile directly
+**Scrape a result page you already filtered on the site:**
 
 ```json
 {
-  "mode": "detail",
-  "businessUrls": [
+  "mode": "urls",
+  "searchUrls": [
+    { "url": "https://www.dastelefonbuch.de/Suche?kw=Zahnarzt&ci=Berlin" }
+  ],
+  "maxItems": 100
+}
+```
+
+**A single profile:**
+
+```json
+{
+  "mode": "urls",
+  "searchUrls": [
     { "url": "https://adresse.dastelefonbuch.de/Berlin/1-Klempner-Wolfgang-Barthelt-Berlin-Heiligenseestr.html" }
   ]
 }
 ```
 
+## Output per listing
+
+Core fields:
+
+- `name`, `entryId`, `entryType` (`business` or `person`), `recordType`
+- `address` (one line), `street`, `zipCode`, `city`, `district`, `country`
+- `phone`, `fax`, `mobile`, `additionalPhones[]`
+- `email`, `emails[]` (when more than one), `website`, `socialProfiles[]` (`{platform, url}`)
+- `category`, `categories[]`, `cuisine` (restaurant cuisine, when published)
+- `rating`, `reviewCount`, `reviewSources[]`
+  (`{source, rating, reviewCount, url}`), `recentReviews[]`
+  (`{author, date, source, rating, text}`)
+- `openingHours[]` (`{day, open, close}` per slot), `openingHoursText`, `closedDays[]`,
+  `openStatusText`, `isOpenNow`
+- `latitude`, `longitude`, `logoUrl`, `isPremiumListing`
+- `description`, `foundingYear`, `targetGroups[]`, `searchKeywords[]`, `services[]`
+- `searchCategory`, `searchCity`, `searchPhone`, `position`, `pageUrl`
+- `sourceUrl`, `lastUpdated`, `scrapedAt`
+- `changeType` (`NEW`, `UPDATED`, `UNCHANGED`, `EXPIRED`) — incremental runs only
+
+Conditional fields simply don't appear when the directory doesn't publish them for a listing.
+
 ## Use cases
 
-- **Tradespeople sourcing** — pull every plumber, electrician, or locksmith in a city before
-  requesting quotes
-- **Local SEO audits** — check how a client's listing compares to competitors on the same
-  search results page
-- **Service coverage mapping** — see which towns in a region already have multiple providers
-  for a given trade
-- **Outreach list building** — turn a Branche-and-city combination into a contactable prospect
-  list with phone and website
-- **Appointment-availability screening** — combine `openNowOnly` with a trade search to find
-  who's reachable right now
+- Build trade-and-city prospect lists for outreach, with phone, email, and website.
+- Check how a client's listing compares with nearby competitors on rating and review volume.
+- Map service coverage: which towns have how many plumbers, dentists, or lawyers.
+- Verify or enrich CRM rows with the directory's current address and contact data.
+- Identify unknown callers with the reverse phone lookup.
+- Research local markets with structured opening hours, services, and categories.
 
 ## FAQ
 
-**Where does this data come from?**
-Publicly viewable search-result and business-profile pages on dastelefonbuch.de. No login or
-API key is used.
+**Where does the data come from?**
+Publicly visible search-result and profile pages on dastelefonbuch.de. No account, login, or
+API key is used, and the actor does not need cookies from you.
 
-**Is this run by DasTelefonbuch?**
-No — it's an independent tool that reads pages anyone can open in a browser; it has no
-relationship with DasTelefonbuch.
+**Is this run by Das Telefonbuch?**
+No. It is an independent tool that reads the same public pages a browser shows.
 
-**A business has no phone number or website — is that a bug?**
-No. DasTelefonbuch only shows contact details a business chose to publish, and a rating only
-appears once someone has left one. Missing values are dropped from the record rather than
-sent through as empty strings.
+**Why is a phone number, email, or opening-hours field missing for some rows?**
+The directory only publishes what each business supplied. Missing values are omitted, never
+sent as null or an empty string.
 
-**What separates `category` from `categories`?**
-`category` is the one trade shown on the results card you searched. `categories` only
-appears once a profile is opened (`fetchDetails` or `detail` mode) and lists everything the
-business has tagged itself with, which is often a longer list.
+**How many results can one search return?**
+DasTelefonbuch shows roughly 10-20 listings per page and caps a search at 50 pages, so about
+500-1,000 records per trade-plus-place query. For more, split the location by district (for
+example `Berlin--Mitte`, `Berlin--Pankow`) or by postcode and run several searches. The actor
+detects the cap and says so in the run status message.
 
-**Does `city` have to be an exact city name?**
-No — postal codes work just as well as city or town names.
+**Why don't I see contact persons or managing directors?**
+The directory's public pages do not expose a contact-person block, so this actor does not
+invent one. Names of owners/managing directors are not available from this source.
 
-**Where do the coordinates come from?**
-`latitude`/`longitude` are read straight off the business's profile page, so they only appear
-when that page gets visited (`fetchDetails: true` in search mode, or always in `detail`
-mode).
+**What is the difference between `rating` and `reviewSources`?**
+`rating` is the overall score shown for the listing. `reviewSources` breaks it down by source
+(Google, Yelp, golocal, 11880, speisekarte.de, and others) with each source's own score, review
+count, and link.
 
-**Why isn't `fetchDetails` on by default?**
-Each profile visit is an extra page load per result. Switch it on when the run needs
-coordinates, the full category list, services, the search-keyword list, or an email address.
+**Why does `fetchDetails` cost more time?**
+It opens one extra page per result. Turn it on when you need email, fax, coordinates, hours,
+services, or review details; leave it off for fast list building.
 
-**`minRating` vs. `ratedOnly` — what's the actual difference?**
-`ratedOnly` only requires one review, of any star count. `minRating` is a floor — it drops
-anything below the chosen star count, using DasTelefonbuch's own filter. Use `minRating` for a
-quality bar instead of just presence of reviews.
+**Does the actor need a proxy?**
+You don't configure anything. On the Apify platform the actor uses its automatic proxy and a
+headless browser; locally it runs without a proxy. No proxy input is needed.
 
-**How is the email address found?**
-DasTelefonbuch renders it in an obfuscated form on the profile page specifically to block
-scrapers; this actor decodes it the same way a browser would. Only available with
-`fetchDetails: true` in search mode, or always in `detail` mode, and only if the business
-published one at all.
+**How does incremental monitoring work?**
+Turn on `incremental` and keep the same `stateKey` (or let it derive from the search). The first
+run emits everything as `NEW`; later runs emit only new or changed listings as `NEW`/`UPDATED`.
+Set `emitUnchanged` or `emitExpired` to see stable or disappeared listings too. The baseline is
+stored in a named Actor key-value store, so scheduled runs keep their history.
+
+**What about `minRating` versus `ratedOnly`?**
+`ratedOnly` only requires that a rating exists, at any score. `minRating` sets a floor and drops
+anything below it.

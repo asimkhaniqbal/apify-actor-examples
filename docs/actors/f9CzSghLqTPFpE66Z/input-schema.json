@@ -1,5 +1,5 @@
 {
-  "description": "Search Rust crates on crates.io, lookup by name, browse by category/keyword, or fetch reverse dependencies.",
+  "description": "Search or browse Rust crates on crates.io, look up exact crates, list direct or reverse dependencies, fetch version history, owners, user profiles and 90-day download trends.",
   "properties": {
     "category": {
       "default": "",
@@ -7,17 +7,17 @@
       "editor": "select",
       "enum": [
         "",
+        "api-bindings",
         "accessibility",
         "aerospace",
         "algorithms",
-        "api-bindings",
         "artificial-intelligence",
         "asynchronous",
         "authentication",
         "automotive",
         "caching",
-        "command-line-interface",
         "command-line-utilities",
+        "command-line-interface",
         "compilers",
         "compression",
         "computer-vision",
@@ -25,8 +25,8 @@
         "config",
         "cryptography",
         "data-structures",
-        "database",
         "database-implementations",
+        "database",
         "date-and-time",
         "development-tools",
         "email",
@@ -36,11 +36,11 @@
         "external-ffi-bindings",
         "filesystem",
         "finance",
+        "gui",
         "game-development",
         "game-engines",
         "games",
         "graphics",
-        "gui",
         "hardware-support",
         "internationalization",
         "localization",
@@ -63,22 +63,22 @@
         "value-formatting",
         "virtualization",
         "visualization",
-        "wasm",
-        "web-programming"
+        "web-programming",
+        "wasm"
       ],
       "enumTitles": [
         "(any)",
+        "API bindings",
         "Accessibility",
         "Aerospace",
         "Algorithms",
-        "API bindings",
         "Artificial intelligence",
         "Asynchronous",
         "Authentication",
         "Automotive",
         "Caching",
+        "Command line utilities",
         "Command-line interface",
-        "Command-line utilities",
         "Compilers",
         "Compression",
         "Computer vision",
@@ -86,8 +86,8 @@
         "Configuration",
         "Cryptography",
         "Data structures",
-        "Database interfaces",
         "Database implementations",
+        "Database interfaces",
         "Date and time",
         "Development tools",
         "Email",
@@ -97,11 +97,11 @@
         "External FFI bindings",
         "Filesystem",
         "Finance",
+        "GUI",
         "Game development",
         "Game engines",
         "Games",
         "Graphics",
-        "GUI",
         "Hardware support",
         "Internationalization (i18n)",
         "Localization (L10n)",
@@ -124,8 +124,8 @@
         "Value formatting",
         "Virtualization",
         "Visualization",
-        "WebAssembly",
-        "Web programming"
+        "Web programming",
+        "WebAssembly"
       ],
       "title": "Category (mode=byCategory or filter)",
       "type": "string"
@@ -148,6 +148,20 @@
       "title": "Crate names (mode=byCrates)",
       "type": "array"
     },
+    "includeCrateDetails": {
+      "default": false,
+      "description": "Fetch each crate's detail record (one extra request per crate) to fill categories, categoryTitles, keywords, license, rustVersion, edition, crateSizeBytes and trustpubOnly.",
+      "prefill": false,
+      "title": "Include crate details (categories, keywords, license, MSRV, size)",
+      "type": "boolean"
+    },
+    "includeDownloadHistory": {
+      "default": false,
+      "description": "Fetch each crate's daily downloads for the last 90 days (one extra request per crate) and emit downloadsLast90Days plus a dailyDownloads series.",
+      "prefill": false,
+      "title": "Include 90-day download history",
+      "type": "boolean"
+    },
     "includeOwners": {
       "default": false,
       "description": "Fetch and emit owner users + teams per crate. Adds two extra API calls per crate.",
@@ -157,7 +171,7 @@
     },
     "includeVersions": {
       "default": false,
-      "description": "Fetch and emit the full version list per crate (up to 50 versions). Adds one extra API call per crate.",
+      "description": "Fetch the version list per crate (all versions, or up to `maxVersions`). Adds one extra API call per crate.",
       "prefill": false,
       "title": "Include version history",
       "type": "boolean"
@@ -198,6 +212,15 @@
       "title": "Max version count",
       "type": "integer"
     },
+    "maxVersions": {
+      "default": 50,
+      "description": "Cap for `includeVersions` and `versionWatch`. 0 means every published version.",
+      "maximum": 5000,
+      "minimum": 0,
+      "prefill": 50,
+      "title": "Max versions per crate",
+      "type": "integer"
+    },
     "minDownloads": {
       "description": "Drop crates with fewer all-time downloads than this.",
       "maximum": 10000000000,
@@ -221,7 +244,7 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch. `search` is a free-text query; `byCrates` looks up exact crate names; `byCategory` / `byKeyword` browse a taxonomy slug; `userCrates` lists everything published by a single crates.io user; `reverseDeps` lists crates that depend on a given crate (great for ecosystem analysis).",
+      "description": "What to fetch. `search` is a free-text query (leave `searchQuery` empty to browse the whole registry); `byCrates` looks up exact crate names; `byCategory` / `byKeyword` browse a taxonomy slug; `userCrates` lists everything published by a single crates.io user; `userProfile` returns one user's profile; `versionWatch` emits new versions since the previous run with the same `stateKey`; `reverseDeps` lists crates that depend on a given crate; `dependencies` lists a crate version's direct dependencies.",
       "editor": "select",
       "enum": [
         "search",
@@ -229,7 +252,10 @@
         "byCategory",
         "byKeyword",
         "userCrates",
-        "reverseDeps"
+        "userProfile",
+        "versionWatch",
+        "reverseDeps",
+        "dependencies"
       ],
       "enumTitles": [
         "Search crates",
@@ -237,15 +263,25 @@
         "Browse by category",
         "Browse by keyword",
         "List a user's published crates",
-        "Reverse dependencies of a crate"
+        "User profile",
+        "Watch crates for new versions",
+        "Reverse dependencies of a crate",
+        "Direct dependencies of a crate version"
       ],
       "prefill": "search",
       "title": "Mode",
       "type": "string"
     },
+    "onlyNewVersions": {
+      "default": true,
+      "description": "Compare against the state saved under `stateKey` and emit only versions not seen before. Turn off to emit every considered version with an `isNew` flag.",
+      "prefill": true,
+      "title": "Only emit new versions (mode=versionWatch)",
+      "type": "boolean"
+    },
     "searchQuery": {
       "default": "tokio",
-      "description": "Free-text query passed to the crates.io search API.",
+      "description": "Free-text query passed to the crates.io search API. Leave empty in `search` mode to browse the whole registry in the chosen sort order.",
       "editor": "textfield",
       "prefill": "tokio",
       "title": "Search query (mode=search)",
@@ -276,9 +312,23 @@
       "type": "string"
     },
     "sourceCrate": {
-      "description": "Crate name whose reverse dependencies you want to list (e.g. `clap`, `rand`, `regex`). Note: a few extremely popular crates (e.g. `serde`, `serde_json`, `tokio`) cause the upstream reverse_dependencies endpoint to return 500 / time out; pick a smaller crate.",
+      "description": "Crate name (or crates.io URL) used by `reverseDeps` and `dependencies` modes (e.g. `clap`, `rand`, `regex`).",
       "editor": "textfield",
-      "title": "Source crate (mode=reverseDeps)",
+      "title": "Source crate (mode=reverseDeps/dependencies)",
+      "type": "string"
+    },
+    "sourceVersion": {
+      "description": "Exact version whose direct dependencies to list (e.g. `1.0.219`). Leave empty to use the crate's default (latest stable) version.",
+      "editor": "textfield",
+      "title": "Source version (mode=dependencies)",
+      "type": "string"
+    },
+    "stateKey": {
+      "default": "default",
+      "description": "Named Apify key-value store suffix for the version-watch memory. Runs with the same key share progress; use a different key for another watch list.",
+      "editor": "textfield",
+      "prefill": "default",
+      "title": "Version-watch state key",
       "type": "string"
     },
     "updatedSinceDays": {

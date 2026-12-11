@@ -1,153 +1,73 @@
 {
-  "description": "Search DasTelefonbuch.de (German business directory) listings by category and city, or fetch full business profiles by direct URL.",
+  "description": "Search DasTelefonbuch.de (German business and residential directory) by trade or name and location, look up phone numbers, or fetch profiles from URLs.",
   "properties": {
-    "businessUrls": {
-      "default": [],
-      "description": "Direct DasTelefonbuch business profile URLs to fetch, e.g. https://adresse.dastelefonbuch.de/&lt;city&gt;/&lt;id-slug&gt;.html. Use the 'sourceUrl' field from search results.",
-      "editor": "requestListSources",
-      "items": {
-        "properties": {
-          "url": {
-            "description": "DasTelefonbuch business profile URL.",
-            "title": "URL",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "prefill": [],
-      "title": "Business profile URLs (mode=detail)",
-      "type": "array"
+    "emitExpired": {
+      "default": false,
+      "description": "Incremental only: also output listings that disappeared since the previous run (tagged EXPIRED).",
+      "prefill": false,
+      "title": "Emit expired listings",
+      "type": "boolean"
     },
-    "category": {
-      "default": "Klempner",
-      "description": "Business category to search for. Pick a common category from the list, or choose 'Custom category' and type your own in the field below (mode=search).",
-      "editor": "select",
-      "enum": [
-        "custom",
-        "Klempner",
-        "Restaurant",
-        "Rechtsanwalt",
-        "Zahnarzt",
-        "Arzt",
-        "Allgemeinarzt",
-        "Friseur",
-        "Hotel",
-        "Elektroinstallation",
-        "Dachdecker",
-        "Maler",
-        "Steuerberater",
-        "Immobilien",
-        "Gartenbau",
-        "Bestatter",
-        "Physiotherapie",
-        "Tierarzt",
-        "Apotheke",
-        "Optiker",
-        "Fahrschule",
-        "Kfz-Werkstatt",
-        "Gebäudereinigung",
-        "Umzugsunternehmen",
-        "Bäckerei",
-        "Metzgerei",
-        "Kosmetikstudio",
-        "Massage",
-        "Fitnessstudio",
-        "Sanitärinstallation",
-        "Heizung",
-        "Schreiner",
-        "Fenster",
-        "Kanalreinigung",
-        "Rohrreinigung",
-        "Kammerjäger",
-        "Logopädie",
-        "Bauunternehmen",
-        "Notar",
-        "Architekt",
-        "Versicherungsmakler",
-        "Nachhilfe"
-      ],
-      "enumTitles": [
-        "Custom category (type below)",
-        "Klempner (Plumber)",
-        "Restaurant",
-        "Rechtsanwalt (Lawyer)",
-        "Zahnarzt (Dentist)",
-        "Arzt (Doctor)",
-        "Allgemeinarzt (General practitioner)",
-        "Friseur (Hairdresser)",
-        "Hotel",
-        "Elektroinstallation (Electrician)",
-        "Dachdecker (Roofer)",
-        "Maler (Painter)",
-        "Steuerberater (Tax advisor)",
-        "Immobilien (Real estate)",
-        "Gartenbau (Landscaping)",
-        "Bestatter (Funeral home)",
-        "Physiotherapie (Physiotherapy)",
-        "Tierarzt (Veterinarian)",
-        "Apotheke (Pharmacy)",
-        "Optiker (Optician)",
-        "Fahrschule (Driving school)",
-        "Kfz-Werkstatt (Car repair)",
-        "Gebäudereinigung (Building cleaning)",
-        "Umzugsunternehmen (Moving company)",
-        "Bäckerei (Bakery)",
-        "Metzgerei (Butcher)",
-        "Kosmetikstudio (Beauty salon)",
-        "Massage",
-        "Fitnessstudio (Gym)",
-        "Sanitärinstallation (Sanitary installation)",
-        "Heizung (Heating)",
-        "Schreiner (Carpenter)",
-        "Fenster (Windows)",
-        "Kanalreinigung (Sewer cleaning)",
-        "Rohrreinigung (Pipe cleaning)",
-        "Kammerjäger (Pest control)",
-        "Logopädie (Speech therapy)",
-        "Bauunternehmen (Construction company)",
-        "Notar (Notary)",
-        "Architekt (Architect)",
-        "Versicherungsmakler (Insurance broker)",
-        "Nachhilfe (Tutoring)"
-      ],
-      "prefill": "Klempner",
-      "title": "Category (Branche)",
-      "type": "string"
-    },
-    "city": {
-      "default": "Berlin",
-      "description": "German city, town, or postal code to search in, e.g. 'Berlin', 'München', 'Köln', 'Hamburg' (mode=search).",
-      "editor": "textfield",
-      "prefill": "Berlin",
-      "title": "City / location (Ort)",
-      "type": "string"
-    },
-    "customCategory": {
-      "description": "Free-text Branche/category not in the curated list above, e.g. 'Fensterreinigung' or 'Yoga-Studio' (mode=search). Takes priority over 'Category' when set.",
-      "editor": "textfield",
-      "title": "Custom category (overrides selection above)",
-      "type": "string"
+    "emitUnchanged": {
+      "default": false,
+      "description": "Incremental only: also output listings that have not changed since the previous run (tagged UNCHANGED).",
+      "prefill": false,
+      "title": "Emit unchanged listings",
+      "type": "boolean"
     },
     "fetchDetails": {
       "default": false,
-      "description": "For each search result, also visit its business profile page to collect precise coordinates, opening hours text, and the full list of categories. Slower (mode=search).",
+      "description": "Open each result's profile page for email, fax, coordinates, opening hours, services, review sources and full contact details. Slower and uses more requests.",
       "prefill": false,
-      "title": "Fetch full business profiles",
+      "sectionCaption": "Details",
+      "title": "Fetch full profiles",
       "type": "boolean"
+    },
+    "incremental": {
+      "default": false,
+      "description": "Compare the run with the previous run of the same search and emit only new or changed listings. State is stored in the Actor key-value store.",
+      "prefill": false,
+      "sectionCaption": "Monitoring",
+      "title": "Incremental monitoring",
+      "type": "boolean"
+    },
+    "locations": {
+      "default": [
+        "Berlin"
+      ],
+      "description": "German cities, districts or postcodes, e.g. Berlin, München, Köln, 10115, Berlin--Mitte. Leave empty for a nationwide search.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [
+        "Berlin"
+      ],
+      "title": "Locations (city, district, postcode or state)",
+      "type": "array"
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on the number of business records to return.",
+      "description": "Hard cap on the number of records returned across all searches.",
       "maximum": 1000,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 3,
+      "sectionCaption": "Limits",
       "title": "Max items",
+      "type": "integer"
+    },
+    "maxPagesPerSearch": {
+      "default": 50,
+      "description": "Stop each individual search after this many result pages (roughly 10-20 listings per page). DasTelefonbuch itself caps a search at 50 pages.",
+      "maximum": 50,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max result pages per search",
       "type": "integer"
     },
     "minRating": {
       "default": "",
-      "description": "Only return businesses rated at least this many stars, e.g. '4' for 4.0+ (mode=search). Applied both server-side (via DasTelefonbuch's own rating filter) and as a client-side safety check.",
+      "description": "Keep only businesses rated at least this many stars. Applied server-side and checked again in the output.",
       "editor": "select",
       "enum": [
         "",
@@ -171,37 +91,105 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch: search a category + city, or fetch full business profiles from direct URLs.",
+      "description": "What to do: search by trade/name + location, look up phone numbers, or fetch search/profile URLs directly.",
       "editor": "select",
       "enum": [
         "search",
+        "reversePhone",
+        "urls",
         "detail"
       ],
       "enumTitles": [
-        "Search by category & city",
-        "Fetch business profiles by URL"
+        "Search by trade/name + location",
+        "Reverse phone lookup",
+        "Fetch URLs (search results or profiles)",
+        "Fetch profile URLs (legacy alias)"
       ],
       "prefill": "search",
+      "sectionCaption": "Search",
       "title": "Mode",
       "type": "string"
     },
     "openNowOnly": {
       "default": false,
-      "description": "Only return businesses that are currently open (mode=search).",
+      "description": "Keep only businesses the site reports as currently open (business searches).",
       "prefill": false,
       "title": "Open now only",
       "type": "boolean"
     },
+    "phoneNumbers": {
+      "default": [],
+      "description": "German phone numbers to look up, e.g. 030 43666177 or +49 30 43666177. Used with mode = 'Reverse phone lookup'.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Phone numbers (reverse lookup)",
+      "type": "array"
+    },
     "ratedOnly": {
       "default": false,
-      "description": "Only return businesses that have at least one customer rating (mode=search). Ignored when 'Minimum rating' below is set.",
+      "description": "Keep only businesses that have at least one customer rating. Ignored when 'Minimum rating' is set.",
       "prefill": false,
       "title": "Only businesses with ratings",
       "type": "boolean"
     },
+    "searchTerms": {
+      "default": [
+        "Klempner"
+      ],
+      "description": "One or more German trades, business names or surnames, e.g. Klempner, Zahnarzt, Restaurant, Rechtsanwalt, Steuerberater, Schmidt. Every term is combined with every location below.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [
+        "Klempner"
+      ],
+      "title": "Search terms (trades, business names or surnames)",
+      "type": "array"
+    },
+    "searchType": {
+      "default": "all",
+      "description": "Search businesses, private persons, or both. Person results contain names, addresses and phone numbers only.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "business",
+        "person"
+      ],
+      "enumTitles": [
+        "Both businesses and persons",
+        "Businesses only",
+        "Private persons only"
+      ],
+      "prefill": "all",
+      "title": "Listing type",
+      "type": "string"
+    },
+    "searchUrls": {
+      "default": [],
+      "description": "Paste DasTelefonbuch search-result URLs (e.g. https://www.dastelefonbuch.de/Suche?kw=Zahnarzt&ci=Berlin), Branchen URLs, profile URLs, or reverse-lookup URLs. Used with mode = 'Fetch URLs'.",
+      "editor": "requestListSources",
+      "items": {
+        "properties": {
+          "url": {
+            "description": "DasTelefonbuch URL.",
+            "title": "URL",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "prefill": [],
+      "sectionCaption": "Batch URLs & phone lookup",
+      "title": "Search or profile URLs",
+      "type": "array"
+    },
     "sortBy": {
       "default": "relevance",
-      "description": "How to order search results (mode=search).",
+      "description": "How to order the matches.",
       "editor": "select",
       "enum": [
         "relevance",
@@ -215,6 +203,14 @@
       ],
       "prefill": "relevance",
       "title": "Sort order",
+      "type": "string"
+    },
+    "stateKey": {
+      "default": "",
+      "description": "Optional name for the saved baseline. Leave empty to derive it from the search settings. Use different names to track separate searches independently.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Monitoring state name",
       "type": "string"
     }
   },

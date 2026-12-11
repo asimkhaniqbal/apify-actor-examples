@@ -4,143 +4,197 @@
 
 # crates.io Rust Package Explorer: Deps, Owners & Versions
 
-crates.io is the official registry for Rust packages, with full metadata
-on every published crate. This actor searches or browses that registry —
-by keyword, exact name, category, tag, publishing user, or reverse
-dependency — and returns each crate's downloads, versions, license,
-repository, and optional owner and version-history detail.
+crates.io is the official registry for Rust crates. This actor reads its public
+API directly — no API key, no login, no browser — and turns the registry into
+structured dataset rows: crate metadata, version history, direct and reverse
+dependency edges, owner teams, user profiles and 90-day download trends.
 
-## What this actor does
+## Modes
 
-- Searches the crate catalog by free-text query, or looks up exact crate names directly.
-- Browses crates by one of 58 categories or by a keyword tag.
-- Lists every crate published by a given crates.io user, or every crate that depends on a given source crate (reverse dependencies).
-- Sorts by relevance, alphabetical order, recent updates, recent (90-day) downloads, all-time downloads, or newest first, and filters by download range, version-count range, or days since last update.
-- Optionally fetches each crate's full version history or its owner users and teams.
-- Empty fields (for example a crate with no homepage or no repository) are omitted from the record rather than written as null.
+| Mode | What you get |
+| --- | --- |
+| `search` | Free-text crate search, optionally narrowed by category and keyword. Leave the query empty to browse the whole registry in the chosen sort order. |
+| `byCrates` | Exact crates by name or crates.io URL. |
+| `byCategory` | Every crate in one of the 58 crates.io categories. |
+| `byKeyword` | Every crate tagged with a keyword. |
+| `userCrates` | Everything published by one crates.io user, sorted as you choose. |
+| `userProfile` | One user's profile (display name, avatar, GitHub page, account creation). |
+| `versionWatch` | New versions since the previous run with the same `stateKey`; each row carries `isNew`. |
+| `reverseDeps` | Crates that depend on a source crate, with the consumed version, requirement, kind and downloads. |
+| `dependencies` | Direct dependencies of one crate version (defaults to the latest stable version), with requirements, kinds, features and targets. |
+
+Sort search-like modes by `relevance`, `alphabetical`, `recent-updates`,
+`recent-downloads`, `downloads` or `new`. All performance filters (all-time and
+90-day downloads, version count, update age, substring) apply to crate rows in
+every mode.
 
 ## Output per crate
 
-- `id`, `name` — the crate's name
-- `description` — short description from the crate's `Cargo.toml`
-- `homepage`, `documentation`, `repository` — project links, when published
-- `downloads`, `recentDownloads` — all-time and 90-day download counts
-- `maxVersion`, `maxStableVersion`, `newestVersion`, `defaultVersion` — version pointers
-- `versionCount` — total number of published versions
-- `yanked` — true if the latest version has been yanked
-- `categories`, `categoryTitles` — category slugs and their human-readable names
-- `keywords` — keyword tags
-- `createdAt`, `updatedAt` — first-publish and latest-update timestamps
-- `exactMatch` — whether the search query matched this crate's name exactly
-- `badges` — crate badges, when set
-- `links` — absolute URLs to upstream sub-resources (versions, owners, etc.)
-- `crateUrl`, `docsRsUrl` — the crate's crates.io and docs.rs pages
-- `versions` — per-version detail when `includeVersions` is enabled: `num`, `crate`, `downloads`, `yanked`, `yankMessage`, `license`, `crateSize`, `publishedAt`, `rustVersion`, `edition`, `checksum`, `hasLib`, `binNames`, `features`, `publishedBy`, `downloadUrl`, `versionUrl`
-- `owners` — `{ users, teams }` lists, when `includeOwners` is enabled
-- `recordType` — `crate`, or `reverseDependency` for `reverseDeps` mode
-- `scrapedAt` — ISO 8601 timestamp of extraction
+- `id`, `name`, `description`, `crateUrl`, `docsRsUrl` — identity and links
+- `homepage`, `documentation`, `repository` — project links when published
+- `downloads`, `recentDownloads` — all-time and trailing-90-day totals
+- `downloadsLast90Days`, `dailyDownloads` — the day-by-day series (with
+  `includeDownloadHistory`), summed exactly like the crate page
+- `versionCount`, `maxVersion`, `maxStableVersion`, `newestVersion`,
+  `defaultVersion` — version pointers
+- `license`, `rustVersion`, `edition`, `crateSizeBytes` — from the default
+  version (with `includeCrateDetails`)
+- `categories`, `categoryTitles`, `keywords` — taxonomy (with `includeCrateDetails`)
+- `yanked`, `trustpubOnly`, `exactMatch`
+- `createdAt`, `updatedAt`, `scrapedAt`
+- `badges`, `links` — upstream badge data and absolute API links
+- `versions` — full version list when `includeVersions` is on: version number,
+  downloads, yank flag, licence, crate size, publish date, MSRV, edition,
+  checksum, library/binary names, features, publisher and download URL
+- `owners` — `{ users, teams }` when `includeOwners` is on
+- `recordType` — `crate`, `dependency`, `reverseDependency` or `userProfile`
 
-### `reverseDeps` mode output
+### Dependency rows
 
-Each record describes a *consumer* crate that depends on your source
-crate: `name`, `crateUrl`, `versionNum`, `requirement`, `kind`
-(normal/dev/build), `optional`, `defaultFeatures`, `features`, `target`,
-`consumerDownloads`, `license`, `publishedAt`, `description`,
-`rustVersion`, `edition`, `repository`, `homepage`, `documentation` —
-each from the consumer's matching published version — plus `sourceCrate`
-naming the crate you queried.
+`dependencies` and `reverseDeps` emit one flat row per edge: `name`,
+`crateUrl`, `requirement`, `kind` (`normal`/`dev`/`build`), `optional`,
+`defaultFeatures`, `features`, `target`, plus `sourceCrate` (and
+`sourceVersion` in direct-dependency mode). Reverse-dependency rows add the
+consumer's version (`versionNum`), version downloads (`consumerVersionDownloads`)
+and crate downloads (`consumerDownloads`), licence, description, repository,
+homepage, documentation, MSRV, edition and publish date.
+
+### User profile rows
+
+`login`, `name`, `avatar`, `url`, `createdAt`, `githubUsernameMatches`,
+`recordType: "userProfile"`.
+
+### Version-watch rows
+
+One row per version with `crate`, `num`, `downloads`, `yanked`, `license`,
+`crateSize`, `publishedAt`, `rustVersion`, `edition`, `checksum`, `hasLib`,
+`binNames`, `features`, `publishedBy`, `downloadUrl`, `versionUrl`, `isNew`,
+`recordType: "version"`. State lives in a named key-value store on your account
+(`crates-io-version-watch-<stateKey>`), so a scheduled run with the same key
+returns only versions it has not reported before.
+
+Empty values are omitted at every depth — the dataset never contains `null`,
+`""`, `[]` or `{}` fields.
 
 ## Input
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `mode` | string (select) | `search` | `search`, `byCrates`, `byCategory`, `byKeyword`, `userCrates`, or `reverseDeps`. |
-| `searchQuery` | string | `tokio` | Free-text query (mode=`search`). |
-| `crateNames` | array | `[]` | Exact crate names to look up (mode=`byCrates`). |
-| `category` | string (select) | – | One of 58 category slugs (mode=`byCategory`, or to narrow `search`). |
-| `keyword` | string | – | A keyword tag (mode=`byKeyword`, or to narrow `search`). |
-| `userLogin` | string | – | crates.io/GitHub username whose crates to list (mode=`userCrates`). |
-| `sourceCrate` | string | – | Crate whose reverse dependencies to list (mode=`reverseDeps`). |
-| `sortBy` | string (select) | `relevance` | `relevance`, `alphabetical`, `recent-updates`, `recent-downloads`, `downloads`, or `new`. |
+| `mode` | string (select) | `search` | One of the nine modes above. |
+| `searchQuery` | string | `tokio` | Free-text query. Empty in `search` mode browses the whole registry. |
+| `crateNames` | array | `[]` | Exact names or crate URLs (`byCrates`). |
+| `category` | string (select) | – | One of the 58 category slugs; also narrows `search`. |
+| `keyword` | string | – | Keyword tag; also narrows `search`. |
+| `userLogin` | string | – | crates.io/GitHub login for `userCrates` and `userProfile`. |
+| `sourceCrate` | string | – | Source crate for `reverseDeps` and `dependencies`. |
+| `sourceVersion` | string | – | Version for `dependencies`; empty uses the latest stable version. |
+| `sortBy` | string (select) | `relevance` | Search order. |
 | `minDownloads` / `maxDownloads` | integer | – | All-time download bounds. |
 | `minRecentDownloads` / `maxRecentDownloads` | integer | – | 90-day download bounds. |
-| `minVersionCount` / `maxVersionCount` | integer | – | Published version-count bounds. |
-| `updatedSinceDays` | integer | – | Only keep crates updated within this many days. |
-| `containsKeyword` | string | – | Case-insensitive substring filter on name/description/id/keywords. |
-| `includeVersions` | boolean | `false` | Fetch the full version history per crate (up to 50 versions). |
-| `includeOwners` | boolean | `false` | Fetch owner users and teams per crate. |
-| `maxItems` | integer | `20` | Hard cap on emitted records (1-5000). |
+| `minVersionCount` / `maxVersionCount` | integer | – | Published-version bounds. |
+| `updatedSinceDays` | integer | – | Keep crates updated within this many days. |
+| `containsKeyword` | string | – | Case-insensitive substring on name/description/id/keywords. |
+| `includeVersions` | boolean | `false` | Fetch version history. |
+| `maxVersions` | integer | `50` | Version-history/watch cap; `0` means all versions. |
+| `onlyNewVersions` | boolean | `true` | `versionWatch` emits only unseen versions; off emits all with `isNew`. |
+| `stateKey` | string | `default` | Named version-watch memory; runs with the same key share progress. |
+| `includeOwners` | boolean | `false` | Fetch owner users and teams. |
+| `includeCrateDetails` | boolean | `false` | Fetch categories, keywords, licence, MSRV, edition and size per crate. |
+| `includeDownloadHistory` | boolean | `false` | Fetch the 90-day daily download series per crate. |
+| `maxItems` | integer | `20` | Hard cap on emitted records (1–5000). |
 
-### Example: most-downloaded async-runtime crates
+### Examples
+
+Most-downloaded async crates:
 
 ```json
-{
-  "mode": "byCategory",
-  "category": "asynchronous",
-  "sortBy": "downloads",
-  "maxItems": 25
-}
+{ "mode": "byCategory", "category": "asynchronous", "sortBy": "downloads", "maxItems": 25 }
 ```
 
-### Example: specific crates with full version and owner detail
+Browse the registry's newest crates:
+
+```json
+{ "mode": "search", "searchQuery": "", "sortBy": "new", "maxItems": 100 }
+```
+
+A crate with the full metadata surface:
 
 ```json
 {
   "mode": "byCrates",
   "crateNames": ["serde", "tokio", "clap"],
   "includeVersions": true,
-  "includeOwners": true
+  "maxVersions": 0,
+  "includeOwners": true,
+  "includeCrateDetails": true,
+  "includeDownloadHistory": true
 }
 ```
 
-### Example: reverse dependencies of a crate
+Direct dependencies of a specific version:
 
 ```json
-{
-  "mode": "reverseDeps",
-  "sourceCrate": "clap",
-  "maxItems": 200
-}
+{ "mode": "dependencies", "sourceCrate": "serde", "sourceVersion": "1.0.219" }
 ```
 
-### Example: a user's published crates, most downloaded first
+Reverse dependencies of a crate:
+
+```json
+{ "mode": "reverseDeps", "sourceCrate": "clap", "maxItems": 500 }
+```
+
+A maintainer's published crates and profile:
+
+```json
+{ "mode": "userCrates", "userLogin": "dtolnay", "sortBy": "downloads", "maxItems": 100 }
+```
+
+```json
+{ "mode": "userProfile", "userLogin": "dtolnay" }
+```
+
+Watch crates for new releases (run on a schedule with the same `stateKey`):
 
 ```json
 {
-  "mode": "userCrates",
-  "userLogin": "dtolnay",
-  "sortBy": "downloads",
-  "maxItems": 100
+  "mode": "versionWatch",
+  "crateNames": ["serde", "tokio", "clap"],
+  "maxVersions": 20,
+  "stateKey": "rust-stack"
 }
 ```
 
 ## Use cases
 
-- **Dependency research** — see every crate that depends on a library before changing its public API.
-- **Ecosystem surveys** — pull the top crates in a category like `wasm`, `database`, or `cryptography` by downloads.
-- **Maintainer tracking** — list everything a specific crates.io user has published.
-- **Supply-chain review** — fetch owners and version history for crates you're considering adding as a dependency.
-- **Trend watching** — sort by recent downloads or recent updates to see what's actively growing.
+- **Dependency audits** — see what a version requires and what depends on it before an upgrade.
+- **Ecosystem surveys** — rank crates by downloads in a category, or watch 90-day trends.
+- **Supply-chain review** — pull owners, MSRV, edition, licence and full version history.
+- **Maintainer tracking** — list a user's crates and profile in one run.
+- **Discovery** — browse the whole registry by newest, most downloaded or recently updated.
 
-## FAQ
+## Data source and reliability
 
-**Do I need a crates.io API key?**
-No, this actor reads crates.io's public registry data, which doesn't require authentication.
+- All data comes from crates.io's official public API (`https://crates.io/api/v1`). No API key, cookies or proxy are needed.
+- Requests are paced to respect crates.io's one-request-per-second guidance; `429` responses are retried after the server's `Retry-After` delay.
+- Search pagination follows the API's own cursor, so runs do not silently stop at an arbitrary page.
+- The actor sends a descriptive `User-Agent` and only reads public endpoints.
 
-**Why does `reverseDeps` sometimes fail for a crate?**
-A handful of extremely popular crates (e.g. `serde_json`, `tokio`) can make the upstream reverse-dependency lookup error out due to the sheer size of the result; pick a smaller or more specific source crate if this happens.
+## FAQ and limits
 
-**Why is version history limited to 50 versions?**
-It caps payload size for widely-published crates; `includeVersions` returns the 50 most recent versions per crate.
+**Do I need a crates.io account?** No.
 
-**What's the difference between `downloads` and `recentDownloads`?**
-`downloads` is the crate's all-time download count; `recentDownloads` covers only the last 90 days, which is more useful for spotting currently active crates.
+**How deep can a search go?** crates.io caps relevance-sorted results at the first 1,000. Other sort orders page much deeper (the actor reports the source total and a clear status message when the cap is hit). Narrow the query or switch the sort to go further.
 
-**Why are `homepage` or `repository` missing for some crates?**
-Those fields are only included when the crate's maintainer actually published them; the field is left off the record otherwise.
+**How many reverse dependencies can I get?** crates.io returns at most about 20,000 rows per crate (page 300 is rejected for performance). The actor stops with a status message that names the source total when it reaches the cap.
 
-**Can I combine a category and a keyword filter?**
-`category` and `keyword` are each primary filters for their own browse modes, but both can also be set alongside `search` mode to narrow a keyword search further.
+**How far back do download numbers go?** All-time and 90-day totals are always included. `dailyDownloads` gives the 90 daily buckets the API exposes; a longer series is not public.
 
-**Is this affiliated with crates.io or the Rust Foundation?**
-No. This actor reads crates.io's public registry data and is not affiliated with or endorsed by crates.io or the Rust Foundation.
+**Why is a version list shorter than the crate page?** Only when `maxVersions` is set above 0. Set it to `0` to return every published version.
+
+**Do `license`, `rustVersion`, `edition` and `crateSizeBytes` describe the crate or a version?** The default (latest stable) version. Use `includeVersions` for per-version values.
+
+**Can the actor watch for new versions between runs?** Yes — use `mode=versionWatch` with a stable `stateKey` on a schedule. The first run records a baseline; later runs emit only versions published since the previous run. Use a different `stateKey` for a different watch list.
+
+**Why are some fields missing on some crates?** crates.io only carries what maintainers published — for example, a crate may have no homepage, repository or licence. Missing values are omitted, never filled with placeholders.
+
+**Is this affiliated with crates.io or the Rust Foundation?** No. It reads the public registry API and is not endorsed by either.

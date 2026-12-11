@@ -1,14 +1,30 @@
 {
-  "description": "Fetch live and historical cryptocurrency data from CryptoCompare. Choose a mode: topCoins (default), historicalPrice, exchangeRankings, or coinDetails.",
+  "description": "Scrape live crypto rankings, daily/hourly OHLCV candles, exchange rankings, exchange markets and coin metadata. No API key or login required.",
   "properties": {
     "currency": {
       "default": "USD",
-      "description": "Currency to quote prices in.",
+      "description": "Prices, market caps and volumes are quoted in this currency. USD fields are always included when the source provides a USD quote.",
       "editor": "select",
       "enum": [
         "USD",
         "EUR",
         "GBP",
+        "JPY",
+        "KRW",
+        "CNY",
+        "INR",
+        "BRL",
+        "CAD",
+        "AUD",
+        "CHF",
+        "PLN",
+        "TRY",
+        "RUB",
+        "UAH",
+        "NGN",
+        "HKD",
+        "SGD",
+        "NZD",
         "BTC",
         "ETH"
       ],
@@ -16,82 +32,170 @@
         "US Dollar (USD)",
         "Euro (EUR)",
         "British Pound (GBP)",
+        "Japanese Yen (JPY)",
+        "South Korean Won (KRW)",
+        "Chinese Yuan (CNY)",
+        "Indian Rupee (INR)",
+        "Brazilian Real (BRL)",
+        "Canadian Dollar (CAD)",
+        "Australian Dollar (AUD)",
+        "Swiss Franc (CHF)",
+        "Polish Zloty (PLN)",
+        "Turkish Lira (TRY)",
+        "Russian Ruble (RUB)",
+        "Ukrainian Hryvnia (UAH)",
+        "Nigerian Naira (NGN)",
+        "Hong Kong Dollar (HKD)",
+        "Singapore Dollar (SGD)",
+        "New Zealand Dollar (NZD)",
         "Bitcoin (BTC)",
         "Ethereum (ETH)"
       ],
       "prefill": "USD",
-      "title": "Quote Currency",
+      "sectionCaption": "3. Coins and filters",
+      "title": "Quote currency",
+      "type": "string"
+    },
+    "exchangeId": {
+      "default": "",
+      "description": "Exchange for the Exchange Markets mode, e.g. binance, coinbase, kraken. Names and CoinPaprika URLs are accepted.",
+      "editor": "textfield",
+      "prefill": "binance",
+      "title": "Exchange ID or name",
       "type": "string"
     },
     "historyDays": {
       "default": 30,
-      "description": "Number of daily OHLCV candles to fetch (1–2000).",
+      "description": "Lookback window in days for Historical Price (1-2000). For hourly candles, 30 days means up to 720 candles before Max Items caps them.",
       "editor": "number",
       "maximum": 2000,
       "minimum": 1,
       "prefill": 30,
-      "title": "History Days (historicalPrice only)",
+      "title": "History days",
       "type": "integer"
+    },
+    "includeMarketDetails": {
+      "default": false,
+      "description": "Enrich the Top Coins ranking with CoinGecko's 24h high/low, circulating supply, fully diluted valuation and ATH fields for the top 250 coins. Off keeps the run on one data request.",
+      "prefill": false,
+      "title": "Add 24h high/low and circulating supply",
+      "type": "boolean"
+    },
+    "includeOutliers": {
+      "default": false,
+      "description": "When off, Exchange Markets drops pairs the source flags as outliers (wash-trading suspects).",
+      "prefill": false,
+      "title": "Include outlier markets",
+      "type": "boolean"
+    },
+    "interval": {
+      "default": "1d",
+      "description": "Candle size for Historical Price. History Days sets the lookback window; Max Items caps the total number of candles.",
+      "editor": "select",
+      "enum": [
+        "1d",
+        "4h",
+        "1h"
+      ],
+      "enumTitles": [
+        "Daily (1d)",
+        "Four hours (4h)",
+        "Hourly (1h)"
+      ],
+      "prefill": "1d",
+      "sectionCaption": "4. Historical OHLCV",
+      "title": "Candle interval",
+      "type": "string"
     },
     "maxItems": {
       "default": 50,
-      "description": "Maximum number of records to return (1–500).",
+      "description": "Hard cap on records pushed to the dataset. Top Coins supports up to 2000; historical candles and exchange markets can go higher.",
       "editor": "number",
-      "maximum": 500,
+      "maximum": 20000,
       "minimum": 1,
-      "prefill": 20,
-      "title": "Max Items",
+      "prefill": 1,
+      "sectionCaption": "6. Limits",
+      "title": "Max items",
       "type": "integer"
     },
     "mode": {
       "default": "topCoins",
-      "description": "What data to fetch.",
+      "description": "Pick what to scrape. Top Coins returns a ranked market table, Historical Price returns OHLCV candles, Exchange Rankings returns exchanges, Exchange Markets returns one exchange's trading pairs, Coin Details returns metadata and social links, Search Coins finds assets by name or ticker, and Market Overview returns global market stats.",
       "editor": "select",
       "enum": [
         "topCoins",
         "historicalPrice",
         "exchangeRankings",
-        "coinDetails"
+        "exchangeMarkets",
+        "coinDetails",
+        "searchCoins",
+        "marketOverview"
       ],
       "enumTitles": [
-        "Top Coins (by market cap or volume)",
-        "Historical Price (OHLCV daily series)",
-        "Exchange Rankings (top crypto exchanges)",
-        "Coin Details (metadata + live price for specific coins)"
+        "Top coins (ranked by market cap, volume or change)",
+        "Historical price (OHLCV candles)",
+        "Exchange rankings (volume and confidence score)",
+        "Exchange markets (trading pairs for one exchange)",
+        "Coin details (metadata, links and social stats)",
+        "Search coins (by name or ticker)",
+        "Market overview (global crypto stats)"
       ],
       "prefill": "topCoins",
+      "sectionCaption": "1. What to scrape",
       "title": "Mode",
+      "type": "string"
+    },
+    "searchQuery": {
+      "default": "",
+      "description": "Coin name or ticker for the Search Coins mode (e.g. solana, BTC, uniswap).",
+      "editor": "textfield",
+      "prefill": "bitcoin",
+      "sectionCaption": "5. Search and exchange markets",
+      "title": "Search query",
       "type": "string"
     },
     "sortBy": {
       "default": "market_cap",
-      "description": "Ranking metric for top coins.",
+      "description": "Ranking metric for the Top Coins mode. Missing values are placed last; rank sorts ascending.",
       "editor": "select",
       "enum": [
         "market_cap",
-        "volume_24h"
+        "volume_24h",
+        "rank",
+        "price_change_24h",
+        "price_change_7d",
+        "price_change_30d",
+        "market_cap_change_24h"
       ],
       "enumTitles": [
-        "Market Capitalisation",
-        "24h Trading Volume"
+        "Market capitalisation (high to low)",
+        "24h trading volume (high to low)",
+        "Market rank (1 first)",
+        "24h price change (high to low)",
+        "7d price change (high to low)",
+        "30d price change (high to low)",
+        "24h market-cap change (high to low)"
       ],
       "prefill": "market_cap",
-      "title": "Sort By (topCoins only)",
+      "sectionCaption": "2. Ranking options",
+      "title": "Sort Top Coins by",
       "type": "string"
     },
     "symbols": {
-      "description": "List of coin symbols to fetch details or history for. E.g. [\"BTC\", \"ETH\", \"SOL\"].",
+      "default": [],
+      "description": "Tickers (BTC, ETH, SOL), CoinPaprika IDs (btc-bitcoin), CoinGecko/CoinDesk URLs, or comma-separated text. Used by Historical Price and Coin Details; Top Coins ignores it and always returns the full ranking.",
       "editor": "stringList",
       "prefill": [
-        "BTC",
-        "ETH"
+        "BTC"
       ],
-      "title": "Coin Symbols (coinDetails / historicalPrice)",
+      "title": "Coin symbols or IDs",
       "type": "array"
     }
   },
-  "required": [],
+  "required": [
+    "mode"
+  ],
   "schemaVersion": 1,
-  "title": "CryptoCompare Market Data Scraper",
+  "title": "CryptoCompare Coin Rankings, OHLCV & Exchange Scores",
   "type": "object"
 }
