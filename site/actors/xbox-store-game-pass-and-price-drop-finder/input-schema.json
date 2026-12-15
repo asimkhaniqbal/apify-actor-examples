@@ -1,0 +1,342 @@
+{
+  "description": "Search the Xbox Store, browse the storefront, or fetch game detail by product ID.",
+  "properties": {
+    "ageRating": {
+      "default": "ANY",
+      "description": "Only keep games with this ESRB age rating. Applied server-side (narrows the SSR'd result page itself), so it can surface titles beyond the default top ~25.",
+      "editor": "select",
+      "enum": [
+        "ANY",
+        "EARLY_CHILDHOOD",
+        "EVERYONE",
+        "EVERYONE_10_PLUS",
+        "TEEN",
+        "MATURE_17_PLUS",
+        "ADULTS_ONLY_18_PLUS",
+        "RATING_PENDING",
+        "RATING_PENDING_LIKELY_MATURE",
+        "RATING_PENDING_LIKELY_TEEN",
+        "UNRATED"
+      ],
+      "enumTitles": [
+        "Any age rating",
+        "Early Childhood",
+        "Everyone",
+        "Everyone 10+",
+        "Teen",
+        "Mature 17+",
+        "Adults Only 18+",
+        "Rating Pending",
+        "Rating Pending (likely Mature 17+)",
+        "Rating Pending (likely Teen)",
+        "Unrated"
+      ],
+      "prefill": "ANY",
+      "title": "Age rating filter",
+      "type": "string"
+    },
+    "freeOnly": {
+      "default": false,
+      "description": "Only keep games that are currently free.",
+      "prefill": false,
+      "title": "Free games only",
+      "type": "boolean"
+    },
+    "genre": {
+      "default": "ANY",
+      "description": "Only keep games tagged with this genre.",
+      "editor": "select",
+      "enum": [
+        "ANY",
+        "Action & adventure",
+        "Card & board",
+        "Casino",
+        "Classics",
+        "Companion",
+        "Educational",
+        "Family & kids",
+        "Fighting",
+        "Multi-Player Online Battle Arena",
+        "Music",
+        "Other",
+        "Platformer",
+        "Puzzle & trivia",
+        "Racing & flying",
+        "Role playing",
+        "Shooter",
+        "Simulation",
+        "Sports",
+        "Strategy",
+        "Tools",
+        "Word"
+      ],
+      "enumTitles": [
+        "Any genre",
+        "Action & adventure",
+        "Card & board",
+        "Casino",
+        "Classics",
+        "Companion",
+        "Educational",
+        "Family & kids",
+        "Fighting",
+        "Multi-player online battle arena",
+        "Music",
+        "Other",
+        "Platformer",
+        "Puzzle & trivia",
+        "Racing & flying",
+        "Role playing",
+        "Shooter",
+        "Simulation",
+        "Sports",
+        "Strategy",
+        "Tools",
+        "Word"
+      ],
+      "prefill": "ANY",
+      "title": "Genre filter",
+      "type": "string"
+    },
+    "handheldCompatibility": {
+      "default": "ANY",
+      "description": "Only keep games with this handheld-device compatibility rating. Applied server-side.",
+      "editor": "select",
+      "enum": [
+        "ANY",
+        "HANDHELD_OPTIMIZED",
+        "MOSTLY_COMPATIBLE",
+        "UNSUPPORTED",
+        "NOT_TESTED"
+      ],
+      "enumTitles": [
+        "Any / no handheld filter",
+        "Handheld Optimized",
+        "Mostly Compatible",
+        "Unsupported",
+        "Not Tested"
+      ],
+      "prefill": "ANY",
+      "title": "Handheld compatibility filter",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 25,
+      "description": "Hard cap on emitted records. Note: `search`/`browse` return at most ~25 results per run (a single storefront page); use `byProductId` for larger batches by ID.",
+      "maximum": 100,
+      "minimum": 1,
+      "prefill": 25,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Drop games priced above this.",
+      "maximum": 500,
+      "minimum": 0,
+      "title": "Max price (USD)",
+      "type": "integer"
+    },
+    "minPrice": {
+      "description": "Drop games priced below this.",
+      "maximum": 500,
+      "minimum": 0,
+      "title": "Min price (USD)",
+      "type": "integer"
+    },
+    "minRating": {
+      "description": "Drop games with an average rating below this (1-5).",
+      "maximum": 5,
+      "minimum": 1,
+      "title": "Min average rating",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "browse",
+        "byProductId"
+      ],
+      "enumTitles": [
+        "Search games",
+        "Browse storefront",
+        "Lookup by product ID"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "multiplayerFeature": {
+      "default": "ANY",
+      "description": "Only keep games supporting this multiplayer feature. Applied server-side.",
+      "editor": "select",
+      "enum": [
+        "ANY",
+        "CROSS_PLATFORM_MULTIPLAYER",
+        "CROSS_PLATFORM_COOP",
+        "SINGLE_PLAYER",
+        "ONLINE_MULTIPLAYER",
+        "ONLINE_COOP",
+        "LOCAL_COOP",
+        "LOCAL_MULTIPLAYER"
+      ],
+      "enumTitles": [
+        "Any / no multiplayer filter",
+        "Cross-platform multiplayer",
+        "Cross-platform co-op",
+        "Single player",
+        "Online multiplayer",
+        "Online co-op",
+        "Local co-op",
+        "Local multiplayer"
+      ],
+      "prefill": "ANY",
+      "title": "Multiplayer feature filter",
+      "type": "string"
+    },
+    "onSaleOnly": {
+      "default": false,
+      "description": "Only keep games currently discounted. Applied server-side.",
+      "prefill": false,
+      "title": "On sale only",
+      "type": "boolean"
+    },
+    "platform": {
+      "default": "ANY",
+      "description": "Only keep games available on this platform.",
+      "editor": "select",
+      "enum": [
+        "ANY",
+        "XboxSeriesX|S",
+        "XboxOne",
+        "PC",
+        "Handheld",
+        "CloudGaming"
+      ],
+      "enumTitles": [
+        "Any platform",
+        "Xbox Series X|S",
+        "Xbox One",
+        "PC",
+        "Handheld",
+        "Cloud Gaming"
+      ],
+      "prefill": "ANY",
+      "title": "Platform filter",
+      "type": "string"
+    },
+    "productIds": {
+      "default": [],
+      "description": "Xbox Store product IDs, e.g. `9NP1P1WFS0LB` (found in a game's store URL: xbox.com/en-US/games/store/<slug>/<productId>).",
+      "editor": "stringList",
+      "prefill": [
+        "9NP1P1WFS0LB"
+      ],
+      "title": "Product IDs (mode=byProductId)",
+      "type": "array"
+    },
+    "searchQuery": {
+      "description": "Free-text game title or keyword to search for.",
+      "editor": "textfield",
+      "prefill": "halo",
+      "title": "Search query (mode=search)",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "MOST_POPULAR",
+      "description": "Sort order for the storefront browse listing.",
+      "editor": "select",
+      "enum": [
+        "RELEVANCE",
+        "RELEASE_DATE_DESC",
+        "MOST_POPULAR",
+        "PRICE_ASC",
+        "PRICE_DESC",
+        "MOST_WISHLISTED",
+        "DISCOUNT_DESC",
+        "TITLE_ASC",
+        "TITLE_DESC"
+      ],
+      "enumTitles": [
+        "Relevance",
+        "Release date: newest first",
+        "Most popular",
+        "Price: low to high",
+        "Price: high to low",
+        "Most wishlisted",
+        "Discount: high to low",
+        "Title: A-Z",
+        "Title: Z-A"
+      ],
+      "prefill": "MOST_POPULAR",
+      "title": "Sort by (mode=browse)",
+      "type": "string"
+    },
+    "subscription": {
+      "default": "ANY",
+      "description": "Only keep games included in this subscription (Game Pass tiers, EA Play, Ubisoft+). Applied server-side.",
+      "editor": "select",
+      "enum": [
+        "ANY",
+        "GAME_PASS_ULTIMATE",
+        "GAME_PASS_PREMIUM",
+        "GAME_PASS_ESSENTIAL",
+        "GAME_PASS_CONSOLE",
+        "GAME_PASS_PC",
+        "EA_PLAY",
+        "UBISOFT_PLUS"
+      ],
+      "enumTitles": [
+        "Any / no subscription filter",
+        "Game Pass Ultimate",
+        "Game Pass Premium",
+        "Game Pass Essential",
+        "Game Pass for Console",
+        "Game Pass for PC",
+        "EA Play",
+        "Ubisoft+"
+      ],
+      "prefill": "ANY",
+      "title": "Subscription filter",
+      "type": "string"
+    },
+    "technicalFeature": {
+      "default": "ANY",
+      "description": "Only keep games supporting this technical feature. Applied server-side.",
+      "editor": "select",
+      "enum": [
+        "ANY",
+        "XBOX_ONE_X_ENHANCED",
+        "OPTIMIZED_FOR_SERIES_X_S",
+        "SMART_DELIVERY",
+        "FOUR_K",
+        "HDR",
+        "SIXTY_FPS",
+        "ONE_TWENTY_FPS",
+        "RAY_TRACING"
+      ],
+      "enumTitles": [
+        "Any / no technical filter",
+        "Xbox One X Enhanced",
+        "Optimized for Xbox Series X|S",
+        "Smart Delivery",
+        "4K",
+        "HDR",
+        "60fps+",
+        "120fps",
+        "Ray tracing"
+      ],
+      "prefill": "ANY",
+      "title": "Technical feature filter",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Xbox Store Scraper Input",
+  "type": "object"
+}

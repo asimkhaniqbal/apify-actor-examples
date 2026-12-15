@@ -1,0 +1,257 @@
+{
+  "description": "Choose a mode, then optionally filter by group, pay, employment, growth outlook, education, experience, or training. All 343 Handbook occupations come from the official BLS OOH data.",
+  "properties": {
+    "entryLevelEducation": {
+      "description": "Keep only occupations with these typical entry-level education requirements. Leave empty for every level.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "Doctoral or professional degree",
+          "Master's degree",
+          "Bachelor's degree",
+          "Associate's degree",
+          "Postsecondary nondegree award",
+          "Some college, no degree",
+          "High school diploma or equivalent",
+          "No formal educational credential"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Entry-level education",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "keyword": {
+      "description": "Text to match against occupation titles, aliases, and short descriptions (mode=searchByKeyword). All words must match. E.g. 'nurse', 'software engineer', '3D animator'.",
+      "editor": "textfield",
+      "title": "Keyword",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Maximum number of occupation records to return (the Handbook has 343).",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 3,
+      "title": "Maximum records",
+      "type": "integer"
+    },
+    "maxMedianWage": {
+      "description": "Drop occupations whose median annual wage is above this amount. Occupations that publish only an hourly wage are compared using hourly × 2,080.",
+      "maximum": 500000,
+      "minimum": 0,
+      "title": "Maximum median annual wage (USD)",
+      "type": "integer"
+    },
+    "maxProjectedGrowthPercent": {
+      "description": "Drop occupations whose projected 10-year employment change is above this percent.",
+      "maximum": 100,
+      "minimum": -100,
+      "title": "Maximum projected growth (%)",
+      "type": "integer"
+    },
+    "minEmploymentCount": {
+      "description": "Drop occupations with fewer workers than this. Leave empty for no minimum.",
+      "maximum": 1000000000,
+      "minimum": 0,
+      "title": "Minimum employment",
+      "type": "integer"
+    },
+    "minMedianWage": {
+      "description": "Drop occupations whose median annual wage is below this amount. Occupations that publish only an hourly wage are compared using hourly × 2,080.",
+      "maximum": 500000,
+      "minimum": 0,
+      "sectionCaption": "Filters",
+      "title": "Minimum median annual wage (USD)",
+      "type": "integer"
+    },
+    "minProjectedGrowthPercent": {
+      "description": "Drop occupations whose projected 10-year employment change is below this percent. Negative values are allowed.",
+      "maximum": 100,
+      "minimum": -100,
+      "title": "Minimum projected growth (%)",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "allOccupations",
+      "description": "How to select occupations. 'All occupations' returns every Handbook occupation; the other modes narrow the set.",
+      "editor": "select",
+      "enum": [
+        "allOccupations",
+        "byOccupationGroup",
+        "byOccupationGroups",
+        "searchByKeyword",
+        "byOccupation",
+        "bySocCode"
+      ],
+      "enumTitles": [
+        "All occupations (343)",
+        "Browse one occupation group",
+        "Browse several occupation groups",
+        "Search by keyword or job title",
+        "Look up one occupation by URL, slug, SOC code, or OOH code",
+        "Look up by SOC code"
+      ],
+      "prefill": "allOccupations",
+      "sectionCaption": "Mode & selection",
+      "title": "Mode",
+      "type": "string"
+    },
+    "occupationGroups": {
+      "description": "One or more official BLS occupation groups (mode=byOccupationGroups). Leave empty to use the single group above.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "Architecture and Engineering",
+          "Arts and Design",
+          "Building and Grounds Cleaning",
+          "Business and Financial",
+          "Community and Social Service",
+          "Computer and Information Technology",
+          "Construction and Extraction",
+          "Education, Training, and Library",
+          "Entertainment and Sports",
+          "Farming, Fishing, and Forestry",
+          "Food Preparation and Serving",
+          "Healthcare",
+          "Installation, Maintenance, and Repair",
+          "Legal",
+          "Life, Physical, and Social Science",
+          "Management",
+          "Math",
+          "Media and Communication",
+          "Military",
+          "Office and Administrative Support",
+          "Personal Care and Service",
+          "Production",
+          "Protective Service",
+          "Sales",
+          "Transportation and Material Moving"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Occupation groups (multi-select)",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "occupationUrl": {
+      "description": "One occupation (mode=byOccupation). Paste a bls.gov/ooh URL, a path like /ooh/healthcare/registered-nurses.htm, a slug like registered-nurses, a SOC code like 29-1141, or an OOH code like B047.",
+      "editor": "textfield",
+      "title": "Occupation URL, slug, or code",
+      "type": "string"
+    },
+    "onTheJobTraining": {
+      "description": "Keep only occupations with these typical on-the-job training requirements. Leave empty for every level.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "Internship/residency",
+          "Apprenticeship",
+          "Long-term on-the-job training",
+          "Moderate-term on-the-job training",
+          "Short-term on-the-job training",
+          "None"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "On-the-job training",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "outlookCategories": {
+      "description": "Keep only occupations in these BLS growth categories. Leave empty for every category.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "Much faster than average",
+          "Faster than average",
+          "As fast as average",
+          "Slower than average",
+          "Little or no change",
+          "Decline"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Job outlook categories",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "socCodes": {
+      "description": "One or more Standard Occupational Classification codes (mode=bySocCode), e.g. 29-1141 or 15-1252. Hyphens and .00 suffixes are optional.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "SOC codes",
+      "type": "array"
+    },
+    "sortBy": {
+      "default": "title",
+      "description": "Order of records in the dataset.",
+      "editor": "select",
+      "enum": [
+        "title",
+        "medianAnnualWage",
+        "employmentCount",
+        "projectedGrowthPercent",
+        "annualJobOpenings",
+        "projectedEmploymentChange"
+      ],
+      "enumTitles": [
+        "Occupation title (A–Z)",
+        "Median annual wage",
+        "Employment count",
+        "Projected 10-year growth (%)",
+        "Annual job openings",
+        "Projected employment change (numeric)"
+      ],
+      "prefill": "title",
+      "sectionCaption": "Output",
+      "title": "Sort by",
+      "type": "string"
+    },
+    "sortDirection": {
+      "default": "asc",
+      "description": "Ascending or descending. Occupations missing the sort field are listed last.",
+      "editor": "select",
+      "enum": [
+        "asc",
+        "desc"
+      ],
+      "enumTitles": [
+        "Ascending (low → high, A → Z)",
+        "Descending (high → low, Z → A)"
+      ],
+      "prefill": "asc",
+      "title": "Sort direction",
+      "type": "string"
+    },
+    "workExperience": {
+      "description": "Keep only occupations with these typical prior-work-experience requirements. Leave empty for every level.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "5 years or more",
+          "Less than 5 years",
+          "None"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Work experience in a related occupation",
+      "type": "array",
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "BLS Occupational Outlook Handbook Scraper Input",
+  "type": "object"
+}

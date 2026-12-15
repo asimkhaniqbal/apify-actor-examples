@@ -1,0 +1,55 @@
+{
+  "description": "Fetch live aviation weather from the NOAA Aviation Weather Center: METAR observations, TAF forecasts, pilot reports (PIREP), and AIRMET/SIGMET advisories. No login, API key, cookies or proxy required.",
+  "properties": {
+    "hours": {
+      "default": 6,
+      "description": "How many hours back to fetch. Applies to METAR (observation age) and PIREP (report age). Ignored for TAF and AIRMET/SIGMET.",
+      "editor": "number",
+      "maximum": 72,
+      "minimum": 1,
+      "prefill": 6,
+      "title": "Lookback Hours",
+      "type": "integer"
+    },
+    "ids": {
+      "description": "One or more 4-letter ICAO airport/station codes, comma or space separated. Example: \"KJFK,KLAX,EGLL\". Required for METAR, TAF and PIREP modes. Ignored for AIRMET/SIGMET.",
+      "editor": "textfield",
+      "prefill": "KJFK",
+      "title": "Station IDs (ICAO)",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Maximum number of records to return.",
+      "editor": "number",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max Items",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "metar",
+      "description": "What to fetch: METAR (current observations), TAF (forecasts), PIREP (pilot reports), or AIRMET/SIGMET (hazardous weather advisories).",
+      "editor": "select",
+      "enum": [
+        "metar",
+        "taf",
+        "pirep",
+        "airsigmet"
+      ],
+      "enumTitles": [
+        "METAR — current observations",
+        "TAF — terminal aerodrome forecasts",
+        "PIREP — pilot reports",
+        "AIRMET / SIGMET — hazard advisories"
+      ],
+      "prefill": "metar",
+      "title": "Mode",
+      "type": "string"
+    }
+  },
+  "schemaVersion": 1,
+  "title": "Aviation Weather Scraper Input",
+  "type": "object"
+}

@@ -1,0 +1,222 @@
+{
+  "description": "Read open positions from one or more public Breezy HR career portals (company.breezy.hr or a custom careers domain).",
+  "properties": {
+    "companies": {
+      "default": [],
+      "description": "One or more Breezy boards. Use a company slug (`acme`), a full portal URL (`https://acme.breezy.hr`), a custom careers domain (`https://careers.acme.com`), or a company name (`Acme Corp`) to probe. Custom domains must serve the Breezy portal.",
+      "editor": "stringList",
+      "prefill": [
+        "elevation-church"
+      ],
+      "title": "Companies / career portals",
+      "type": "array"
+    },
+    "departments": {
+      "default": [],
+      "description": "Keep positions whose department exactly matches any of these names (case-insensitive). Required for the department browse mode.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Departments",
+      "type": "array"
+    },
+    "employmentTypes": {
+      "default": [],
+      "description": "Keep any of these employment types. Leave empty for all.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "fullTime",
+          "partTime",
+          "contract",
+          "internship",
+          "apprenticeship",
+          "temporary",
+          "other",
+          "volunteer"
+        ],
+        "enumTitles": [
+          "Full-Time",
+          "Part-Time",
+          "Contract",
+          "Internship",
+          "Apprenticeship",
+          "Temporary",
+          "Other",
+          "Volunteer"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Employment types",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "includeClosedJobs": {
+      "default": false,
+      "description": "Emit one `closedJob` record for each position that disappeared since the previous tracked run, with its last-seen date. This turns tracking on automatically.",
+      "prefill": false,
+      "title": "Include closed positions",
+      "type": "boolean"
+    },
+    "includeDescription": {
+      "default": false,
+      "description": "Fetch each position's page for the full description text/HTML and structured salary range. Adds one request per position; the board itself is still one request.",
+      "prefill": false,
+      "title": "Include descriptions and salary details",
+      "type": "boolean"
+    },
+    "locations": {
+      "default": [],
+      "description": "Keep positions matching any of these cities, regions, countries or full addresses. Required for the location browse mode.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Locations",
+      "type": "array"
+    },
+    "maxItems": {
+      "default": 100,
+      "description": "Hard cap on records emitted in this run, across all companies. Breezy returns whole boards (a live board has 500+ roles), so the upper bound is high.",
+      "maximum": 10000,
+      "minimum": 1,
+      "prefill": 3,
+      "title": "Maximum total records",
+      "type": "integer"
+    },
+    "maxItemsPerCompany": {
+      "default": 0,
+      "description": "Stop emitting records from one company after this many. 0 means no per-company cap (the total cap still applies).",
+      "maximum": 10000,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Maximum records per company",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "Choose a keyword search, a department or location browse, every role on the company's board, or specific postings by URL/ID.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "browseByCategory",
+        "browseByLocation",
+        "byCompany",
+        "byUrl"
+      ],
+      "enumTitles": [
+        "Search positions by keyword",
+        "Browse by department",
+        "Browse by location",
+        "All positions from the company boards",
+        "Specific positions by URL or ID"
+      ],
+      "prefill": "search",
+      "sectionCaption": "What to scrape",
+      "title": "What to scrape",
+      "type": "string"
+    },
+    "onlyNewSinceLastRun": {
+      "default": false,
+      "description": "Emit only positions that were not on the previous tracked run. This turns tracking on automatically; the first run returns the whole board.",
+      "prefill": false,
+      "title": "Only new positions since the last run",
+      "type": "boolean"
+    },
+    "positionIds": {
+      "default": [],
+      "description": "For the URL/ID mode: full posting URLs or Breezy friendly IDs, e.g. `https://acme.breezy.hr/p/647d73dfe70b-art-director` or `647d73dfe70b-art-director`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Specific positions",
+      "type": "array"
+    },
+    "postedWithinDays": {
+      "description": "Only keep positions first published in the last N days. Positions without a publish date are excluded when this is set.",
+      "maximum": 3650,
+      "minimum": 1,
+      "title": "Posted within (days)",
+      "type": "integer"
+    },
+    "proxyConfiguration": {
+      "description": "Optional. The actor reads boards directly and only escalates to Apify's automatic proxy when a request is blocked; you normally leave this empty.",
+      "editor": "proxy",
+      "sectionCaption": "Advanced",
+      "title": "Proxy configuration",
+      "type": "object"
+    },
+    "searchQueries": {
+      "default": [],
+      "description": "Keep positions matching any of these words in the title, department, location, company or (when descriptions are on) the description. Leave empty to return everything.",
+      "editor": "stringList",
+      "prefill": [
+        "director"
+      ],
+      "title": "Search keywords",
+      "type": "array"
+    },
+    "sortBy": {
+      "default": "default",
+      "description": "Order records by the board's own order, newest or oldest publish date, or title.",
+      "editor": "select",
+      "enum": [
+        "default",
+        "newest",
+        "oldest",
+        "title"
+      ],
+      "enumTitles": [
+        "Board order",
+        "Newest first",
+        "Oldest first",
+        "Title A-Z"
+      ],
+      "prefill": "default",
+      "sectionCaption": "Output and tracking",
+      "title": "Sort results",
+      "type": "string"
+    },
+    "trackChanges": {
+      "default": false,
+      "description": "Compare this board with the previous run and add `isNewSinceLastRun` to each record. The first run saves a baseline and leaves the flag out (unknown, not false).",
+      "prefill": false,
+      "title": "Track new and closed positions",
+      "type": "boolean"
+    },
+    "withSalaryOnly": {
+      "default": false,
+      "description": "Keep only positions where the employer published salary text or a structured salary range.",
+      "prefill": false,
+      "title": "Only positions with pay",
+      "type": "boolean"
+    },
+    "workplaceTypes": {
+      "default": [],
+      "description": "Keep any of these work arrangements. Fully remote, remote-within-location and hybrid come from Breezy's own remote details; on-site is the explicit non-remote flag.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "remote",
+          "remote-location",
+          "hybrid",
+          "onsite"
+        ],
+        "enumTitles": [
+          "Fully remote",
+          "Remote within chosen location",
+          "Hybrid",
+          "On-site"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Workplace type",
+      "type": "array",
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Breezy HR Scraper Input",
+  "type": "object"
+}

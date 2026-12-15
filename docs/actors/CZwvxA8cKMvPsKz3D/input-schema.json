@@ -1,0 +1,109 @@
+{
+  "description": "Search Aldi US groceries, browse a curated collection, or pull weekly deals.",
+  "properties": {
+    "brand": {
+      "description": "Only emit products whose brand contains this text (case-insensitive), e.g. `Aldi`, `Friendly Farms`.",
+      "editor": "textfield",
+      "title": "Filter by brand",
+      "type": "string"
+    },
+    "category": {
+      "default": "weekly-specials",
+      "description": "Aldi's curated storefront collection to browse. Aldi US does not expose a stable server-rendered department/aisle browse page, so these official collections are the reliable browse surface.",
+      "editor": "select",
+      "enum": [
+        "weekly-specials",
+        "price-drops",
+        "this-weeks-aldi-finds",
+        "aldi-finds",
+        "aldi-brands",
+        "upcoming-aldi-finds"
+      ],
+      "enumTitles": [
+        "Weekly Specials",
+        "Price Drops",
+        "This Week's ALDI Finds",
+        "ALDI Finds",
+        "ALDI Exclusive Brands",
+        "Upcoming ALDI Finds"
+      ],
+      "prefill": "weekly-specials",
+      "title": "Collection (mode=byCategory)",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 24,
+      "description": "Hard cap on emitted records (Aldi serves up to ~24-50 products per search/collection view).",
+      "maximum": 50,
+      "minimum": 1,
+      "prefill": 24,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Drop products pricier than this.",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Max price (USD)",
+      "type": "number"
+    },
+    "minPrice": {
+      "description": "Drop products cheaper than this.",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Min price (USD)",
+      "type": "number"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byCategory",
+        "weeklyDeals"
+      ],
+      "enumTitles": [
+        "Search products",
+        "Browse a collection",
+        "Weekly deals / specials"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "onSaleOnly": {
+      "default": false,
+      "description": "Only emit products currently on a promotional offer.",
+      "prefill": false,
+      "title": "On sale only",
+      "type": "boolean"
+    },
+    "proxyConfiguration": {
+      "default": {
+        "useApifyProxy": true
+      },
+      "description": "Uses Apify's free datacenter proxy pool. A direct (no-proxy) fallback is used automatically if needed.",
+      "editor": "proxy",
+      "prefill": {
+        "useApifyProxy": true
+      },
+      "title": "Proxy configuration",
+      "type": "object"
+    },
+    "searchQuery": {
+      "default": "milk",
+      "description": "Free-text product search, e.g. `milk`, `chicken`, `chocolate`.",
+      "editor": "textfield",
+      "prefill": "milk",
+      "title": "Search query (mode=search)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Aldi US Scraper Input",
+  "type": "object"
+}

@@ -1,0 +1,175 @@
+{
+  "description": "Search Boulanger.com, browse a category, or paste product/listing links. Prices, discounts, stock, ratings, specs, variants and reviews are returned as one row per product.",
+  "properties": {
+    "brands": {
+      "description": "Only keep products from these brands (for example Samsung, LG). Leave empty for every brand.",
+      "editor": "stringList",
+      "sectionCaption": "Filters",
+      "title": "Brands",
+      "type": "array"
+    },
+    "category": {
+      "description": "Category to browse, e.g. televiseur, aspirateur, or a full https://www.boulanger.com/c/... URL. Only used in category mode.",
+      "editor": "textfield",
+      "title": "Category slug or URL",
+      "type": "string"
+    },
+    "condition": {
+      "default": "any",
+      "description": "Any condition, new products only, or refurbished products only.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "new",
+        "refurbished"
+      ],
+      "enumTitles": [
+        "Any condition",
+        "New",
+        "Refurbished"
+      ],
+      "prefill": "any",
+      "title": "Condition",
+      "type": "string"
+    },
+    "fetchDetails": {
+      "default": false,
+      "description": "Adds description, EAN/GTIN, SKU, full spec sheet, image gallery, breadcrumb and the colour/size/capacity variant matrix. One extra page request per product.",
+      "prefill": false,
+      "sectionCaption": "Product detail",
+      "title": "Fetch product details",
+      "type": "boolean"
+    },
+    "fetchReviews": {
+      "default": false,
+      "description": "Adds the product's latest customer reviews and a rating breakdown. Reuses the product-detail request.",
+      "prefill": false,
+      "title": "Fetch customer reviews",
+      "type": "boolean"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Maximum number of product rows to return across all searches and URLs.",
+      "maximum": 10000,
+      "minimum": 1,
+      "prefill": 3,
+      "sectionCaption": "Output",
+      "title": "Max products",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Only keep products at or below this price, in euros.",
+      "minimum": 0,
+      "title": "Maximum price (EUR)",
+      "type": "number"
+    },
+    "maxReviewsPerProduct": {
+      "default": 10,
+      "description": "How many written reviews to keep per product (0 = all reviews embedded on the page).",
+      "maximum": 50,
+      "minimum": 0,
+      "prefill": 10,
+      "title": "Max reviews per product",
+      "type": "integer"
+    },
+    "minPrice": {
+      "description": "Only keep products at or above this price, in euros.",
+      "minimum": 0,
+      "title": "Minimum price (EUR)",
+      "type": "number"
+    },
+    "minRating": {
+      "description": "Only keep products rated at least this many stars (1 to 5).",
+      "maximum": 5,
+      "minimum": 1,
+      "title": "Minimum rating",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "Search products by keyword, browse one category, or paste product/listing URLs. Legacy saved-task values (searchProducts, browseCategory) are still accepted.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "category",
+        "urls",
+        "searchProducts",
+        "browseCategory"
+      ],
+      "enumTitles": [
+        "Search products by keyword",
+        "Browse a product category",
+        "Paste product or listing URLs",
+        "Search products (legacy saved task)",
+        "Browse a category (legacy saved task)"
+      ],
+      "prefill": "search",
+      "sectionCaption": "What to scrape",
+      "title": "What to scrape",
+      "type": "string"
+    },
+    "searchQueries": {
+      "description": "Optional additional keywords, one per line. Each is searched in turn; Max items is the total across all keywords and duplicates are returned once.",
+      "editor": "stringList",
+      "title": "Extra search keywords",
+      "type": "array"
+    },
+    "searchQuery": {
+      "default": "television",
+      "description": "What to search for on boulanger.com, e.g. television, aspirateur robot, iPhone 17.",
+      "editor": "textfield",
+      "prefill": "television",
+      "title": "Search keyword",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "relevance",
+      "description": "Order of the product list. Legacy sort values from older tasks are mapped to the closest Boulanger order.",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "price_asc",
+        "price_desc",
+        "rating_desc",
+        "pertinence",
+        "prixcroissant",
+        "prixdecroissant",
+        "meilleuravis",
+        "nouveaute"
+      ],
+      "enumTitles": [
+        "Relevance",
+        "Price: low to high",
+        "Price: high to low",
+        "Best customer rating",
+        "Relevance (legacy)",
+        "Price: low to high (legacy)",
+        "Price: high to low (legacy)",
+        "Best customer rating (legacy)",
+        "Relevance (legacy nouveaute)"
+      ],
+      "prefill": "relevance",
+      "title": "Sort by",
+      "type": "string"
+    },
+    "specialsOnly": {
+      "default": false,
+      "description": "Keep only products that currently show a genuine reference price and a discount.",
+      "prefill": false,
+      "title": "Discounted products only",
+      "type": "boolean"
+    },
+    "urls": {
+      "description": "Product links (/ref/1234567), numeric product IDs, or search/category/specials links. Listing links are paginated forward automatically. Only used in URLs mode.",
+      "editor": "stringList",
+      "title": "Product or listing URLs",
+      "type": "array"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Boulanger Scraper Input",
+  "type": "object"
+}

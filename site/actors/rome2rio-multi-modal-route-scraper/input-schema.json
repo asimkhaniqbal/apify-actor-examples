@@ -1,0 +1,117 @@
+{
+  "description": "Compare flight, train, bus, car, ferry, and rideshare options between two locations, or batch multiple origin/destination pairs in one run.",
+  "properties": {
+    "destination": {
+      "default": "Boston",
+      "description": "Ending city, town, address, or airport name. Ignored if `routePairs` is provided.",
+      "editor": "textfield",
+      "prefill": "Boston",
+      "title": "Destination",
+      "type": "string"
+    },
+    "maxDurationMinutes": {
+      "description": "Drop route options whose total travel time exceeds this many minutes.",
+      "maximum": 10080,
+      "minimum": 1,
+      "title": "Max duration (minutes)",
+      "type": "integer"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on total route options emitted across all requested routes.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Drop route options whose cheapest quoted price exceeds this amount.",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Max price (lower bound, USD)",
+      "type": "number"
+    },
+    "origin": {
+      "default": "New York",
+      "description": "Starting city, town, address, or airport name. Ignored if `routePairs` is provided.",
+      "editor": "textfield",
+      "prefill": "New York",
+      "title": "Origin",
+      "type": "string"
+    },
+    "proxyConfiguration": {
+      "default": {
+        "useApifyProxy": true
+      },
+      "description": "Uses Apify's free AUTO proxy group to reduce the chance of rate-limiting. Not strictly required.",
+      "editor": "proxy",
+      "prefill": {
+        "useApifyProxy": true
+      },
+      "title": "Proxy configuration",
+      "type": "object"
+    },
+    "routePairs": {
+      "default": [],
+      "description": "Provide multiple {\"origin\": \"...\", \"destination\": \"...\"} pairs to scrape several routes in one run. When non-empty, this overrides the single `origin`/`destination` fields above.",
+      "editor": "json",
+      "prefill": [],
+      "title": "Batch route pairs (optional)",
+      "type": "array"
+    },
+    "sortBy": {
+      "default": "recommended",
+      "description": "How to order the emitted route options.",
+      "editor": "select",
+      "enum": [
+        "recommended",
+        "cheapest",
+        "fastest"
+      ],
+      "enumTitles": [
+        "Recommended (Rome2Rio's default order)",
+        "Cheapest first",
+        "Fastest first"
+      ],
+      "prefill": "recommended",
+      "title": "Sort order",
+      "type": "string"
+    },
+    "transportMode": {
+      "default": "any",
+      "description": "Only keep route options that use this mode (as any leg of a multi-leg journey). `any` keeps every mode Rome2Rio returns.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "flight",
+        "train",
+        "bus",
+        "car",
+        "ferry",
+        "rideshare",
+        "walk"
+      ],
+      "enumTitles": [
+        "Any mode",
+        "Flight",
+        "Train",
+        "Bus",
+        "Car / Drive",
+        "Ferry",
+        "Rideshare",
+        "Walk"
+      ],
+      "prefill": "any",
+      "title": "Transport mode filter",
+      "type": "string"
+    }
+  },
+  "required": [
+    "origin",
+    "destination"
+  ],
+  "schemaVersion": 1,
+  "title": "Rome2Rio Scraper Input",
+  "type": "object"
+}

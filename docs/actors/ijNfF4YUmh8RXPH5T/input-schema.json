@@ -1,0 +1,96 @@
+{
+  "description": "Scrape Python package metadata from PyPI. PyPI doesn't expose a JSON search API; use `lookup` for exact names, or `newest` / `updates` for the public RSS feeds.",
+  "properties": {
+    "classifierAnyOf": {
+      "default": [],
+      "description": "Only emit packages whose `classifiers` include at least one of these (e.g. `Programming Language :: Python :: 3.12`, `License :: OSI Approved :: MIT License`).",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Classifier filter",
+      "type": "array"
+    },
+    "includeReleases": {
+      "default": false,
+      "description": "Emit the full sorted list of released versions.",
+      "prefill": false,
+      "title": "Include version history",
+      "type": "boolean"
+    },
+    "includeUrls": {
+      "default": true,
+      "description": "Emit the `project_urls` map (Documentation, Source, Bug Tracker, etc.).",
+      "prefill": true,
+      "title": "Include project_urls map",
+      "type": "boolean"
+    },
+    "licenseContains": {
+      "description": "Only emit packages whose `license` field contains this substring (case-insensitive). Example: `MIT`, `Apache`.",
+      "editor": "textfield",
+      "title": "License contains",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on emitted records.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 50,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "minPythonVersion": {
+      "description": "Only emit packages whose `requires_python` allows this Python version (e.g. `3.10`).",
+      "editor": "textfield",
+      "title": "Minimum Python version",
+      "type": "string"
+    },
+    "mode": {
+      "default": "newest",
+      "description": "`lookup` fetches metadata for exact package names. `newest` lists the most recently added PyPI packages. `updates` lists the most recently updated package versions.",
+      "editor": "select",
+      "enum": [
+        "lookup",
+        "newest",
+        "updates",
+        "byVersion"
+      ],
+      "enumTitles": [
+        "Lookup by exact name (latest version)",
+        "Newest packages (RSS)",
+        "Recent updates (RSS)",
+        "Lookup specific package versions (`pkg==version`)"
+      ],
+      "prefill": "newest",
+      "title": "Mode",
+      "type": "string"
+    },
+    "packageNames": {
+      "default": [],
+      "description": "Exact PyPI package names to fetch.",
+      "editor": "stringList",
+      "prefill": [
+        "requests",
+        "numpy",
+        "pandas"
+      ],
+      "title": "Package names (mode=lookup)",
+      "type": "array"
+    },
+    "packageVersions": {
+      "default": [],
+      "description": "List of `name==version` strings (e.g. `requests==2.31.0`, `numpy==1.26.0`). Returns metadata frozen at that release.",
+      "editor": "stringList",
+      "prefill": [
+        "requests==2.31.0"
+      ],
+      "title": "Package + version (mode=byVersion)",
+      "type": "array"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "PyPI Scraper Input",
+  "type": "object"
+}

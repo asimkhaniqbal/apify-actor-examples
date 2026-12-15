@@ -1,0 +1,130 @@
+{
+  "description": "Search the PlayStation Store, browse a storefront category, or fetch game detail by product ID.",
+  "properties": {
+    "category": {
+      "default": "ALL_DEALS",
+      "description": "Curated PlayStation Store storefront category to browse.",
+      "editor": "select",
+      "enum": [
+        "ALL_PS5_GAMES",
+        "ALL_PS4_GAMES",
+        "NEW_GAMES",
+        "FREE_TO_PLAY",
+        "PRE_ORDERS",
+        "PSVR2_GAMES",
+        "PS5_PRO_ENHANCED",
+        "ALL_DEALS",
+        "ADD_ONS"
+      ],
+      "enumTitles": [
+        "All PS5 Games",
+        "All PS4 Games",
+        "New Games",
+        "Free To Play",
+        "Pre-orders",
+        "PlayStation VR2 Games",
+        "PS5 Pro Enhanced Games",
+        "All Deals",
+        "Add-ons by Game"
+      ],
+      "prefill": "ALL_DEALS",
+      "title": "Category (mode=category)",
+      "type": "string"
+    },
+    "freeOnly": {
+      "default": false,
+      "description": "Only keep games that are currently free.",
+      "prefill": false,
+      "title": "Free games only",
+      "type": "boolean"
+    },
+    "maxItems": {
+      "default": 25,
+      "description": "Hard cap on emitted records.",
+      "maximum": 500,
+      "minimum": 1,
+      "prefill": 25,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Drop games priced above this (current/discounted price).",
+      "maximum": 500,
+      "minimum": 0,
+      "title": "Max price (USD)",
+      "type": "integer"
+    },
+    "minPrice": {
+      "description": "Drop games priced below this (current/discounted price).",
+      "maximum": 500,
+      "minimum": 0,
+      "title": "Min price (USD)",
+      "type": "integer"
+    },
+    "minRating": {
+      "description": "Drop games with an average star rating below this (1-5). Only populated in mode=byProductId.",
+      "maximum": 5,
+      "minimum": 1,
+      "title": "Min average rating (byProductId only)",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "category",
+        "byProductId"
+      ],
+      "enumTitles": [
+        "Search games",
+        "Browse a storefront category",
+        "Lookup by product ID"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "platform": {
+      "default": "ANY",
+      "description": "Only keep results available on this platform (search mode only — category/detail records pass through).",
+      "editor": "select",
+      "enum": [
+        "ANY",
+        "PS5",
+        "PS4"
+      ],
+      "enumTitles": [
+        "Any platform",
+        "PS5 only",
+        "PS4 only"
+      ],
+      "prefill": "ANY",
+      "title": "Platform filter",
+      "type": "string"
+    },
+    "productIds": {
+      "description": "PlayStation Store product IDs, e.g. `UP9000-PPSA03016_00-MARVELSPIDERMAN2` (found in a game's store URL: store.playstation.com/en-us/product/<productId>).",
+      "editor": "stringList",
+      "prefill": [
+        "UP9000-PPSA03016_00-MARVELSPIDERMAN2"
+      ],
+      "title": "Product IDs (mode=byProductId)",
+      "type": "array"
+    },
+    "searchQuery": {
+      "description": "Free-text game title or keyword to search for.",
+      "editor": "textfield",
+      "prefill": "spider-man",
+      "title": "Search query (mode=search)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "PlayStation Store Scraper Input",
+  "type": "object"
+}
