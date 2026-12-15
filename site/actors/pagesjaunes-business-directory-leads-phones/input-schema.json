@@ -1,0 +1,117 @@
+{
+  "description": "Search PagesJaunes.fr by trade or keyword and one or more French locations, or read specific search, category or business URLs. Returns contact details, legal IDs, hours, ratings, reviews and website/social links.",
+  "properties": {
+    "enrichEmails": {
+      "default": false,
+      "description": "When a listing publishes a business website, check its homepage and contact links for a public email address. Forces full business details.",
+      "prefill": false,
+      "title": "Look for emails on business websites",
+      "type": "boolean"
+    },
+    "includeDetails": {
+      "default": true,
+      "description": "Open each business profile page for phone, legal IDs (SIRET/SIREN/NAF), coordinates, hours, websites, socials, services, partner ratings and reviews. Turn off for a fast list-only run.",
+      "prefill": true,
+      "title": "Collect full business details",
+      "type": "boolean"
+    },
+    "includeReviews": {
+      "default": false,
+      "description": "Include up to the 20 reviews shown on each business profile page. Requires full business details.",
+      "prefill": false,
+      "title": "Include published reviews",
+      "type": "boolean"
+    },
+    "locations": {
+      "default": [],
+      "description": "One or more French cities, departments, postal codes or addresses (e.g. [\"Paris\", \"Lyon 69001\"]). Legacy 'location' is accepted in code.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [
+        "Paris"
+      ],
+      "title": "Locations (multi-location)",
+      "type": "array"
+    },
+    "maxItems": {
+      "default": 100,
+      "description": "Maximum number of unique business listings to return across all searches and URLs.",
+      "maximum": 10000,
+      "minimum": 1,
+      "prefill": 3,
+      "title": "Max results",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "search",
+      "description": "Search by keyword and location, or read the exact PagesJaunes URLs you paste. Start URLs are also honoured in search mode.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "byUrl"
+      ],
+      "enumTitles": [
+        "Search by trade or keyword & location",
+        "Read specific PagesJaunes URLs"
+      ],
+      "prefill": "search",
+      "sectionCaption": "Search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "rehostImages": {
+      "default": false,
+      "description": "Copy the business logo and up to three photos into this run's key-value store so the URLs open for any client. Original URLs are kept in *Original fields.",
+      "prefill": false,
+      "title": "Copy logo and photos to storage",
+      "type": "boolean"
+    },
+    "searchTerms": {
+      "default": [],
+      "description": "One or more trades, keywords, business names or French phone numbers (e.g. [\"plombier\", \"serrurier\"]). Each term is searched in every location. Legacy 'search' is accepted in code.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [
+        "plombier"
+      ],
+      "title": "Search terms (multi-search)",
+      "type": "array"
+    },
+    "sortBy": {
+      "default": "relevance",
+      "description": "Order for keyword + location searches. Business profile URLs are not affected.",
+      "editor": "select",
+      "enum": [
+        "relevance",
+        "distance",
+        "rating",
+        "reviews"
+      ],
+      "enumTitles": [
+        "Relevance (PagesJaunes default)",
+        "Distance",
+        "Rating",
+        "Number of reviews"
+      ],
+      "prefill": "relevance",
+      "sectionCaption": "Options",
+      "title": "Sort results by",
+      "type": "string"
+    },
+    "startUrls": {
+      "default": [],
+      "description": "PagesJaunes search/category listing URLs or business profile URLs (/pros/<id>) as request-list objects. Processed in search mode as well.",
+      "editor": "requestListSources",
+      "prefill": [],
+      "title": "Start URLs",
+      "type": "array"
+    }
+  },
+  "schemaVersion": 1,
+  "title": "PagesJaunes Business Directory Leads Input",
+  "type": "object"
+}

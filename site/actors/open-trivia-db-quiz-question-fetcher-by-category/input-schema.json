@@ -1,0 +1,159 @@
+{
+  "description": "Fetch verified trivia questions from the Open Trivia Database by category, difficulty and question type, or read the category directory and question counts.",
+  "properties": {
+    "amount": {
+      "default": 50,
+      "description": "How many trivia questions to fetch (1-10000). The source serves at most 50 per request, so larger amounts are fetched in paced batches until the requested count or the source's available questions run out. (mode=questions)",
+      "maximum": 10000,
+      "minimum": 1,
+      "prefill": 1,
+      "title": "Number of questions",
+      "type": "integer"
+    },
+    "category": {
+      "default": "any",
+      "description": "Trivia category to fetch questions from, or a single category to list in categories mode. Leave as any to include every category. (mode=questions, categories)",
+      "editor": "select",
+      "enum": [
+        "any",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30",
+        "31",
+        "32"
+      ],
+      "enumTitles": [
+        "Any Category",
+        "General Knowledge",
+        "Entertainment: Books",
+        "Entertainment: Film",
+        "Entertainment: Music",
+        "Entertainment: Musicals & Theatres",
+        "Entertainment: Television",
+        "Entertainment: Video Games",
+        "Entertainment: Board Games",
+        "Science & Nature",
+        "Science: Computers",
+        "Science: Mathematics",
+        "Mythology",
+        "Sports",
+        "Geography",
+        "History",
+        "Politics",
+        "Art",
+        "Celebrities",
+        "Animals",
+        "Vehicles",
+        "Entertainment: Comics",
+        "Science: Gadgets",
+        "Entertainment: Japanese Anime & Manga",
+        "Entertainment: Cartoon & Animations"
+      ],
+      "prefill": "any",
+      "title": "Category",
+      "type": "string"
+    },
+    "difficulty": {
+      "default": "any",
+      "description": "Question difficulty level. (mode=questions)",
+      "editor": "select",
+      "enum": [
+        "any",
+        "easy",
+        "medium",
+        "hard"
+      ],
+      "enumTitles": [
+        "Any difficulty",
+        "Easy",
+        "Medium",
+        "Hard"
+      ],
+      "prefill": "any",
+      "title": "Difficulty",
+      "type": "string"
+    },
+    "includeDifficultyCounts": {
+      "default": false,
+      "description": "Also fetch each listed category's verified easy, medium and hard question counts. Adds one request per listed category. (mode=categories)",
+      "prefill": false,
+      "title": "Include easy/medium/hard counts",
+      "type": "boolean"
+    },
+    "includeQuestionMetadata": {
+      "default": false,
+      "description": "Also look up each question's public ID, author name and author profile link on the Open Trivia Database browse pages. Adds one page lookup per question, so it is slower on large runs. (mode=questions)",
+      "prefill": false,
+      "title": "Include question ID and author",
+      "type": "boolean"
+    },
+    "mode": {
+      "default": "questions",
+      "description": "What to fetch: trivia questions, the category list with question counts, or database-wide question counts.",
+      "editor": "select",
+      "enum": [
+        "questions",
+        "categories",
+        "globalCounts"
+      ],
+      "enumTitles": [
+        "Fetch trivia questions",
+        "List categories with question counts",
+        "Fetch database-wide question counts"
+      ],
+      "prefill": "questions",
+      "title": "Mode",
+      "type": "string"
+    },
+    "questionType": {
+      "default": "any",
+      "description": "Format of the questions to fetch. (mode=questions)",
+      "editor": "select",
+      "enum": [
+        "any",
+        "multiple",
+        "boolean"
+      ],
+      "enumTitles": [
+        "Any type",
+        "Multiple choice",
+        "True/False"
+      ],
+      "prefill": "any",
+      "title": "Question type",
+      "type": "string"
+    },
+    "shuffleAnswers": {
+      "default": false,
+      "description": "When enabled, allAnswers is mixed in a consistent pseudo-random order per question instead of alphabetical order. (mode=questions)",
+      "prefill": false,
+      "title": "Shuffle answer order",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Open Trivia DB Quiz Question Fetcher Input",
+  "type": "object"
+}
