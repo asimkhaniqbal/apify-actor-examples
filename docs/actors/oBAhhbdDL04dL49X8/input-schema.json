@@ -1,0 +1,108 @@
+{
+  "description": "Search ML papers, browse tasks and leaderboards, find datasets, or look up ML methods on paperswithcode.com.",
+  "properties": {
+    "hasCode": {
+      "default": false,
+      "description": "Only include papers that have a linked GitHub repository.",
+      "prefill": false,
+      "title": "Has code only",
+      "type": "boolean"
+    },
+    "maxItems": {
+      "default": 5,
+      "description": "Hard cap on emitted records.",
+      "maximum": 1000,
+      "minimum": 1,
+      "prefill": 5,
+      "title": "Max items",
+      "type": "integer"
+    },
+    "minStars": {
+      "default": 0,
+      "description": "Only include papers whose top repo has at least this many stars.",
+      "maximum": 9999999,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Min GitHub stars",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "searchPapers",
+      "description": "What to scrape.",
+      "editor": "select",
+      "enum": [
+        "searchPapers",
+        "byPaperId",
+        "searchTasks",
+        "leaderboard",
+        "searchDatasets",
+        "searchMethods"
+      ],
+      "enumTitles": [
+        "Search papers by keyword",
+        "Fetch single paper (+ repos + results)",
+        "Search ML tasks / benchmarks",
+        "Leaderboard results for a task",
+        "Search datasets",
+        "Search ML methods"
+      ],
+      "prefill": "searchPapers",
+      "title": "Mode",
+      "type": "string"
+    },
+    "ordering": {
+      "default": "-published",
+      "description": "Sort order for paper search results.",
+      "editor": "select",
+      "enum": [
+        "-arxiv_id",
+        "-github_stars",
+        "-paper_title",
+        "-published",
+        "arxiv_id",
+        "github_stars",
+        "paper_title",
+        "published"
+      ],
+      "enumTitles": [
+        "Newest arXiv ID first",
+        "Most GitHub stars first",
+        "Paper title Z→A",
+        "Newest published first",
+        "Oldest arXiv ID first",
+        "Fewest GitHub stars first",
+        "Paper title A→Z",
+        "Oldest published first"
+      ],
+      "prefill": "-published",
+      "title": "Paper ordering (mode=searchPapers)",
+      "type": "string"
+    },
+    "paperId": {
+      "description": "arXiv paper ID (e.g. `1706.03762`) or HuggingFace paper slug. The HuggingFace API is used for paper lookup.",
+      "editor": "textfield",
+      "title": "Paper ID (mode=byPaperId)",
+      "type": "string"
+    },
+    "query": {
+      "default": "large language models",
+      "description": "Keyword query (modes: searchPapers, searchTasks, searchDatasets, searchMethods).",
+      "editor": "textfield",
+      "prefill": "large language models",
+      "title": "Search query",
+      "type": "string"
+    },
+    "taskId": {
+      "description": "Papers with Code task slug, e.g. `image-classification`, `language-modelling`.",
+      "editor": "textfield",
+      "title": "Task ID (mode=leaderboard)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "schemaVersion": 1,
+  "title": "Papers with Code Scraper Input",
+  "type": "object"
+}
