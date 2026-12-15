@@ -1,78 +1,310 @@
 {
-  "description": "Compare flight, train, bus, car, ferry, and rideshare options between two locations, or batch multiple origin/destination pairs in one run.",
+  "description": "Compare flights, trains, buses, ferries, drives, rideshares and multi-leg journeys between places from Rome2Rio, with optional live timetables, bookable fares and destination hotels.",
   "properties": {
+    "currency": {
+      "default": "USD",
+      "description": "ISO currency code used for indicative prices and bookable fares.",
+      "editor": "select",
+      "enum": [
+        "ARS",
+        "AUD",
+        "BRL",
+        "CAD",
+        "CLP",
+        "CNY",
+        "COP",
+        "CZK",
+        "DKK",
+        "EUR",
+        "HKD",
+        "HUF",
+        "INR",
+        "IDR",
+        "ILS",
+        "JPY",
+        "MYR",
+        "MXN",
+        "MAD",
+        "NPR",
+        "NZD",
+        "TWD",
+        "NOK",
+        "PKR",
+        "PHP",
+        "PLN",
+        "GBP",
+        "RON",
+        "RUB",
+        "SAR",
+        "RSD",
+        "SGD",
+        "ZAR",
+        "KRW",
+        "LKR",
+        "SEK",
+        "CHF",
+        "THB",
+        "TRY",
+        "AED",
+        "UAH",
+        "USD"
+      ],
+      "enumTitles": [
+        "Argentine Peso (ARS)",
+        "Australian Dollar (AUD)",
+        "Brazillian Real (BRL)",
+        "Canadian Dollar (CAD)",
+        "Chilean Peso (CLP)",
+        "Chinese Yuan (CNY)",
+        "Colombian Peso (COP)",
+        "Czech Koruna (CZK)",
+        "Danish Krone (DKK)",
+        "Euro (EUR)",
+        "Hong Kong Dollar (HKD)",
+        "Hungarian Forint (HUF)",
+        "Indian Rupee (INR)",
+        "Indonesian Rupiah (IDR)",
+        "Israeli New Shekel (ILS)",
+        "Japanese Yen (JPY)",
+        "Malaysian Ringgit (MYR)",
+        "Mexican Peso (MXN)",
+        "Moroccan Dirham (MAD)",
+        "Nepalese Rupee (NPR)",
+        "New Zealand Dollar (NZD)",
+        "New Taiwan Dollar (TWD)",
+        "Norwegian Krone (NOK)",
+        "Pakistani Rupee (PKR)",
+        "Philippines Peso (PHP)",
+        "Polish Złoty (PLN)",
+        "Pound Sterling (GBP)",
+        "Romanian Leu (RON)",
+        "Russian Ruble (RUB)",
+        "Saudi Arabian Riyal (SAR)",
+        "Serbian Dinar (RSD)",
+        "Singapore Dollar (SGD)",
+        "South African Rand (ZAR)",
+        "South Korean Won (KRW)",
+        "Sri Lankan Rupee (LKR)",
+        "Swedish Krona (SEK)",
+        "Swiss Franc (CHF)",
+        "Thai Baht (THB)",
+        "Turkish Lira (TRY)",
+        "UAE Dirham (AED)",
+        "Ukranian Hryvnia (UAH)",
+        "US Dollar (USD)"
+      ],
+      "prefill": "USD",
+      "title": "Currency",
+      "type": "string"
+    },
+    "departureDate": {
+      "description": "Date/time for timetables and bookable fares as YYYY-MM-DD or YYYY-MM-DDTHH:MM. Defaults to tomorrow at 06:00. Used when includeSchedules or includeBookable is enabled.",
+      "editor": "textfield",
+      "title": "Departure date/time",
+      "type": "string"
+    },
     "destination": {
       "default": "Boston",
-      "description": "Ending city, town, address, or airport name. Ignored if `routePairs` is provided.",
+      "description": "Ending city, town, address, airport or \"lat,lng\" coordinates. Ignored if routePairs is provided or mode=byUrl.",
       "editor": "textfield",
       "prefill": "Boston",
       "title": "Destination",
       "type": "string"
     },
+    "directOnly": {
+      "default": false,
+      "description": "Keep only route options with no transfers between services.",
+      "prefill": false,
+      "title": "Direct routes only",
+      "type": "boolean"
+    },
+    "includeBookable": {
+      "default": false,
+      "description": "Add real bookable fares with provider deep links to each schedulable route.",
+      "prefill": false,
+      "title": "Include bookable fares",
+      "type": "boolean"
+    },
+    "includeHotels": {
+      "default": false,
+      "description": "Emit hotel rows for each destination after its route options (name, rating, review score, district, coordinates and image).",
+      "prefill": false,
+      "title": "Include destination hotels",
+      "type": "boolean"
+    },
+    "includeSchedules": {
+      "default": false,
+      "description": "Add dated departure/arrival times to each schedulable route (train, bus, ferry and similar).",
+      "prefill": false,
+      "title": "Include departure timetables",
+      "type": "boolean"
+    },
+    "language": {
+      "default": "en",
+      "description": "Language used for route, station and place names.",
+      "editor": "select",
+      "enum": [
+        "en",
+        "es",
+        "fr",
+        "de",
+        "it",
+        "pt",
+        "nl",
+        "ru",
+        "ja",
+        "zh",
+        "ko",
+        "pl",
+        "sv",
+        "da",
+        "no",
+        "fi",
+        "th",
+        "cs",
+        "hu",
+        "ro",
+        "el"
+      ],
+      "enumTitles": [
+        "English",
+        "Spanish",
+        "French",
+        "German",
+        "Italian",
+        "Portuguese",
+        "Dutch",
+        "Russian",
+        "Japanese",
+        "Chinese",
+        "Korean",
+        "Polish",
+        "Swedish",
+        "Danish",
+        "Norwegian",
+        "Finnish",
+        "Thai",
+        "Czech",
+        "Hungarian",
+        "Romanian",
+        "Greek"
+      ],
+      "prefill": "en",
+      "title": "Language",
+      "type": "string"
+    },
+    "maxDeparturesPerRoute": {
+      "default": 20,
+      "description": "Cap on departures and bookable fares attached to each route option.",
+      "maximum": 200,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max departures/fares per route",
+      "type": "integer"
+    },
     "maxDurationMinutes": {
       "description": "Drop route options whose total travel time exceeds this many minutes.",
       "maximum": 10080,
       "minimum": 1,
-      "title": "Max duration (minutes)",
+      "title": "Maximum duration (minutes)",
+      "type": "integer"
+    },
+    "maxHotelsPerTrip": {
+      "default": 20,
+      "description": "Maximum hotel rows emitted for each destination when includeHotels is enabled.",
+      "maximum": 200,
+      "minimum": 1,
+      "prefill": 20,
+      "title": "Max hotels per destination",
       "type": "integer"
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on total route options emitted across all requested routes.",
-      "maximum": 1000,
+      "description": "Hard cap on route option rows emitted across all requested routes (hotel rows have their own cap).",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 50,
-      "title": "Max items",
+      "prefill": 3,
+      "title": "Max route options",
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Drop route options whose cheapest quoted price exceeds this amount.",
+      "description": "Drop route options whose cheapest quoted fare is above this amount in the selected currency.",
       "maximum": 100000,
       "minimum": 0,
-      "title": "Max price (lower bound, USD)",
+      "title": "Maximum price",
       "type": "number"
+    },
+    "minDurationMinutes": {
+      "description": "Drop route options whose total travel time is shorter than this many minutes.",
+      "maximum": 10080,
+      "minimum": 1,
+      "title": "Minimum duration (minutes)",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "byRoute",
+      "description": "Choose whether to search routes from place names/route pairs, or from one or more Rome2Rio route URLs.",
+      "editor": "select",
+      "enum": [
+        "byRoute",
+        "byUrl"
+      ],
+      "enumTitles": [
+        "Routes between places",
+        "Routes from Rome2Rio URLs"
+      ],
+      "prefill": "byRoute",
+      "title": "Mode",
+      "type": "string"
     },
     "origin": {
       "default": "New York",
-      "description": "Starting city, town, address, or airport name. Ignored if `routePairs` is provided.",
+      "description": "Starting city, town, address, airport or \"lat,lng\" coordinates. Ignored if routePairs is provided or mode=byUrl.",
       "editor": "textfield",
       "prefill": "New York",
       "title": "Origin",
       "type": "string"
     },
     "proxyConfiguration": {
-      "default": {
-        "useApifyProxy": true
-      },
-      "description": "Uses Apify's free AUTO proxy group to reduce the chance of rate-limiting. Not strictly required.",
+      "description": "Optional Apify proxy override. The actor works without proxy setup and engages a proxy session automatically only if needed.",
       "editor": "proxy",
-      "prefill": {
-        "useApifyProxy": true
-      },
-      "title": "Proxy configuration",
+      "title": "Proxy configuration (optional)",
       "type": "object"
     },
     "routePairs": {
       "default": [],
-      "description": "Provide multiple {\"origin\": \"...\", \"destination\": \"...\"} pairs to scrape several routes in one run. When non-empty, this overrides the single `origin`/`destination` fields above.",
+      "description": "Provide multiple {\"origin\": \"...\", \"destination\": \"...\"} objects to compare several city pairs in one run. Overrides origin/destination when non-empty.",
       "editor": "json",
       "prefill": [],
       "title": "Batch route pairs (optional)",
       "type": "array"
     },
+    "routeUrls": {
+      "default": [],
+      "description": "Rome2Rio /s/ or /map/ URLs, or \"Origin -> Destination\" lines. A ?route= value in a URL limits the run to that route option.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Route URLs (mode=byUrl)",
+      "type": "array"
+    },
     "sortBy": {
       "default": "recommended",
-      "description": "How to order the emitted route options.",
+      "description": "How to order emitted route options.",
       "editor": "select",
       "enum": [
         "recommended",
         "cheapest",
-        "fastest"
+        "fastest",
+        "shortest"
       ],
       "enumTitles": [
-        "Recommended (Rome2Rio's default order)",
+        "Recommended (Rome2Rio order)",
         "Cheapest first",
-        "Fastest first"
+        "Fastest first",
+        "Shortest distance first"
       ],
       "prefill": "recommended",
       "title": "Sort order",
@@ -80,7 +312,7 @@
     },
     "transportMode": {
       "default": "any",
-      "description": "Only keep route options that use this mode (as any leg of a multi-leg journey). `any` keeps every mode Rome2Rio returns.",
+      "description": "Only keep route options that include this mode on any leg. `any` keeps every mode Rome2Rio returns.",
       "editor": "select",
       "enum": [
         "any",
@@ -90,7 +322,12 @@
         "car",
         "ferry",
         "rideshare",
-        "walk"
+        "walk",
+        "taxi",
+        "tram",
+        "subway",
+        "shuttle",
+        "helicopter"
       ],
       "enumTitles": [
         "Any mode",
@@ -100,17 +337,18 @@
         "Car / Drive",
         "Ferry",
         "Rideshare",
-        "Walk"
+        "Walk",
+        "Taxi",
+        "Tram",
+        "Subway",
+        "Shuttle",
+        "Helicopter"
       ],
       "prefill": "any",
       "title": "Transport mode filter",
       "type": "string"
     }
   },
-  "required": [
-    "origin",
-    "destination"
-  ],
   "schemaVersion": 1,
   "title": "Rome2Rio Scraper Input",
   "type": "object"

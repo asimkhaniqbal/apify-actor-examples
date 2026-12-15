@@ -1,9 +1,9 @@
 {
-  "description": "Search South African property listings on Private Property by province, transaction type, property type, and price/bedroom/bathroom filters, or fetch full listing details by URL.",
+  "description": "Search South African property listings on Private Property by province or place name, transaction type, property type, price, rooms, size, features and status filters, or fetch full listing details by URL.",
   "properties": {
     "bankRepossessionsOnly": {
       "default": false,
-      "description": "Search Private Property's dedicated Bank Assisted Sales & Repossessions category instead of the regular market (mode=search). Always for-sale (forces `transactionType` to `forSale`); property type/price/bedroom/bathroom filters still apply.",
+      "description": "Search Private Property's dedicated Bank Assisted Sales & Repossessions category instead of the regular market (mode=search). Always for-sale (forces `transactionType` to `forSale`); other filters still apply.",
       "prefill": false,
       "title": "Bank-assisted sales & repossessions only",
       "type": "boolean"
@@ -22,33 +22,123 @@
       "title": "Min bedrooms",
       "type": "integer"
     },
+    "excludeSoldOrUnderOffer": {
+      "default": false,
+      "description": "Skip listings already marked Sold or Under Offer.",
+      "prefill": false,
+      "title": "Exclude sold & under offer",
+      "type": "boolean"
+    },
+    "features": {
+      "default": [],
+      "description": "Only include listings that have all selected features. Leave empty for all.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "Garden",
+          "FlatletOrGardenCottage",
+          "PetsAllowed",
+          "Pool",
+          "SeaView",
+          "StaffQuarters",
+          "Borehole",
+          "ScenicView",
+          "Furnished",
+          "PatioOrBalcony",
+          "ElectricityIncluded",
+          "WaterIncluded"
+        ],
+        "enumTitles": [
+          "Garden",
+          "Flatlet / Garden cottage",
+          "Pets allowed",
+          "Swimming pool",
+          "Sea view",
+          "Staff quarters",
+          "Borehole",
+          "Scenic view",
+          "Furnished",
+          "Patio or balcony",
+          "Electricity included",
+          "Water included"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Property features",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "floorSizeMax": {
+      "description": "Maximum floor size in square metres.",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Max floor size (m²)",
+      "type": "integer"
+    },
+    "floorSizeMin": {
+      "description": "Minimum floor size in square metres.",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Min floor size (m²)",
+      "type": "integer"
+    },
+    "garagesMin": {
+      "description": "Only include listings with at least this many garages.",
+      "maximum": 50,
+      "minimum": 0,
+      "title": "Min garages",
+      "type": "integer"
+    },
     "includeFullDetails": {
       "default": false,
-      "description": "Fetch each listing's detail page for full description, exact property details, and room-by-room features. Adds one extra request per listing, so runs are slower. Always on for mode=byUrls.",
+      "description": "Fetch each listing's detail page for full description, property details, features, agent/agency data, levies/rates, gallery images, floor plans and map coordinates. Adds one extra request per listing. Always on for mode=byUrls.",
       "prefill": false,
       "title": "Include full listing details",
       "type": "boolean"
     },
+    "landSizeMax": {
+      "description": "Maximum land/erf size in square metres.",
+      "maximum": 1000000000,
+      "minimum": 0,
+      "title": "Max land size (m²)",
+      "type": "integer"
+    },
+    "landSizeMin": {
+      "description": "Minimum land/erf size in square metres.",
+      "maximum": 1000000000,
+      "minimum": 0,
+      "title": "Min land size (m²)",
+      "type": "integer"
+    },
     "listingUrls": {
       "default": [],
-      "description": "Full Private Property listing URLs to fetch directly, e.g. `https://www.privateproperty.co.za/for-sale/gauteng/east-rand/alberton/alberton-north/T5580463`.",
+      "description": "Full Private Property listing URLs to fetch directly, including development project URLs.",
       "editor": "stringList",
       "prefill": [],
       "title": "Listing URLs (mode=byUrls)",
       "type": "array"
     },
+    "locations": {
+      "default": [],
+      "description": "Optional place names such as \"Sandton\", \"Sea Point\" or \"Cape Town\". Resolved against Private Property's own location search; overrides `province` when set.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Locations (cities, suburbs, areas)",
+      "type": "array"
+    },
     "maxItems": {
       "default": 20,
       "description": "Hard cap on emitted records.",
-      "maximum": 500,
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 20,
+      "prefill": 2,
       "title": "Max items",
       "type": "integer"
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to fetch: search/browse listings, look up specific listing URLs, or scrape property developments (via propertyType).",
       "editor": "select",
       "enum": [
         "search",
@@ -56,11 +146,32 @@
       ],
       "enumTitles": [
         "Search / browse listings",
-        "Lookup specific listing URLs"
+        "Look up specific listing URLs"
       ],
       "prefill": "search",
       "title": "Mode",
       "type": "string"
+    },
+    "newOnly": {
+      "default": false,
+      "description": "Search mode: remember listing IDs in the actor's key-value store per filter set and emit only listings not seen in earlier runs. Off by default.",
+      "prefill": false,
+      "title": "Only new listings since last run",
+      "type": "boolean"
+    },
+    "onShowOnly": {
+      "default": false,
+      "description": "Only include properties advertised for a show-house viewing.",
+      "prefill": false,
+      "title": "On-show properties only",
+      "type": "boolean"
+    },
+    "parkingMin": {
+      "description": "Only include listings with at least this many parking spaces.",
+      "maximum": 50,
+      "minimum": 0,
+      "title": "Min parking spaces",
+      "type": "integer"
     },
     "priceMax": {
       "description": "Maximum listing price in South African Rand.",
@@ -78,7 +189,7 @@
     },
     "propertyType": {
       "default": "any",
-      "description": "Filter by property category (mode=search).",
+      "description": "Filter by property category (mode=search). Garden cottages are rental-only; developments are for-sale projects.",
       "editor": "select",
       "enum": [
         "any",
@@ -87,16 +198,20 @@
         "townhouse",
         "land",
         "farm",
-        "commercial"
+        "commercial",
+        "gardenCottage",
+        "development"
       ],
       "enumTitles": [
         "Any property type",
         "House",
         "Apartment / Flat",
-        "Townhouse",
+        "Townhouse / Cluster",
         "Vacant Land / Plot",
         "Farm / Smallholding",
-        "Commercial Property"
+        "Commercial Property",
+        "Garden Cottage (to rent)",
+        "Property Development (for sale)"
       ],
       "prefill": "any",
       "title": "Property type",
@@ -104,7 +219,7 @@
     },
     "province": {
       "default": "gauteng",
-      "description": "South African province to search, or all of South Africa (mode=search).",
+      "description": "South African province to search, or all of South Africa (mode=search). Ignored when `locations` or `searchUrls` are provided.",
       "editor": "select",
       "enum": [
         "gauteng",
@@ -134,21 +249,83 @@
       "title": "Province",
       "type": "string"
     },
+    "rentalTerm": {
+      "default": "any",
+      "description": "Filter to-rent listings by how the rent period is priced. Leave Any for all periods.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "perMonth",
+        "perWeek",
+        "perDay",
+        "perSquareMetre"
+      ],
+      "enumTitles": [
+        "Any",
+        "Per month",
+        "Per week",
+        "Per day",
+        "Per m²"
+      ],
+      "prefill": "any",
+      "title": "Rental price period",
+      "type": "string"
+    },
+    "searchUrls": {
+      "default": [],
+      "description": "Optional Private Property search/browse URLs to read directly (overrides province and locations). Results are still filtered by the filters below.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Search result URLs",
+      "type": "array"
+    },
+    "securityFeatures": {
+      "default": [],
+      "description": "Only include listings that have all selected security features. Leave empty for all.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "AccessGate",
+          "Alarm",
+          "ElectricFencing",
+          "Intercom",
+          "SecurityPost"
+        ],
+        "enumTitles": [
+          "Access gate",
+          "Alarm",
+          "Electric fencing",
+          "Intercom",
+          "Security post"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Security features",
+      "type": "array",
+      "uniqueItems": true
+    },
     "sortBy": {
       "default": "default",
       "description": "Order emitted results (mode=search).",
       "editor": "select",
       "enum": [
         "default",
+        "newest",
         "priceLowToHigh",
         "priceHighToLow",
+        "sizeSmallToLarge",
+        "sizeLargeToSmall",
         "mostBedrooms"
       ],
       "enumTitles": [
         "Default (site order)",
+        "Newest first",
         "Price: low to high",
         "Price: high to low",
-        "Most bedrooms first"
+        "Size: small to large",
+        "Size: large to small",
+        "Most bedrooms first (client-side)"
       ],
       "prefill": "default",
       "title": "Sort by",

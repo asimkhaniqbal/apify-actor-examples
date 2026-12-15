@@ -1,30 +1,45 @@
 {
-  "description": "Scrape Python package metadata from PyPI. PyPI doesn't expose a JSON search API; use `lookup` for exact names, or `newest` / `updates` for the public RSS feeds.",
+  "description": "Search and look up Python packages on PyPI, browse new or recently updated packages and the top-downloaded list, and enrich records with metadata, release history, hashes, vulnerabilities, and download stats. No login, account, or API key is required.",
   "properties": {
     "classifierAnyOf": {
       "default": [],
-      "description": "Only emit packages whose `classifiers` include at least one of these (e.g. `Programming Language :: Python :: 3.12`, `License :: OSI Approved :: MIT License`).",
+      "description": "Only emit packages whose classifiers include at least one of these values (case-insensitive), e.g. `Topic :: Database` or `License :: OSI Approved :: MIT License`.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Classifier filter",
+      "title": "Classifier filter (any of)",
       "type": "array"
+    },
+    "includeDetails": {
+      "default": true,
+      "description": "Fetch full PyPI metadata for every search result or top-downloaded package. Turn off for fast listing/preview records (name, summary, release date, rank) without per-package JSON enrichment.",
+      "prefill": true,
+      "title": "Include full metadata (mode=search/topDownloads)",
+      "type": "boolean"
+    },
+    "includeDownloads": {
+      "default": false,
+      "description": "Add `downloads` with last-day, last-week, and last-month totals from the public pypistats.org API. Adds one extra request per package; unavailable stats are omitted rather than filled with zeros.",
+      "prefill": false,
+      "title": "Include download stats",
+      "type": "boolean"
     },
     "includeReleases": {
       "default": false,
-      "description": "Emit the full sorted list of released versions.",
+      "description": "Emit the full `versions` list plus a detailed `releaseHistory` array with release dates, yanked flags, file counts, wheel/sdist sizes, and Python tags.",
       "prefill": false,
-      "title": "Include version history",
+      "sectionCaption": "Extra data",
+      "title": "Include release history",
       "type": "boolean"
     },
     "includeUrls": {
       "default": true,
-      "description": "Emit the `project_urls` map (Documentation, Source, Bug Tracker, etc.).",
+      "description": "Emit the package's `projectUrls` map (Documentation, Source, Issue Tracker, Changelog, etc.).",
       "prefill": true,
-      "title": "Include project_urls map",
+      "title": "Include projectUrls map",
       "type": "boolean"
     },
     "licenseContains": {
-      "description": "Only emit packages whose `license` field contains this substring (case-insensitive). Example: `MIT`, `Apache`.",
+      "description": "Only emit packages whose license, SPDX license expression, or license classifier contains this substring (case-insensitive). Example: `MIT` or `Apache`.",
       "editor": "textfield",
       "title": "License contains",
       "type": "string"
@@ -32,59 +47,82 @@
     "maxItems": {
       "default": 50,
       "description": "Hard cap on emitted records.",
-      "maximum": 1000,
+      "maximum": 15000,
       "minimum": 1,
-      "prefill": 50,
+      "prefill": 3,
+      "sectionCaption": "Limits",
       "title": "Max items",
       "type": "integer"
     },
     "minPythonVersion": {
-      "description": "Only emit packages whose `requires_python` allows this Python version (e.g. `3.10`).",
+      "description": "Only emit packages whose `requires_python` specifier allows this Python version, e.g. `3.10` or `3.12`. Uses PEP 440 specifier matching.",
       "editor": "textfield",
       "title": "Minimum Python version",
       "type": "string"
     },
     "mode": {
       "default": "newest",
-      "description": "`lookup` fetches metadata for exact package names. `newest` lists the most recently added PyPI packages. `updates` lists the most recently updated package versions.",
+      "description": "`newest` reads the newest-packages RSS feed, `updates` reads the recent-updates RSS feed, `lookup` fetches exact package names or pypi.org project URLs, `byVersion` fetches a pinned version from `name==version` or a versioned URL, `search` matches package names in the PyPI Simple index, and `topDownloads` reads the monthly top-downloaded packages list.",
       "editor": "select",
       "enum": [
         "lookup",
+        "byVersion",
+        "search",
         "newest",
         "updates",
-        "byVersion"
+        "topDownloads"
       ],
       "enumTitles": [
-        "Lookup by exact name (latest version)",
-        "Newest packages (RSS)",
-        "Recent updates (RSS)",
-        "Lookup specific package versions (`pkg==version`)"
+        "Look up exact package names or URLs (latest version)",
+        "Look up pinned package versions (`name==version` or URL)",
+        "Search package names (PyPI Simple index)",
+        "Newest packages (RSS feed)",
+        "Recent updates (RSS feed)",
+        "Top downloaded packages (monthly top list)"
       ],
       "prefill": "newest",
+      "sectionCaption": "What to fetch",
       "title": "Mode",
       "type": "string"
     },
     "packageNames": {
       "default": [],
-      "description": "Exact PyPI package names to fetch.",
+      "description": "Exact PyPI names or pypi.org project/JSON URLs, e.g. `requests`, `numpy`, `https://pypi.org/project/requests/`, or a versioned project URL. Duplicates are removed automatically.",
       "editor": "stringList",
-      "prefill": [
-        "requests",
-        "numpy",
-        "pandas"
-      ],
-      "title": "Package names (mode=lookup)",
+      "prefill": [],
+      "title": "Package names or URLs (mode=lookup)",
       "type": "array"
     },
     "packageVersions": {
       "default": [],
-      "description": "List of `name==version` strings (e.g. `requests==2.31.0`, `numpy==1.26.0`). Returns metadata frozen at that release.",
+      "description": "`name==version` strings (e.g. `requests==2.31.0`) or versioned pypi.org project URLs (e.g. `https://pypi.org/project/requests/2.31.0/`). Returns metadata frozen at that release, including vulnerabilities reported for that version.",
       "editor": "stringList",
-      "prefill": [
-        "requests==2.31.0"
-      ],
-      "title": "Package + version (mode=byVersion)",
+      "prefill": [],
+      "title": "Pinned versions (mode=byVersion)",
       "type": "array"
+    },
+    "searchQuery": {
+      "default": "",
+      "description": "Case- and separator-insensitive keyword search over PyPI project names (at least 2 letters/digits), e.g. `web scraping`, `http client`, or `django admin`. Names are matched as substrings of the normalized project name (all words must appear).",
+      "editor": "textfield",
+      "title": "Search keywords (mode=search)",
+      "type": "string"
+    },
+    "topStartRank": {
+      "default": 1,
+      "description": "Rank in the monthly 30-day download list to start from (1 = most downloaded, max 15,000). Use with maxItems to slice the ranking.",
+      "maximum": 15000,
+      "minimum": 1,
+      "prefill": 1,
+      "title": "Starting rank (mode=topDownloads)",
+      "type": "integer"
+    },
+    "updatedSince": {
+      "description": "Only emit packages whose latest release was uploaded on/after this UTC date or window. Accepts `YYYY-MM-DD`, ISO datetime, or relative windows such as `24h`, `7d`, `2w`, `3mo`, `1y`, `today`, `yesterday`.",
+      "editor": "textfield",
+      "sectionCaption": "Filters",
+      "title": "Updated since (all modes)",
+      "type": "string"
     }
   },
   "required": [

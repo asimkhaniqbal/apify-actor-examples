@@ -4,97 +4,166 @@
 
 # PlayStation Store Price, Rating and Deals Finder
 
-The PlayStation Store's own storefront pages carry pricing, discounts, ratings and media that don't always show up in a simple game listing. This actor reads those pages directly — search by keyword, browse one of the store's curated collections (PS5, PS4, new releases, deals, free-to-play, PSVR2, add-ons), or fetch a specific title's full detail by product ID.
+Collect current PlayStation Store listings, sale prices, star ratings, written player reviews, edition information, and rich product metadata without a PSN account, login cookies, or proxy setup. Search by keyword, browse curated storefront collections with filters and sorting, or paste product/concept IDs and store links for complete detail. Choose a regional storefront to get local titles, currencies, and availability.
 
-## What this actor does
+## What you can do
 
-- **Three modes:** `search`, `category`, `byProductId`
-- **Curated category browsing** across the store's real storefront collections
-- **Filters:** price range, free-only, platform (PS5/PS4), min rating
-- **Real store pricing** including active discounts
-- **Empty fields are omitted**
+- **Search by keyword** with automatic pagination across the store's search results.
+- **Browse curated storefronts** such as All Deals, All PS5 Games, All PS4 Games, New Games, Free to Play, Pre-orders, PSVR2 Games, PS5 Pro Enhanced Games, and Add-ons, with genre, platform, product type, VR, age rating, release window, and sort controls.
+- **Fetch exact detail** from product or concept IDs and store URLs, including every edition, add-on, and related product the store exposes.
+- **Compare regional stores** across 14 storefronts with local currencies and localized titles.
+- **Track discounts** with base price, current price, discount label, computed discount percent, and sale end time.
+- **Analyze reception** with average rating, rating count, full rating distribution, and optional written reviews.
+- **Enrich listings** with publisher, release date, genres, descriptions, content rating and descriptors, languages, accessibility features, compatibility notices, editions, PlayStation Plus offers, and media.
 
-## Output per game
+## Modes
 
-- `productId` / `conceptId` — PlayStation Store identifiers
-- `name`
-- `npTitleId`, `classification`, `topCategory`
-- `platforms[]` — `PS5` / `PS4` (search mode)
-- `basePrice`, `discountedPrice`, `discountText`, `currency`, `isFree`, `isExclusive`
-- `averageRating`, `totalRatingsCount` (mode=byProductId)
-- `editions[]` (mode=byProductId)
-- `browsedCategory` (mode=category)
-- `coverImageUrl`, `screenshots[]`, `videos[]`
-- `sourceUrl` — canonical PlayStation Store page
-- `recordType: "psnGame"`, `scrapedAt`
+| Mode | What it returns | Required input |
+|---|---|---|
+| `search` | Games and editions matching a keyword, with optional full detail per result | `searchQuery` |
+| `category` | One page-paginated storefront grid, honoring store filters and sorting | `category` |
+| `byProductId` | Full detail for one or more product/concept IDs or store URLs | `productIds` |
 
-## Input
+## Inputs
 
-| Field | Type | Default | Description |
+| Field | Type | Default | Notes |
 |---|---|---|---|
-| `mode` | string | `search` | `search` / `category` / `byProductId` |
-| `searchQuery` | string | – | Free-text game title or keyword (mode=search) |
-| `category` | string | `ALL_DEALS` | Curated storefront category (mode=category) |
-| `productIds` | array | – | Product IDs to fetch (mode=byProductId); duplicates are removed automatically |
-| `platform` | string | `ANY` | `ANY` / `PS5` / `PS4` (search mode) |
-| `minPrice` / `maxPrice` | int | – | Price range in USD |
-| `freeOnly` | bool | `false` | Only free games |
-| `minRating` | int | – | Min average star rating, 1-5 (mode=byProductId) |
-| `maxItems` | int | `25` | Hard cap (1-500) |
+| `mode` | select | `search` | `search`, `category`, or `byProductId` |
+| `searchQuery` | string | – | Keyword for `search` mode |
+| `category` | select | `ALL_DEALS` | Storefront collection for `category` mode |
+| `productIds` | string list | – | Product/concept IDs or `store.playstation.com` product/concept URLs; duplicates removed |
+| `market` | select | `en-US` | Regional storefront (14 markets) setting language, currency, and availability |
+| `platform` | select | `ANY` | `ANY`, `PS5`, or `PS4` |
+| `genre` | select | `ANY` | Category mode genre filter |
+| `productType` | select | `ANY` | Category mode product-grid type filter (Full Game, Bundle, editions, add-ons, etc.) |
+| `sortBy` | select | `DEFAULT` | Best selling, most downloaded, name A-Z/Z-A, release date newest/oldest |
+| `releaseWindow` | select | `ANY` | Last 30 days or next 30 days (category mode) |
+| `vr` | select | `ANY` | PSVR2 or PSVR (category mode) |
+| `ageRating` | select | `ANY` | Regional board rating: ESRB, PEGI, or CERO (category mode) |
+| `minPrice` / `maxPrice` | number | – | Current price bounds in the chosen market's currency |
+| `freeOnly` | boolean | `false` | Keep only items currently listed as free |
+| `onSaleOnly` | boolean | `false` | Keep only items below their base price |
+| `minRating` | integer | – | Minimum average star rating, 1-5 |
+| `includeDetails` | boolean | `true` | Open each result in `search`/`category` to add full product details; turn off for a fast listing pull |
+| `maxReviews` | integer | `0` | Written reviews to attach per record (0-100; 0 disables extra review requests) |
+| `maxItems` | integer | `25` | Hard cap on records (1-10,000; store ceilings apply) |
 
-### Example: browse PS5 deals under $30
+## Example inputs
+
+**Deals under $30, PS5 full games, sorted by name:**
 
 ```json
 {
   "mode": "category",
   "category": "ALL_DEALS",
+  "platform": "PS5",
+  "productType": "FULL_GAME",
   "maxPrice": 30,
+  "sortBy": "NAME_ASC",
+  "includeDetails": true,
   "maxItems": 50
 }
 ```
 
-### Example: game detail with ratings
-
-```json
-{
-  "mode": "byProductId",
-  "productIds": ["UP9000-PPSA03016_00-MARVELSPIDERMAN2"]
-}
-```
-
-### Example: search PS5 games under $60
+**Search with reviews and rating filter:**
 
 ```json
 {
   "mode": "search",
-  "searchQuery": "spider-man",
-  "platform": "PS5",
-  "maxPrice": 60,
-  "maxItems": 25
+  "searchQuery": "god of war",
+  "minRating": 4,
+  "maxReviews": 5,
+  "maxItems": 10
 }
 ```
 
+**Full product detail by store URL:**
+
+```json
+{
+  "mode": "byProductId",
+  "productIds": ["https://store.playstation.com/en-us/product/UP9000-PPSA03016_00-MARVELSPIDERMAN2"]
+}
+```
+
+**UK store search for cheap titles:**
+
+```json
+{
+  "mode": "search",
+  "searchQuery": "racing",
+  "market": "en-GB",
+  "maxPrice": 15,
+  "includeDetails": false,
+  "maxItems": 20
+}
+```
+
+**Concept URL resolves to its default edition with all editions listed:**
+
+```json
+{
+  "mode": "byProductId",
+  "productIds": ["https://store.playstation.com/en-us/concept/10000730"],
+  "maxReviews": 3
+}
+```
+
+## Output fields
+
+Every record carries `name`, `sourceUrl`, `recordType`, `scrapedAt`, and `market`. Empty or unavailable values are omitted at every depth — you never receive `null`, blank strings, or empty containers.
+
+**Identity:** `productId`, `conceptId`, `productIds`, `defaultProductId`, `npTitleId`, `skuId`, `classification`, `productType`, `topCategory`
+
+**Pricing and offers:** `basePrice`, `discountedPrice`, `discountText`, `discountPercent`, `currency`, `isFree`, `isExclusive`, `isTiedToSubscription`, `includesBundleOffer`, `serviceBranding`, `upsellServiceBranding`, `upsellText`, `saleEndsAt`, `ctaType`, `playStationPlusIncluded`, `playStationPlusTier`, `playStationPlusPrice`, `playStationPlusUpsellText`
+
+**Reception:** `averageRating`, `totalRatingsCount`, `ratingsDistribution`, `reviews` (`reviewId`, `title`, `text`, `rating`, `author`, `authorAvatarUrl`, `isPsPlusSubscriber`, `isVerified`, `editionName`, `helpfulCount`, `isSpoiler`, `publishedAt`), `totalWrittenReviews`
+
+**Game details:** `publisherName`, `releaseDate`, `genres`, `shortDescription`, `description`, `legalText`, `contentRating`, `contentRatingName`, `contentRatingAuthority`, `contentRatingDescriptors`, `contentRatingInteractiveElements`, `spokenLanguages`, `screenLanguages`, `languagesByPlatform`, `accessibilityFeatures`, `compatibilityNotices`
+
+**Editions and media:** `editionName`, `editionType`, `editionFeatures`, `editions`, `relatedProducts`, `platforms`, `coverImageUrl`, `logoUrl`, `backgroundImageUrl`, `screenshots`, `videos`
+
+**Mode helpers:** `browsedCategory`, `searchTerm`
+
 ## Use cases
 
-- **Price tracking** — monitor deals and discounts on specific games or entire storefront categories
-- **Market research** — analyze pricing and rating trends across PS5/PS4 titles
-- **Deal alert tools** — feed `ALL_DEALS` category data into a price-drop notifier
-- **Game discovery** — surface free-to-play or newly released titles for a content site or newsletter
-- **Competitive analysis** — compare a title's rating, price, and edition lineup against similar games
+- **Price tracking:** schedule a run over deals or a watchlist of product URLs and log current/base prices plus sale end dates.
+- **Catalog enrichment:** pull full metadata, descriptions, genres, languages, ratings, and media for a game database.
+- **Regional market research:** compare prices and availability across storefronts with localized currency and titles.
+- **Review analysis:** attach written reviews and rating distributions to a specific set of games.
+- **Deal newsletters and dashboards:** filter deals by platform, genre, type, rating, and price.
 
 ## FAQ
 
-**Do I need a PSN account or cookies?** No — this actor only reads the public
-storefront, exactly as an anonymous visitor sees it, with no login, cookies or proxy input.
+**Do I need a PlayStation account, login, cookies, or my own proxy?** No. The actor reads public storefront data anonymously with no credentials and no proxy setup required.
 
-**How current are prices and discounts?** Every run reads the live storefront at request time, so prices and active discounts reflect what the store shows at that moment.
+**Why are prices in different currencies?** Prices come from the regional storefront chosen in `market`, so currency, formatting, availability, and localized titles match that region. Price filters use the same store currency.
 
-**Why do some fields (like `platforms` or `averageRating`) only appear in
-certain modes?** Different PlayStation Store pages expose different data. The
-actor only ever includes fields it can populate with real data — it never
-emits nulls, `"N/A"`, or placeholder values.
+**How current is the data?** Each run reads live storefront data, including current promotions and sale end times.
 
-**What are the category options?** `ALL_PS5_GAMES`, `ALL_PS4_GAMES`,
-`NEW_GAMES`, `FREE_TO_PLAY`, `PRE_ORDERS`, `PSVR2_GAMES`, `PS5_PRO_ENHANCED`,
-`ALL_DEALS`, `ADD_ONS` — these mirror the real navigation categories on
-store.playstation.com.
+**Why does `includeDetails` make a run slower?** Listing grids carry prices and media, while ratings, descriptions, languages, editions, and related products live on each product page. Turn `includeDetails` off for quick listing pulls, or use it only when you need full records. In `byProductId` mode detail is always fetched.
+
+**How do reviews work?** Set `maxReviews` above 0 to attach up to that many written reviews per record. Leave it at 0 to skip review requests. Products with no written reviews simply omit the field.
+
+**What is the difference between a product and a concept?** A concept is a game hub spanning multiple editions; a product is one specific edition or add-on. Product IDs start with a region/publisher code such as `UP…` or `EP…`; concept IDs are numeric. Both product and concept URLs are accepted, and concept URLs resolve to the default edition while listing all editions.
+
+**Why do some fields appear in one record but not another?** The store does not publish every field for every product — unreleased titles, add-ons, demos, or some regions may lack a rating, release date, languages, or rating descriptors. The actor omits what the source does not provide instead of inventing placeholders.
+
+**How many results can I get?** PlayStation Store category grids expose at most 10,000 items each, and a keyword search exposes at most 128 results per term. Use filters, sort orders, or narrower search terms to reach more of the catalog.
+
+**What if my filters return nothing?** Check the filter values against the selected region. For example, age ratings use regional boards (ESRB in US/CA/MX, PEGI in GB/FR/ES/IT/NL/PL, CERO in JP), and some regions or categories do not expose an age-rating facet. Inverted price ranges intentionally return zero records.
+
+**Can I filter by product type on any category?** Product type applies to product-grid categories (All Deals, All PS4 Games, Pre-orders, Add-ons). Game-hub categories (such as All PS5 Games or New Games) show concepts rather than product types.
+
+## Limitations
+
+- PlayStation Store caps each category grid at 10,000 items and each search term at 128 results; the actor reports these ceilings in its status message.
+- Historical pricing and price-history charts are not exposed by the public storefront; each run returns the current price snapshot and any active sale end date.
+- Age-rating filter availability varies by region; some storefronts do not publish an age-rating facet, so selecting a rating there returns no records with an explanatory status message.
+- Related products, editions, and add-ons reflect what the store attaches to the product page; some titles have no related entries.
+- Written reviews are limited to what the store publishes per product and may be absent for new releases, add-ons, or unreleased titles.
+- PSN account-specific pricing, library entitlements, and wishlist data are not available without a login; offers shown are the public storefront offers including PlayStation Plus catalog/discount labels where published.
+
+## Data source
+
+Public pages and catalog data from `store.playstation.com`. This actor is independent and not affiliated with or endorsed by Sony Interactive Entertainment.

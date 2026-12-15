@@ -1,9 +1,51 @@
 {
-  "description": "Search the PlayStation Store, browse a storefront category, or fetch game detail by product ID.",
+  "description": "Search the PlayStation Store, browse a storefront category, or fetch full product/concept detail by ID or URL across regional storefronts.",
   "properties": {
+    "ageRating": {
+      "default": "ANY",
+      "description": "Filter category results by the regional age-rating board. Rating systems differ by store region (ESRB in US/CA/MX, PEGI in GB/FR/ES/IT/NL/PL, CERO in JP).",
+      "editor": "select",
+      "enum": [
+        "ANY",
+        "ESRB_EVERYONE",
+        "ESRB_EVERYONE_10",
+        "ESRB_TEEN",
+        "ESRB_MATURE_17",
+        "PEGI_3",
+        "PEGI_7",
+        "PEGI_12",
+        "PEGI_16",
+        "PEGI_18",
+        "CERO_A",
+        "CERO_B",
+        "CERO_C",
+        "CERO_D",
+        "CERO_Z"
+      ],
+      "enumTitles": [
+        "Any age rating",
+        "ESRB Everyone",
+        "ESRB Everyone 10+",
+        "ESRB Teen",
+        "ESRB Mature 17+",
+        "PEGI 3",
+        "PEGI 7",
+        "PEGI 12",
+        "PEGI 16",
+        "PEGI 18",
+        "CERO A",
+        "CERO B",
+        "CERO C",
+        "CERO D",
+        "CERO Z"
+      ],
+      "prefill": "ANY",
+      "title": "Age rating (mode=category)",
+      "type": "string"
+    },
     "category": {
       "default": "ALL_DEALS",
-      "description": "Curated PlayStation Store storefront category to browse.",
+      "description": "Curated PlayStation Store storefront collection to browse.",
       "editor": "select",
       "enum": [
         "ALL_PS5_GAMES",
@@ -20,7 +62,7 @@
         "All PS5 Games",
         "All PS4 Games",
         "New Games",
-        "Free To Play",
+        "Free to Play",
         "Pre-orders",
         "PlayStation VR2 Games",
         "PS5 Pro Enhanced Games",
@@ -33,44 +75,180 @@
     },
     "freeOnly": {
       "default": false,
-      "description": "Only keep games that are currently free.",
+      "description": "Keep only items the store lists as free.",
       "prefill": false,
-      "title": "Free games only",
+      "title": "Free items only",
       "type": "boolean"
+    },
+    "genre": {
+      "default": "ANY",
+      "description": "Filter category results by genre using the store's own genre facets.",
+      "editor": "select",
+      "enum": [
+        "ANY",
+        "ACTION",
+        "ADVENTURE",
+        "CASUAL",
+        "ARCADE",
+        "PLATFORMER",
+        "ROLE_PLAYING_GAMES",
+        "SIMULATION",
+        "PUZZLE",
+        "FANTASY",
+        "SHOOTER",
+        "STRATEGY",
+        "HORROR",
+        "UNIQUE",
+        "FIRST_PERSON_SHOOTER",
+        "FAMILY",
+        "RACING",
+        "SPORTS",
+        "STEALTH",
+        "SIMULATOR",
+        "COMBAT",
+        "THIRD_PERSON_SHOOTER",
+        "FIGHTING",
+        "PARTY",
+        "BRAIN_TRAINING",
+        "ADULT",
+        "MUSIC/RHYTHM",
+        "CARD_GAME",
+        "EDUCATIONAL",
+        "SOCCER",
+        "QUIZ",
+        "BASEBALL",
+        "BASKETBALL",
+        "FOOTBALL"
+      ],
+      "enumTitles": [
+        "Any genre",
+        "Action",
+        "Adventure",
+        "Casual",
+        "Arcade",
+        "Platformer",
+        "Role Playing Games",
+        "Simulation",
+        "Puzzle",
+        "Fantasy",
+        "Shooter",
+        "Strategy",
+        "Horror",
+        "Unique",
+        "First Person Shooter",
+        "Family",
+        "Driving/Racing",
+        "Sport",
+        "Stealth",
+        "Simulator",
+        "Combat",
+        "Third Person Shooter",
+        "Fighting",
+        "Party",
+        "Brain Training",
+        "Adult",
+        "Music/Rhythm",
+        "Card Game",
+        "Educational",
+        "Soccer",
+        "Quiz",
+        "Baseball",
+        "Basketball",
+        "American Football"
+      ],
+      "prefill": "ANY",
+      "title": "Genre filter (mode=category)",
+      "type": "string"
+    },
+    "includeDetails": {
+      "default": true,
+      "description": "Open each result's product page to add rating distribution, genres, publisher, release date, descriptions, age rating, languages, editions, related products, and PlayStation Plus offers. Turn off for a fast listing pull.",
+      "prefill": false,
+      "title": "Include full product details (mode=search/category)",
+      "type": "boolean"
+    },
+    "market": {
+      "default": "en-US",
+      "description": "Storefront region for language, currency, product availability, and localized titles. Applies to every mode.",
+      "editor": "select",
+      "enum": [
+        "en-US",
+        "en-CA",
+        "es-MX",
+        "en-GB",
+        "en-AU",
+        "de-DE",
+        "fr-FR",
+        "es-ES",
+        "it-IT",
+        "nl-NL",
+        "pl-PL",
+        "pt-BR",
+        "ja-JP",
+        "ko-KR"
+      ],
+      "enumTitles": [
+        "United States (USD)",
+        "Canada (CAD)",
+        "Mexico (MXN)",
+        "United Kingdom (GBP)",
+        "Australia (AUD)",
+        "Germany (EUR)",
+        "France (EUR)",
+        "Spain (EUR)",
+        "Italy (EUR)",
+        "Netherlands (EUR)",
+        "Poland (PLN)",
+        "Brazil (BRL)",
+        "Japan (JPY)",
+        "South Korea (KRW)"
+      ],
+      "prefill": "en-US",
+      "title": "Regional store",
+      "type": "string"
     },
     "maxItems": {
       "default": 25,
-      "description": "Hard cap on emitted records.",
-      "maximum": 500,
+      "description": "Hard cap on emitted records. Category grids are capped by the store at 10,000 items and searches at 128 results per term.",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 25,
+      "prefill": 1,
       "title": "Max items",
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Drop games priced above this (current/discounted price).",
-      "maximum": 500,
+      "description": "Drop items whose current price is above this amount, in the selected market's store currency.",
+      "maximum": 1000000,
       "minimum": 0,
-      "title": "Max price (USD)",
+      "title": "Maximum price",
+      "type": "number"
+    },
+    "maxReviews": {
+      "default": 0,
+      "description": "Maximum number of written player reviews to attach to each record (0 disables reviews). Reviews are fetched live up to this limit.",
+      "maximum": 100,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Written reviews per product",
       "type": "integer"
     },
     "minPrice": {
-      "description": "Drop games priced below this (current/discounted price).",
-      "maximum": 500,
+      "description": "Drop items whose current price is below this amount, in the selected market's store currency.",
+      "maximum": 1000000,
       "minimum": 0,
-      "title": "Min price (USD)",
-      "type": "integer"
+      "title": "Minimum price",
+      "type": "number"
     },
     "minRating": {
-      "description": "Drop games with an average star rating below this (1-5). Only populated in mode=byProductId.",
+      "description": "Drop items whose average star rating (1-5) is below this. Ratings are fetched when the listing does not already carry them.",
       "maximum": 5,
       "minimum": 1,
-      "title": "Min average rating (byProductId only)",
+      "title": "Minimum average rating",
       "type": "integer"
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to fetch: search results, a storefront category grid, or full product detail.",
       "editor": "select",
       "enum": [
         "search",
@@ -78,17 +256,24 @@
         "byProductId"
       ],
       "enumTitles": [
-        "Search games",
+        "Search by keyword",
         "Browse a storefront category",
-        "Lookup by product ID"
+        "Fetch product or concept detail"
       ],
       "prefill": "search",
       "title": "Mode",
       "type": "string"
     },
+    "onSaleOnly": {
+      "default": false,
+      "description": "Keep only items with an active discount off the base price.",
+      "prefill": false,
+      "title": "Discounted items only",
+      "type": "boolean"
+    },
     "platform": {
       "default": "ANY",
-      "description": "Only keep results available on this platform (search mode only — category/detail records pass through).",
+      "description": "Keep only products available on this platform. Applies to every mode.",
       "editor": "select",
       "enum": [
         "ANY",
@@ -105,19 +290,127 @@
       "type": "string"
     },
     "productIds": {
-      "description": "PlayStation Store product IDs, e.g. `UP9000-PPSA03016_00-MARVELSPIDERMAN2` (found in a game's store URL: store.playstation.com/en-us/product/<productId>).",
+      "description": "Product IDs, concept IDs, or store.playstation.com product/concept URLs. Duplicates are removed automatically.",
       "editor": "stringList",
       "prefill": [
         "UP9000-PPSA03016_00-MARVELSPIDERMAN2"
       ],
-      "title": "Product IDs (mode=byProductId)",
+      "title": "Product or concept IDs / URLs (mode=byProductId)",
       "type": "array"
     },
+    "productType": {
+      "default": "ANY",
+      "description": "Filter product-grid categories (All Deals, All PS4 Games, Pre-orders, Add-ons) by full game, bundle, add-on, edition, and similar store types.",
+      "editor": "select",
+      "enum": [
+        "ANY",
+        "FULL_GAME",
+        "GAME_BUNDLE",
+        "COSTUME",
+        "LEVEL",
+        "PREMIUM_EDITION",
+        "OTHER",
+        "ADD-ON_PACK",
+        "CHARACTER",
+        "ITEM",
+        "MAP",
+        "VIRTUAL_CURRENCY",
+        "EPISODE",
+        "SEASON_PASS",
+        "VEHICLE",
+        "WEAPONS",
+        "TRACK"
+      ],
+      "enumTitles": [
+        "Any type",
+        "Full Game",
+        "Game Bundle",
+        "Costume",
+        "Level",
+        "Premium Edition",
+        "Add-on",
+        "Add-On Pack",
+        "Character",
+        "Item",
+        "Map",
+        "Virtual Currency",
+        "Episode",
+        "Season Pass",
+        "Vehicle",
+        "Weapons",
+        "Track"
+      ],
+      "prefill": "ANY",
+      "title": "Product type filter (mode=category, product grids)",
+      "type": "string"
+    },
+    "releaseWindow": {
+      "default": "ANY",
+      "description": "Filter category results to recently released or upcoming titles.",
+      "editor": "select",
+      "enum": [
+        "ANY",
+        "LAST_30_DAYS",
+        "NEXT_30_DAYS"
+      ],
+      "enumTitles": [
+        "Any release date",
+        "Released in the last 30 days",
+        "Releasing in the next 30 days"
+      ],
+      "prefill": "ANY",
+      "title": "Release window (mode=category)",
+      "type": "string"
+    },
     "searchQuery": {
-      "description": "Free-text game title or keyword to search for.",
+      "description": "Game title or keyword to search for.",
       "editor": "textfield",
       "prefill": "spider-man",
       "title": "Search query (mode=search)",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "DEFAULT",
+      "description": "Order results inside a category grid.",
+      "editor": "select",
+      "enum": [
+        "DEFAULT",
+        "BEST_SELLING",
+        "MOST_DOWNLOADED",
+        "NAME_ASC",
+        "NAME_DESC",
+        "RELEASE_DATE_NEWEST",
+        "RELEASE_DATE_OLDEST"
+      ],
+      "enumTitles": [
+        "Store default",
+        "Best selling",
+        "Most downloaded",
+        "Name (A-Z)",
+        "Name (Z-A)",
+        "Release date (newest)",
+        "Release date (oldest)"
+      ],
+      "prefill": "DEFAULT",
+      "title": "Sort order (mode=category)",
+      "type": "string"
+    },
+    "vr": {
+      "default": "ANY",
+      "description": "Filter category results by VR headset compatibility.",
+      "editor": "select",
+      "enum": [
+        "ANY",
+        "PSVR2",
+        "PSVR"
+      ],
+      "enumTitles": [
+        "Any VR",
+        "PlayStation VR2",
+        "PlayStation VR"
+      ],
+      "prefill": "ANY",
+      "title": "VR compatibility (mode=category)",
       "type": "string"
     }
   },
@@ -125,6 +418,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "PlayStation Store Scraper Input",
+  "title": "PlayStation Store Price, Rating and Deals Finder Input",
   "type": "object"
 }

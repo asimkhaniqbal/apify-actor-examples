@@ -4,146 +4,215 @@
 
 # ML Paper, Leaderboard and Dataset Lookup (Papers with Code)
 
-Papers with Code links machine learning research papers to their code, benchmark results and the datasets and methods behind them. This actor searches or fetches across all five of those record types — papers, leaderboard-style results, tasks, datasets and methods — through one actor.
+Papers with Code connects machine learning papers to their code repositories, benchmarks, leaderboards, datasets, methods and tasks. This actor reads the public Papers with Code catalog at [paperswithcode.co](https://paperswithcode.co) and returns clean JSON records for papers, real ranked leaderboard rows, tasks, datasets and methods — with no login, cookie, API key or proxy setup.
 
-## What this actor does
+## Modes
 
-- Searches machine learning papers by keyword
-- Fetches one specific paper by its arXiv ID, including its linked GitHub repository when the paper has one
-- Searches ML tasks/benchmarks, ML datasets, and ML methods/architectures by keyword
-- Surfaces recent papers related to a benchmark task as a leaderboard-style substitute, since official ranked benchmark pages are no longer published
-- Filters paper search results to only papers with linked code
-- Omits any field the source has no value for, rather than returning an empty string
+| Mode | What it returns |
+|---|---|
+| `searchPapers` | Papers matching a keyword and/or filters (task, method, author, organization, conference, framework, repository, source, dates, code/HF flags). Rich paper records with repositories, stars, tasks, methods, organizations, citations, TL;DR, links and optional resources. |
+| `byPaperId` | One or more papers by arXiv ID, catalog ID, arXiv/Hugging Face URL or DOI. Falls back to public metadata for papers outside the catalog. Optionally adds Markdown full text (one paper lookup only). |
+| `searchTasks` | The task/benchmark taxonomy with descriptions, area, hierarchy level, counts, keywords and trends. |
+| `leaderboard` | Real evaluation rows for a task and dataset: rank, model name, metric values, paper title/links, code links, open-source flag, parameter count and methodology. |
+| `searchDatasets` | Benchmark datasets with descriptions, modalities, languages, licenses, paper counts, task counts and best-model summaries. |
+| `searchMethods` | Curated ML methods/architectures with descriptions, aliases, source papers, paper counts and optional trend metrics. |
+| `recentPapers` | Latest papers ordered by publication date, with the same filters as `searchPapers`. |
+| `trendingPapers` | Trending papers ranked by GitHub star velocity, with 24h velocity and stars-gained fields. |
 
-## Output per record type
+## Output fields
 
-Every record also carries `recordType`, `siteName: "Papers with Code"`, and `scrapedAt`.
+Every record includes `recordType`, `siteName: "Papers with Code"` and `scrapedAt`. Empty values are omitted at every depth; records never contain `null`, blank strings or empty lists.
 
-### Paper (`mode = "searchPapers"` / `"byPaperId"`)
+### Paper (`searchPapers`, `recentPapers`, `trendingPapers`, `byPaperId`)
 
-- `paperId`, `arxivId` — the paper's arXiv ID
-- `title`, `abstract`
-- `authors[]`, `primaryAuthor`
-- `publishedDate`
-- `urlAbstract`, `urlPdf` — links to the paper on arXiv
-- `paperswithcodeUrl` — a generated paperswithcode.com link for the paper (currently redirects to a general paper-browsing page rather than this specific paper)
-- `repoUrl` — the paper's linked GitHub repository, when one exists
-- `hasCode` — whether the paper has a linked repository
+Legacy fields: `paperId`, `arxivId`, `title`, `abstract`, `authors[]`, `primaryAuthor`, `publishedDate`, `urlAbstract`, `urlPdf`, `paperswithcodeUrl`, `repoUrl`, `stars`, `taskNames[]`, `datasetNames[]`, `numResults`, `hasCode`.
 
-### Leaderboard result (`mode = "leaderboard"`)
+Additional fields when available: `catalogPaperId`, `doi`, `source`, `sourceUrl`, `authorProfiles[]`, `thumbnailUrl`, `hfUrl`, `conference`, `conferenceSlug`, `proceeding`, `conferenceUrlAbs`, `conferenceUrlPdf`, `conferenceAward`, `version`, `isLatestVersion`, `trendingRank`, `citationCount`, `semanticScholarId`, `citationUpdatedAt`, `primaryCategory`, `allCategories[]`, `tldr`, `numPages`, `documentType`, `suggestedQuestions[]`, `evaluatedBenchmarks[]`, `hfModels[]`, `hfDatasets[]`, `hfSpaces[]`, `hfArtifactSummary`, `hasOfficialImplementation`, `codeRepositoryCount`, `repositories[]` (top 10 by stars), `projectPages[]`, `organizations[]`, `tasks[]`, `methods[]`, `leaderboardRanks[]`, `xThreads[]`, `predecessorPapers[]`, `successorPapers[]`, `introducedBenchmarks[]`, `introducedFrameworks[]`, `inCatalog`, `metadataSource`, `availableAt[]`, and with `includeFullText`: `fullText`, `fullTextTruncated`. Trending records add `velocity24h`, `trendingScore`, `starsGained24h` and `paperAgeDays`.
 
-This mode substitutes recent papers matching the task name for an official leaderboard, since per-task ranked benchmark pages are no longer published. Each record carries the same fields as a Paper record above, plus:
+### Task (`searchTasks`)
 
-- `taskName` — the task name you searched for
-- `rank` — the paper's position in the returned list (not a verified benchmark ranking, score or model name)
+Legacy fields `taskId`, `name`, `description`, `taskUrl`, `numPapers` plus `catalogTaskId`, `slug`, `areaId`, `areaName`, `parentId`, `level`, `keywords`, `paperCount`, `benchmarkCount`, `evaluationCount`, `researchTrends[]`, `imageUrl`, `imageCredit`, `createdAt`, `updatedAt`.
 
-### Task (`mode = "searchTasks"`)
+### Leaderboard result (`leaderboard`)
 
-- `taskId`, `name`, `description`
-- `taskUrl` — a generated paperswithcode.com link for the task (currently redirects to a general page rather than this specific task)
+Legacy paper fields available on the row: `paperId`, `arxivId`, `title`, `paperTitle`, `paperUrl`, `publishedDate`, `repoUrl`, `hasCode`, `taskName`, `rank`.
 
-### Dataset (`mode = "searchDatasets"`)
+Additional fields: `evaluationId`, `catalogPaperId`, `taskId`, `taskSlug`, `datasetName`, `datasetId`, `datasetSlug`, `metricName`, `bestMetric`, `modelName`, `score`, `metrics`, `metricValues`, `extraMetrics`, `methodology`, `harness`, `usesAdditionalData`, `isOpen`, `external`, `isExternal`, `evaluatedOn`, `numParameters`, `hfModelUrl`, `codeUrl`, `resultUrl`, `sourceUrl`, `externalSourceUrl`, `createdAt`, `updatedAt`.
 
-- `datasetId`, `name`, `description`, `datasetUrl`
-- `modalitiesFullName[]` — e.g. `Images`, `Texts`
-- `numPapers` — a popularity signal for the dataset, not a literal count of papers that use it
+### Dataset (`searchDatasets`)
 
-### Method (`mode = "searchMethods"`)
+Legacy fields `datasetId`, `name`, `description`, `datasetUrl`, `modalitiesFullName[]`, `numPapers` plus `catalogDatasetId`, `slug`, `fullName`, `shortDescription`, `paperswithcodeUrl`, `homepage`, `hfUrl`, `sourceUrl`, `licenseName`, `licenseUrl`, `introducedYear`, `introducedDate`, `languages[]`, `variants[]`, `warning`, `pwcUrl`, `introducingPaperId`, `introducingPaperTitle`, `paperUrl`, `paperCount`, `taskCount`, `supportsHarness`, `bestModelName`, `bestPaperRoute`, `bestPaperTitle`, `bestCodeUrl`, `leaderboardSummary`, `allowedMetrics[]`, `introducingPaper`, `imageUrl`, `createdAt`, `updatedAt`.
 
-This mode doesn't read a curated methods catalog; it returns papers matching your keyword and presents each one with the fields below, so you get a method-style record for the paper that introduces or discusses it.
+### Method (`searchMethods`)
 
-- `methodId` — the paper's arXiv ID
-- `name` — the paper's title
-- `description` — the paper's abstract, truncated
-- `methodUrl` — a generated paperswithcode.com link (currently redirects to a general page rather than this specific method)
-- `paperTitle` — same as `name`
+Legacy fields `methodId`, `name`, `description`, `fullName`, `codeSnippetUrl`, `methodUrl`, `paperTitle`, `collections[]` plus `catalogMethodId`, `slug`, `keywords`, `aliases[]`, `areaId`, `areaName`, `introducedYear`, `sourcePaperId`, `sourceUrl`, `sourceTitle`, `imageUrl`, `imageCredit`, `collectionName`, `collectionDescription`, `collectionParent`, `paperCount`, `recentPaperCount`, `baselinePaperCount`, `trendScore`, `rateChange`, `createdAt`, `updatedAt`.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `searchPapers` | `searchPapers`, `byPaperId`, `searchTasks`, `leaderboard`, `searchDatasets`, or `searchMethods` |
-| `query` | string | `large language models` | Keyword query (modes: searchPapers, searchTasks, searchDatasets, searchMethods) |
-| `paperId` | string | – | arXiv ID of the paper (e.g. `1706.03762`), taken from its arxiv.org URL (mode=byPaperId) |
-| `taskId` | string | – | A benchmark task name or slug (e.g. `image-classification`), used as a keyword to find related recent papers (mode=leaderboard) |
-| `ordering` | string | `-published` | Accepted value; does not currently change the order papers are returned in |
-| `minStars` | integer | `0` | Only include papers with at least this many GitHub stars; leave at `0` — this data source doesn't report star counts, so any higher value currently returns nothing |
-| `hasCode` | boolean | `false` | Only include papers that have a linked GitHub repository |
-| `maxItems` | integer | `5` | Hard cap on emitted records (1–1000) |
+| `mode` | string | `searchPapers` | `searchPapers`, `byPaperId`, `searchTasks`, `leaderboard`, `searchDatasets`, `searchMethods`, `recentPapers` or `trendingPapers`. |
+| `query` | string | – (prefill: `large language models`) | Keyword query for paper/task/dataset/method search. Leave blank to browse with filters. |
+| `paperId` | string | – | Single paper lookup: arXiv ID, catalog ID, arXiv/Hugging Face URL or DOI. |
+| `paperIds` | array | – | Multiple paper identifiers for `byPaperId`; overrides `paperId`; duplicates are skipped. |
+| `paperVersion` | string | – | Exact arXiv version such as `v2` for `byPaperId` (arXiv IDs only). |
+| `taskId` | string | – | Task slug/name/ID for `leaderboard` (required there) or task filter for `searchPapers`/`searchDatasets`. |
+| `datasetId` | string | – | Benchmark slug or ID for `leaderboard`; blank chooses the task's most-evaluated benchmark. |
+| `datasetName` | string | – | Partial dataset name filter (`searchDatasets`). |
+| `datasetFullName` | string | – | Partial dataset full-name filter (`searchDatasets`). |
+| `ordering` | string | `-date_published` | Paper ordering: `-date_published`, `date_published`, `-trending`, `trending`, `-citation_count`, `citation_count`, plus legacy aliases `-published`, `published`, `-arxiv_id`, `arxiv_id`, `-github_stars`, `github_stars`, `-paper_title`, `paper_title`. |
+| `searchMode` | string | `keyword` | `keyword` (all filters + cursor pagination), `semantic` or `hybrid` (hydrated feed, up to 100 papers, subset of filters). |
+| `startDate` | string | – | Earliest publication date, inclusive (`YYYY-MM-DD`). |
+| `endDate` | string | – | Latest publication date, inclusive (`YYYY-MM-DD`). |
+| `conference` | string | – | Venue/conference filter for papers, e.g. `NeurIPS`. |
+| `author` | string | – | Exact author name, numeric author ID or `@` username filter for papers. |
+| `organization` | string | – | Exact organization name/slug/ID filter for papers. |
+| `methodName` | string | – | Exact method name/full name/slug/ID filter for papers. |
+| `framework` | string | – | Framework filter for papers (cannot combine with `repository`). |
+| `repository` | string | – | GitHub owner/name or URL filter for papers (cannot combine with `framework`). |
+| `source` | string | `all` | `all`, `arxiv` or `external` paper source. |
+| `latestOnly` | boolean | `true` | Exclude superseded versions in paper modes. |
+| `minStars` | integer | `0` | Minimum stars on the paper's most-starred linked repo; scans up to 10,000 matching papers. |
+| `hasCode` | boolean | `false` | Keep papers/leaderboard rows with linked code. |
+| `hasOfficialImplementation` | boolean | `false` | Keep papers with a catalog-linked official implementation. |
+| `hasHfArtifacts` | boolean | `false` | Keep papers with linked Hugging Face artifacts. |
+| `includeResources` | boolean | `true` | Include repositories, project pages and HF artifacts in paper records. |
+| `areaFilter` | string | `all` | Research area: `all`, `vision`, `language`, `general`, `audio`, `video`, `other` (`searchTasks`/`searchMethods`). |
+| `taskLevel` | string | `any` | Task hierarchy depth: `any`, `0`–`5` (`searchTasks`). |
+| `parentTaskId` | string | – | Only child tasks under this task ID (`searchTasks`). |
+| `taskOrdering` | string | `name` | `name`, `-name`, `paper_count`, `-paper_count`, `level`, `-level`, `created_at`, `-created_at`. |
+| `datasetOrdering` | string | `name` | `name`, `-name`, `full_name`, `-full_name`, `paper_count`, `-paper_count`, `created_at`, `-created_at`. |
+| `minEvalCount` | integer | – | Minimum evaluation rows for datasets (`searchDatasets`). |
+| `openSourceOnly` | boolean | `false` | Open-source filter for leaderboard rows; open-source best-model summary for datasets. |
+| `includeDescendants` | boolean | `false` | Include subtask results when a task filter is set (`leaderboard`, `searchDatasets`). |
+| `bestMetric` | string | – | Metric filter for `leaderboard`, e.g. `Accuracy`, `mAP`, `BLEU`. |
+| `leaderboardOrdering` | string | `best_rank` | `best_rank`, `-best_rank`, `evaluated_on`, `-evaluated_on`, `benchmark_popularity`, `-benchmark_popularity`, `created_at`, `-created_at`. |
+| `externalOnly` | boolean | `false` | Keep external-source leaderboard rows only. |
+| `maxParameters` | integer | – | Exclusive upper bound on known model parameter count (`leaderboard`). |
+| `methodYear` | integer | – | Exact introduction year filter (`searchMethods`). |
+| `includeMethodTrends` | boolean | `false` | Add trend counts/score/rate change to methods. |
+| `methodOrdering` | string | `name` | `name`, `-name`, `full_name`, `-full_name`, `introduced_year`, `-introduced_year`, `paper_count`, `-paper_count`, `trend_score`, `-trend_score`, `created_at`, `-created_at`. |
+| `maxAgeDays` | integer | `180` | Maximum paper age for `trendingPapers` (1–365). |
+| `minVelocity` | number | `0` | Minimum GitHub stars/hour for `trendingPapers`; 0 disables. |
+| `includeFullText` | boolean | `false` | Add Markdown full text in `byPaperId` (one request per paper). |
+| `fullTextMaxBytes` | integer | `20000` | Maximum full-text bytes (1,000–200,000). |
+| `maxItems` | integer | `5` | Hard cap on emitted records (1–10,000). Trending is capped at 100 by the source. |
 
-### Example: papers with linked code implementations
+## Examples
+
+Search papers about large language models with code:
 
 ```json
 {
   "mode": "searchPapers",
   "query": "large language models",
+  "ordering": "-date_published",
   "hasCode": true,
   "maxItems": 20
 }
 ```
 
-### Example: a single paper by its arXiv ID
+Look up one paper by arXiv URL with its full text:
 
 ```json
 {
   "mode": "byPaperId",
-  "paperId": "1706.03762"
+  "paperId": "https://arxiv.org/abs/1706.03762",
+  "includeFullText": true,
+  "fullTextMaxBytes": 30000
 }
 ```
 
-### Example: recent papers for a benchmark task
+Look up a paper by DOI (falls back to public metadata when not in the catalog):
+
+```json
+{
+  "mode": "byPaperId",
+  "paperId": "10.1038/nature14539"
+}
+```
+
+Get a real leaderboard for ImageNet image classification:
 
 ```json
 {
   "mode": "leaderboard",
   "taskId": "image-classification",
-  "maxItems": 50
+  "datasetId": "imagenet-1k",
+  "bestMetric": "Accuracy",
+  "openSourceOnly": true,
+  "maxItems": 25
 }
 ```
 
-### Example: browse ML datasets
+Find benchmark datasets for a task:
 
 ```json
 {
   "mode": "searchDatasets",
-  "query": "image classification",
-  "maxItems": 30
+  "taskId": "image-classification",
+  "ordering": "-paper_count",
+  "maxItems": 20
+}
+```
+
+Find methods introduced around a year:
+
+```json
+{
+  "mode": "searchMethods",
+  "query": "attention",
+  "methodYear": 2017,
+  "includeMethodTrends": true,
+  "maxItems": 20
 }
 ```
 
 ## Use cases
 
-- **Literature review** — collect papers on a topic along with their code availability
-- **Benchmark discovery** — surface recent papers published around a specific benchmark task
-- **Research tooling** — feed paper and dataset metadata into an internal research catalog
-- **Reproducibility research** — find papers that do (or don't) have linked code for a given topic
-- **ML education content** — gather papers that introduce or discuss specific methods for a glossary or course
+- **Literature review with code links** — collect papers, repositories, stars, tasks and TL;DRs for a topic.
+- **SOTA and benchmark tracking** — pull ranked evaluation rows for a task and dataset with metrics, model names, code links and parameter counts.
+- **Taxonomy browsing** — explore tasks, subtasks, areas, datasets and methods with counts and descriptions.
+- **Dataset due diligence** — compare benchmark datasets by modality, language, license, paper/evaluation counts and best model.
+- **Research agents and RAG** — feed stable JSON with arXiv IDs, abstracts, citations, links and optional full text into a pipeline.
 
-## FAQ
+## Limitations and FAQ
 
-**Does this need an API key or login?**
-No — the public data this actor reads is freely accessible, and this actor needs no credential.
+**Does this need an API key, login or proxy?**
+No. The public Papers with Code API at paperswithcode.co is read anonymously. No cookies, secrets or proxy configuration are required or accepted.
 
-**How do I find a paper ID for `byPaperId` mode?**
-Use the paper's arXiv ID, the `YYMM.NNNNN`-style code from its arxiv.org URL — for `https://arxiv.org/abs/1706.03762`, the ID is `1706.03762`.
+**Why is my `minStars` search slow or capped?**
+The API has no server-side star filter, so the actor scans matching papers in pages of 500 and filters by linked-repository stars. It scans up to 10,000 candidates per run and reports when the scan cap is reached; narrow other filters to reach more.
 
-**How do I find a task ID for `leaderboard` mode?**
-Any descriptive task name or slug works, e.g. `image-classification` or `text summarization` — it's used as a search keyword to surface related recent papers rather than looked up in a fixed task registry.
+**Why does a large run take a while?**
+The public API limits catalog reads to 120 requests/minute and list/search requests to 60 requests/minute. The actor sends requests sequentially with pacing and backs off on HTTP 429/5xx using `Retry-After`, so 10,000 papers take about 20 paced pages (~25 seconds).
 
-**Does `ordering` change the order results come back in?**
-Not currently — the field is accepted but results come back in the source's own default order regardless of the value you set.
+**How do I get a real leaderboard?**
+Set `mode: "leaderboard"` and a `taskId` such as `image-classification`. Optionally set `datasetId` (e.g. `imagenet-1k`); if omitted the actor picks the task's most-evaluated benchmark. Use `bestMetric` to select a metric, `openSourceOnly` for open models, `maxParameters` for a size ceiling and `leaderboardOrdering` to rank.
 
-**Can I filter to only papers that have code?**
-Yes — set `hasCode: true` to keep only papers with at least one linked GitHub repository.
+**Why is my metric filter rejected?**
+`bestMetric` must be one of the leaderboard's allowed metrics. When it is not, the run message lists the valid metric names for that task and dataset.
 
-**Why do `taskUrl`, `methodUrl` and `paperswithcodeUrl` sometimes not land on the exact record's page?**
-These are generated paperswithcode.com links. For tasks and methods the domain currently redirects every URL to a general paper-browsing page rather than a page for that specific ID; paper links can do the same. Use the record's own fields (title, description, abstract) to identify the result instead of relying on the link.
+**How does `byPaperId` handle papers outside the catalog?**
+It first looks up the catalog by arXiv ID, URL, DOI or catalog ID. If not found, it reads the public metadata endpoint, which resolves Hugging Face Papers, arXiv and Crossref metadata; such records have fewer fields (no tasks/leaderboards) and set `inCatalog: false` with an `availableToRead` link list in `availableAt`.
 
-**What's the difference between `searchTasks` and `leaderboard`?**
-`searchTasks` returns task metadata (name, description) matching a keyword. `leaderboard` returns recent papers associated with one task name you provide, standing in for the ranked benchmark pages the source no longer publishes.
+**Why does `includeFullText` only work in `byPaperId`?**
+Full text is one extra request per paper and the public API asks clients to avoid parallel crawls. Use `byPaperId` with `paperIds` and `includeFullText: true` for a small batch, or fetch metadata in bulk and full text separately.
 
-**Does `searchMethods` return the same kind of methods Papers with Code catalogs (e.g. ResNet, Adam)?**
-Not directly — it returns papers matching your keyword, presented as method-style records using the paper's title and abstract. It surfaces papers that introduce or discuss a method rather than reading a curated method catalog.
+**Why are only 10 repositories shown when a paper has hundreds?**
+Paper records keep `codeRepositoryCount` for the full count, `repoUrl`/`stars` for the most-starred repository and `repositories` for the top 10 by stars to keep records compact.
+
+**Why does trending return at most 100 papers?**
+The public trending endpoint is capped at 100 papers. Use `recentPapers` or `searchPapers` with `ordering: "-date_published"` for larger date-ordered runs.
+
+**Is semantic search available?**
+Yes, with a ceiling: set `searchMode` to `semantic` or `hybrid` to use the hydrated semantic/hybrid search feed. That feed returns full paper records but is capped at 100 papers and supports only `query`, `startDate`/`endDate`, `hasCode`, `hasHfArtifacts`, `minStars`, `ordering`, `includeResources` and `maxItems`; other filters are rejected with a clear message. Use `searchMode: "keyword"` for all filters and pagination past 100 papers.
+
+**Why does a requested paper version return no record?**
+The catalog mostly stores the latest version of each paper. `paperVersion` returns an exact stored version when available; requesting a version the catalog does not hold returns 0 records with a clear "version not found" message.
+
+**Are external links guaranteed to open?**
+Papers with Code paper, task, method and dataset pages, arXiv, Hugging Face and repository links are checked; third-party publisher links come from the catalog metadata and may occasionally be paywalled or moved.
 
 **Is this affiliated with Papers with Code?**
-No. This is an independent actor that reads Papers with Code's public data and is not affiliated with or endorsed by Papers with Code or Meta AI.
+No. This is an independent actor reading the public Papers with Code catalog and is not affiliated with or endorsed by Papers with Code or its maintainers.

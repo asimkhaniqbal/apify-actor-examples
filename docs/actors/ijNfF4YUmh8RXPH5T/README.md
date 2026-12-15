@@ -4,125 +4,148 @@
 
 # Python Package Metadata, Release and License Lookup
 
-PyPI's package pages carry far more metadata than shows on screen — classifiers, dependency specifiers, project links, and every released version. This actor fetches that metadata for exact package names or a specific pinned version, or browses the feed of newly published and recently updated packages.
+Pull structured Python package data from PyPI without a login, API key, or browser setup. This actor covers exact package lookups, pinned historical releases, project-name search, the newest and recently updated package feeds, and the monthly most-downloaded ranking — with full release artifacts, license details, classifiers, dependencies, known vulnerabilities, optional download statistics, and complete version history available on every record.
 
-## What this actor does
+## Modes
 
-- Looks up one or more exact package names and returns their latest release metadata
-- Looks up a package frozen at a specific version (`name==version`)
-- Browses newly published packages, or packages with a recently published release
-- Filters results by classifier, license substring, or minimum supported Python version
-- Optionally includes the full sorted version history and the project's documentation/source/issue-tracker links
-- Omits any field PyPI has no value for — no nulls or blank strings reach the dataset
+| Mode | What it returns | Best for |
+|---|---|---|
+| `lookup` | Latest metadata for one or more exact names or pypi.org project/JSON URLs | Auditing a dependency list |
+| `byVersion` | Metadata frozen at `name==version` or a versioned PyPI URL | Reviewing an older pinned release, including its vulnerabilities |
+| `search` | Packages whose normalized name matches your keywords in the PyPI Simple index | Discovering packages by name |
+| `newest` | The current newest-packages RSS feed | Watching brand-new uploads |
+| `updates` | The current recent-updates RSS feed, enriched at the release shown | Release monitoring |
+| `topDownloads` | The monthly 30-day most-downloaded ranking, sliced by starting rank | Building ranked package lists |
 
-## Output per package
+## What each record can contain
 
-- `name`, `latestVersion`, `summary`, `description`, `descriptionContentType`
-- `license` — prefers `license_expression` (SPDX) then falls back to `license`
-- `homePage`, `downloadUrl`, `docsUrl`, `bugTrackUrl`
-- `requiresPython` (e.g. `>=3.8,<4`)
-- `keywords[]` — auto-detects comma vs space separator
-- `classifiers[]` — full list of PyPI classifiers
-- `author` — `{name, email}`
-- `maintainer` — `{name, email}` (when present)
-- `projectUrls` — `{Documentation, Source, Issues, ...}` map (when `includeUrls=true`)
-- `requiresDist[]` — runtime dependency specifiers
-- `latestArtifacts[]` — `[{filename, packageType, pythonVersion, url, size, uploadTime}, ...]`
-- `versions[]` — sorted (reverse) list of release versions when `includeReleases=true`
-- `vulnerabilityCount` — number of known vulnerabilities (PyPI's reported list)
-- `vulnerabilityIds[]` — CVE/GHSA/OSV identifiers for those vulnerabilities (deduplicated, capped at 20)
-- `yanked`, `yankedReason` — present when the latest version has been yanked from PyPI
-- `pypiUrl`, `pypiJsonUrl`
-- `recordType: "package"`, `scrapedAt`
+Every package record is built from real PyPI data and omit-empty cleaned, so missing upstream values disappear rather than arriving as `null`, blank strings, or placeholders.
+
+- Identity: `name`, `normalizedName`, `latestVersion`, `summary`, `description`, `descriptionContentType`
+- Licensing: `license` (SPDX expression first, then PyPI license metadata, then a license classifier fallback), `licenseExpression`, `licenseClassifiers[]`, `licenseFiles[]`
+- Links: `homePage`, `downloadUrl`, `docsUrl`, `bugTrackUrl`, `repositoryUrl`, `documentationUrl`, `issuesUrl`, `changelogUrl`, `projectUrls` (toggle with `includeUrls`), `pypiUrl`, `pypiJsonUrl`, `sourceUrl`, `releaseUrl`
+- People: `author`, `maintainer` objects with `{name, email}`, plus `authors[]` / `maintainers[]` when several addresses are present
+- Packaging: `requiresPython`, `requiresDist[]`, `dependencyCount`, `providesExtra[]`, `dynamic[]`, `platform`, `keywords[]`, `classifiers[]`, `pythonVersions[]`, `developmentStatus`
+- Releases: `releaseCount`, `firstReleaseAt`, `versionReleasedAt`, `latestArtifacts[]` (filename, type, Python version, URL, size, upload time, SHA-256, MD5, BLAKE2b-256, requires-python, yanked flag/reason)
+- Optional release history (`includeReleases=true`): `versions[]` sorted by PEP 440 plus `releaseHistory[]` with per-version release date, yanked flag/reason, file count, wheel/sdist presence, sizes, Python tags, and requires-python
+- Security: `vulnerabilityCount`, `vulnerabilityIds[]` (up to 20 unique IDs), and `vulnerabilities[]` with id, aliases, summary/details, fixed-in versions, link, source, and withdrawn status
+- Optional downloads (`includeDownloads=true`): `downloads` with `lastDay`, `lastWeek`, and `lastMonth` totals from pypistats.org
+- Ranking (`topDownloads`): `topRank`, `topDownloads30d`
+- Run metadata: `recordType`, `scrapedAt` (UTC ISO timestamp)
+
+When `includeDetails=false` on `search` or `topDownloads`, records contain only lightweight listing fields (`name`, `normalizedName`, `pypiUrl`, `sourceUrl`, and rank/download total for top lists). Filters, downloads, or release-history requests automatically force full metadata so their output stays honest.
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mode` | string | `newest` | `lookup` (exact names), `newest` (newly added), `updates` (recently updated), or `byVersion` (exact `name==version`) |
-| `packageNames` | array | – | Required for `mode=lookup` (e.g. `["requests", "numpy"]`) |
-| `packageVersions` | array | – | Required for `mode=byVersion`, as `name==version` strings (e.g. `requests==2.31.0`) |
-| `classifierAnyOf` | array | `[]` | Only emit packages with at least one of these classifiers |
-| `licenseContains` | string | – | Only emit packages whose license contains this substring (case-insensitive) |
-| `minPythonVersion` | string | – | e.g. `3.10` — only packages whose `requires_python` allows this version |
-| `includeReleases` | bool | `false` | Emit full version history |
-| `includeUrls` | bool | `true` | Emit `project_urls` map |
-| `maxItems` | int | `50` | Hard cap (1–1000) |
+| `mode` | select | `newest` | `lookup`, `byVersion`, `search`, `newest`, `updates`, or `topDownloads` |
+| `packageNames` | array | – | Exact names or pypi.org project/JSON URLs for `lookup`; duplicates are dropped |
+| `packageVersions` | array | – | `name==version` strings or versioned pypi.org URLs for `byVersion` |
+| `searchQuery` | string | – | Keyword(s) matched against normalized PyPI project names for `search` (at least 2 letters/digits) |
+| `topStartRank` | integer | `1` | Starting rank (1–15000) in the monthly top-downloaded list |
+| `updatedSince` | string | – | Keep only packages whose latest release was uploaded on/after a UTC date or window (`2026-01-01`, `7d`, `24h`, `2w`, `3mo`, `1y`, `today`, `yesterday`) |
+| `classifierAnyOf` | array | – | Keep packages matching at least one of these classifiers (case-insensitive) |
+| `licenseContains` | string | – | Substring match against `license`, `licenseExpression`, and `licenseClassifiers` |
+| `minPythonVersion` | string | – | PEP 440 check that `requiresPython` allows this Python version (e.g. `3.10`) |
+| `includeReleases` | boolean | `false` | Emit `versions[]` and detailed `releaseHistory[]` |
+| `includeUrls` | boolean | `true` | Emit the `projectUrls` map |
+| `includeDownloads` | boolean | `false` | Add day/week/month download totals from pypistats.org |
+| `includeDetails` | boolean | `true` | Fetch full metadata for `search` and `topDownloads` results; disable for fast previews |
+| `maxItems` | integer | `50` | Hard record cap (1–15000) |
 
-### Example: lookup specific packages
+### Examples
+
+Look up a mixed list of names, URLs, and a JSON endpoint URL:
 
 ```json
 {
   "mode": "lookup",
-  "packageNames": ["requests", "numpy", "fastapi"]
+  "packageNames": [
+    "requests",
+    "https://pypi.org/project/numpy/",
+    "https://pypi.org/pypi/flask/json"
+  ],
+  "includeDownloads": true,
+  "maxItems": 10
 }
 ```
 
-### Example: newest packages on PyPI
-
-```json
-{
-  "mode": "newest",
-  "maxItems": 30
-}
-```
-
-### Example: recently updated packages, MIT-licensed only
-
-```json
-{
-  "mode": "updates",
-  "licenseContains": "MIT",
-  "minPythonVersion": "3.10",
-  "maxItems": 50
-}
-```
-
-### Example: a package frozen at a specific release
+Inspect a pinned release with its vulnerabilities and full release history:
 
 ```json
 {
   "mode": "byVersion",
-  "packageVersions": ["requests==2.31.0", "numpy==1.26.0"]
-}
-```
-
-### Example: tracking SQL ORM packages
-
-```json
-{
-  "mode": "lookup",
-  "packageNames": ["sqlalchemy", "tortoise-orm", "peewee", "pony"],
-  "classifierAnyOf": ["Topic :: Database"],
+  "packageVersions": ["requests==2.31.0", "https://pypi.org/project/urllib3/1.26.4/"],
   "includeReleases": true
 }
 ```
 
-## Use cases
+Find package names related to a topic, filtered to MIT-licensed packages that support Python 3.10:
 
-- **Open-source intelligence** — track adoption / version cadence of Python packages
-- **Security teams** — track maintainer churn, monitor `vulnerabilityCount`, audit licenses
-- **DevRel & growth** — find similar / competing packages, monitor share of voice
-- **Compliance** — bulk-fetch SPDX license expressions across an entire dependency tree
-- **Package discovery** — find newly-published packages in your domain
-- **Release monitoring** — wire up the `updates` feed to alert on new releases of watched packages
+```json
+{
+  "mode": "search",
+  "searchQuery": "http client",
+  "licenseContains": "MIT",
+  "minPythonVersion": "3.10",
+  "maxItems": 20
+}
+```
 
-## FAQ
+Read the newest packages feed:
 
-**Why is there no free-text search mode?** PyPI no longer offers a public search endpoint that returns structured data. Use `lookup` for package names you already know, or `newest`/`updates` to discover new and recently changed packages, narrowed with the classifier, license and Python-version filters.
+```json
+{
+  "mode": "newest",
+  "maxItems": 3
+}
+```
 
-**What's `license` vs `license_expression`?** `license` is free-form (often `MIT License`, `Apache 2.0`). `license_expression` is the SPDX identifier (e.g. `Apache-2.0`). The actor prefers `license_expression` if present.
+Track the top 50 most-downloaded projects for the current month snapshot:
 
-**How does `minPythonVersion` work?** It parses `requires_python` (e.g. `>=3.8,<4`), extracts the lowest required version, and checks if your threshold is `>=` that. So `minPythonVersion: "3.10"` keeps packages that support Python 3.10 (i.e. `requires_python` lower bound ≤ 3.10).
+```json
+{
+  "mode": "topDownloads",
+  "topStartRank": 1,
+  "maxItems": 50,
+  "includeDownloads": true
+}
+```
 
-**What does `vulnerabilityCount` track?** PyPI exposes a `vulnerabilities` array on each package's JSON payload (sourced from OSV.dev). We count entries and also list their identifiers in `vulnerabilityIds` — a non-zero count is a signal to dig deeper.
+Monitor recent releases that changed since a date:
 
-**What does `yanked` mean?** PyPI lets a maintainer "yank" a release after publishing it (e.g. for a security issue or broken build) without deleting it. When the latest version of a package has been yanked, the record includes `yanked: true` and, if the maintainer gave one, `yankedReason`.
+```json
+{
+  "mode": "updates",
+  "updatedSince": "7d",
+  "maxItems": 100
+}
+```
 
-**Are dependencies fully resolved?** No — `requiresDist` returns the raw specifiers (e.g. `"urllib3<3,>=1.21.1"`). For full resolution, feed the package into `pip-compile` or `uv lock` downstream.
+## How the data is sourced
 
-**How fresh is the data?** Real-time. PyPI's JSON is served from the same backend that serves the website; the newest/updates feeds refresh every few minutes.
+- Package metadata, artifacts, release maps, and vulnerability entries come from PyPI's public JSON API (`https://pypi.org/pypi/.../json`).
+- Name search reads the PyPI Simple index in its PEP 691 JSON form and caches the project-name list in the actor's named key-value store for 24 hours. The first search run downloads the index; later runs reuse the cache.
+- Newest and recent-update feeds come from PyPI's public RSS endpoints.
+- The top-downloaded ranking comes from the community `top-pypi-packages` 30-day snapshot (published monthly).
+- Optional download totals come from the public pypistats.org API.
 
-**What's the difference between `lookup` and `byVersion`?** `lookup` always returns the latest published release of a package. `byVersion` returns metadata frozen at the exact version you specify, which can differ from the latest (e.g. an older pinned dependency).
+No proxy, cookie, login, or developer token is required.
 
-**Is this affiliated with PyPI or the Python Software Foundation?** No. This is an independent actor that reads PyPI's public package data and is not affiliated with or endorsed by PyPI or the Python Software Foundation.
+## Reliability and limits
+
+- **Search scope:** `search` matches project names in the Simple index. PyPI's HTML search page (`/search/`) has no public JSON endpoint and sits behind an interactive Fastly bot challenge/CAPTCHA for automated cookieless clients, so full-text description search is not offered. Use keywords that appear in package names or combine with classifiers on lookup/top results.
+- **First search latency:** the Simple index is large (~47 MB uncompressed). The first search run downloads and caches it, which can take tens of seconds depending on network speed; cached runs are fast.
+- **RSS feed size:** PyPI's `newest` feed normally exposes roughly 40 items and `updates` around 100; neither feed supports pagination.
+- **Monthly ranking:** the top-downloaded list is a 30-day snapshot refreshed monthly and contains roughly 15,000 ranked projects. Entries beyond the snapshot are not available.
+- **Download stats:** pypistats.org data is updated daily and counts downloads excluding known mirrors. If the stats service has no value for a package, `downloads` is omitted rather than filled with zeros.
+- **Vulnerability coverage:** the actor reports what PyPI's JSON API provides for the record's version. Latest lookups use PyPI's latest-release vulnerability list; `byVersion` requests the release-specific JSON so older releases show the vulnerabilities PyPI associates with that release. Absence of an entry is not a guarantee that no vulnerability exists.
+- **Python version filter:** `minPythonVersion` uses PEP 440 specifier matching against `requiresPython`; packages that do not declare `requiresPython` are excluded when the filter is active.
+- **Dependencies:** `requiresDist` contains PyPI's raw dependency specifiers; this actor does not resolve transitive dependency trees or download package files.
+- **Descriptions:** `description` is returned in full as PyPI stores it and can be long for documentation-heavy packages.
+- **Filtered search scans:** when detail-based filters are active during a name search, the actor checks matching packages until `maxItems` is filled or a safety scan limit is reached; narrow the query for exhaustive filtered coverage.
+
+## Independence
+
+This is an independent actor that reads PyPI's public data. It is not affiliated with or endorsed by PyPI or the Python Software Foundation.

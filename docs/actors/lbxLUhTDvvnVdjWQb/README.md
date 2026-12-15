@@ -4,124 +4,177 @@
 
 # Rome2Rio Multi-Modal Route Scraper
 
-Scrape **Rome2Rio** trip-planning results — compare every reliable way to get from one place to another: flight, train, bus, car, ferry, rideshare, and walking. Get durations, price ranges, operators, and distances for every route option Rome2Rio surfaces for a city, town, or airport pair. No login or cookies required.
+Explore how to travel between almost any two places using **Rome2Rio**. This actor returns every route option for a trip — flights, trains, buses, ferries, drives, rideshares and multi-leg combinations — with ordered segments, operators, durations, fare ranges and booking details. Optionally add dated departure timetables, partner-bookable fares and nearby hotels, all without an account, login or API key.
 
 ## What this actor does
 
-- **Single-route or batch search** — look up one origin/destination pair, or supply an array of pairs to scrape many routes in one run
-- **Every transport mode Rome2Rio returns:** flight, train, bus, car/drive, ferry, rideshare, walk — including multi-leg combinations (e.g. "train to the airport, then fly")
-- **Filters:** transport mode, max duration, max price
-- **Sort:** recommended (site order), cheapest first, fastest first
-- **Operators surfaced where shown** (e.g. Amtrak, Eurostar, Flixbus, Greyhound)
-- **Empty fields are omitted** — a field only appears on a record when real data was found for it
+- **Two modes:** `byRoute` searches from origin/destination names, coordinates or a `routePairs` batch; `byUrl` reads one or more Rome2Rio `/s/...` or `/map/...` URLs or `Origin -> Destination` lines, and honours a `?route=` filter in a URL.
+- **Complete route options:** every option Rome2Rio surfaces for the pair, with an ordered `segments` breakdown (mode, line/branch names, operators, stops, leg duration and leg distance) plus route-wide operators and carrier contact details.
+- **Friendly filters and sorting:** transport mode, minimum/maximum duration, maximum fare, direct-only, and recommended / cheapest / fastest / shortest ordering.
+- **Optional departures and bookable fares:** add real dated departures (`includeSchedules`) and partner booking offers with deep links (`includeBookable`) for a chosen `departureDate`, capped per route.
+- **Optional destination hotels:** `includeHotels` appends hotel rows with star rating, guest score, review count, district, coordinates and image for each destination.
+- **Localized output and currencies:** choose from supported languages and currencies; empty fields are omitted from every record.
 
 ## Output per route option
 
-- `origin`, `destination` — canonicalized place names for the route
-- `mode` — primary transport mode for this option (`flight` / `train` / `bus` / `car` / `ferry` / `rideshare` / `walk`)
-- `modes` — every mode involved for multi-leg options (e.g. `["car", "ferry"]`)
-- `title` — Rome2Rio's own label for the option (e.g. `Train (Amtrak)`, `Drive 337.4 km`)
-- `operators[]` — named carrier(s), when shown (e.g. `Amtrak`, `Flixbus`)
-- `durationMinutes`, `durationText` — total travel time
-- `priceMin`, `priceMax`, `currency` — quoted fare range
-- `distanceKm` — driving distance, for car-only options
-- `straightLineDistanceKm` — general point-to-point distance between origin and destination, present on every option regardless of mode
-- `position` — Rome2Rio's own rank/order for this option (1 = top result)
-- `deepLink` — link to the full Rome2Rio itinerary/schedule page for this option
-- `sourceUrl` — the Rome2Rio search page this was scraped from
+- `origin`, `destination` — resolved place names; `originQuery`, `destinationQuery` — the requested place text or coordinates
+- `originCanonicalName`, `destinationCanonicalName`, `originKind`, `destinationKind`, `originCountryCode`, `destinationCountryCode`, `originLat`, `originLng`, `destinationLat`, `destinationLng`, `originTimeZone`, `destinationTimeZone` — resolved place metadata
+- `mode` — primary mode (`flight`, `train`, `bus`, `car`, `ferry`, `rideshare`, `walk`, `taxi`, `tram`, `subway`, `shuttle` or `helicopter`); `modes[]` — every mode used by the option
+- `title`, `canonicalName` — Rome2Rio's label and route slug
+- `operators[]` — carrier names on the option; `operatorDetails[]` — name, code, website, phone and email when published
+- `durationSeconds`, `durationMinutes`, `durationText` — total travel time including transfers
+- `priceMin`, `priceMax`, `priceEstimate`, `currency` — indicative fare band in the selected currency, plus the midpoint estimate when Rome2Rio provides one
+- `priceOptions[]` — fare classes or vehicle classes with their own prices and native-currency values when shown
+- `nativePriceMin`, `nativePriceMax`, `nativePriceEstimate`, `nativeCurrency` — native-currency fare values when supplied
+- `distanceKm` — route distance where Rome2Rio publishes line geometry; `straightLineDistanceKm` — page-level distance shown for the pair
+- `transferCount`, `transferMinutes` — number and total time of transfers when the option has them
+- `segmentCount`, `originStation`, `destinationStation`, `isConnectable`
+- `segments[]` — ordered legs with `index`, `isMajor`, `isFlight`, `mode`, `modes[]`, `operators[]`, `durationSeconds`, `durationMinutes`, `durationText`, `priceMin`, `priceMax`, `currency`, `priceOptions[]`, `from`, `to`, `stops[]`, `direction`, `distanceKm`, `lineNames[]`, `weeklyDepartures`, `bookingLinks[]`
+- `bookingLinks[]` — ticket provider templates with `type`, `providers[]`, `urlTemplate`, `originCanonical`, `destinationCanonical` and `templatedParameters[]`
+- `departures[]` — when timetables are enabled: `departure`, `arrival` (local ISO date-time), timezone names, `from`, `to`, `itineraryId`, `mode`, `modes[]`, `operators[]`, `lineNames[]`, `durationMinutes`, `durationText`, `changes`, fare fields and native-currency fields
+- `bookableFares[]` — when bookable fares are enabled: the departure fields plus `provider`, `fareName`, `price`, `currency`, `offers[]`, `services[]`, `bookingUrl` and `isDirectBooking`
+- `badge` — `best` or `cheapest` when Rome2Rio highlights the option
+- `position` — 1-based recommendation order on Rome2Rio; `deepLink` — itinerary link; `sourceUrl` — search page link
 - `recordType: "routeOption"`, `scrapedAt`
+
+## Output per hotel (`includeHotels: true`)
+
+- `destination`, `hotelId`, `hotelName`, `hotelCountryCode`, `hotelProvider`
+- `hotelRating` (star rating), `hotelReviewScore`, `hotelReviewCount`, `hotelDistrict`, `freeCancellation`
+- `latitude`, `longitude`, `hotelImage`
+- `recordType: "hotel"`, `scrapedAt`
 
 ## Input
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `origin` | string | `New York` | Starting city, town, address, or airport. Ignored if `routePairs` is set. |
-| `destination` | string | `Boston` | Ending city, town, address, or airport. Ignored if `routePairs` is set. |
-| `routePairs` | array | – | Batch mode: `[{"origin": "...", "destination": "..."}, ...]` — scrapes multiple routes in one run |
-| `transportMode` | string | `any` | Keep only options using this mode: `any` / `flight` / `train` / `bus` / `car` / `ferry` / `rideshare` / `walk` |
-| `maxDurationMinutes` | int | – | Drop options longer than this many minutes |
-| `maxPrice` | number | – | Drop options whose cheapest quoted price exceeds this |
-| `sortBy` | string | `recommended` | `recommended` / `cheapest` / `fastest` |
-| `maxItems` | int | `50` | Hard cap on emitted route options (1–1000) |
-| `proxyConfiguration` | object | AUTO | Apify proxy (free AUTO datacenter group); not strictly required |
+| `mode` | string | `byRoute` | `byRoute` for place names/coordinates/route pairs, or `byUrl` for Rome2Rio route URLs |
+| `origin` | string | `New York` | Starting city, town, address, airport or `"lat,lng"` (mode=byRoute; ignored if `routePairs` is set) |
+| `destination` | string | `Boston` | Ending city, town, address, airport or `"lat,lng"` (mode=byRoute; ignored if `routePairs` is set) |
+| `routePairs` | array | `[]` | Batch `[{ "origin": "...", "destination": "..." }]` objects; overrides origin/destination |
+| `routeUrls` | array | `[]` | Rome2Rio `/s/` or `/map/` URLs or `Origin -> Destination` lines (mode=byUrl); a `?route=` value filters to that route |
+| `transportMode` | string | `any` | Keep options using this mode: `any` / `flight` / `train` / `bus` / `car` / `ferry` / `rideshare` / `walk` / `taxi` / `tram` / `subway` / `shuttle` / `helicopter` |
+| `minDurationMinutes` | int | – | Drop options faster than this many minutes (1–10080) |
+| `maxDurationMinutes` | int | – | Drop options slower than this many minutes (1–10080) |
+| `maxPrice` | number | – | Drop options whose cheapest fare exceeds this amount in the selected currency |
+| `directOnly` | boolean | `false` | Keep only options with no transfers |
+| `sortBy` | string | `recommended` | `recommended` / `cheapest` / `fastest` / `shortest` |
+| `currency` | string | `USD` | ISO currency for indicative prices and bookable fares (42 supported currencies) |
+| `language` | string | `en` | Output language for route, station and place names (21 supported languages) |
+| `includeSchedules` | boolean | `false` | Add dated departure/arrival timetables to schedulable routes |
+| `includeBookable` | boolean | `false` | Add partner-bookable fares and booking deep links |
+| `departureDate` | string | – | Timetable date/time as `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM`; defaults to tomorrow at 06:00 UTC |
+| `maxDeparturesPerRoute` | int | `20` | Cap on departures and bookable fares per route (1–200) |
+| `includeHotels` | boolean | `false` | Append destination hotel rows after route rows |
+| `maxHotelsPerTrip` | int | `20` | Maximum hotel rows per destination (1–200) |
+| `maxItems` | int | `50` | Hard cap on route option rows across the run (1–10000); the daily prefill uses 3 |
+| `proxyConfiguration` | object | – | Optional Apify proxy override; no proxy setup is required |
 
 ## Examples
 
-### Example: simple city-to-city search
+### Example: compare every option for one city pair
 
 ```json
 {
+  "mode": "byRoute",
   "origin": "New York",
   "destination": "Boston",
   "maxItems": 20
 }
 ```
 
-### Example: only flights, cheapest first
+### Example: batch several pairs, fastest direct trains only
 
 ```json
 {
+  "mode": "byRoute",
+  "routePairs": [
+    { "origin": "Paris", "destination": "London" },
+    { "origin": "Madrid", "destination": "Barcelona" }
+  ],
+  "transportMode": "train",
+  "directOnly": true,
+  "sortBy": "fastest",
+  "maxItems": 50
+}
+```
+
+### Example: dated departures and bookable fares in euros
+
+```json
+{
+  "mode": "byRoute",
   "origin": "Paris",
   "destination": "London",
-  "transportMode": "flight",
-  "sortBy": "cheapest"
+  "includeSchedules": true,
+  "includeBookable": true,
+  "departureDate": "2026-12-20T08:00",
+  "maxDeparturesPerRoute": 10,
+  "currency": "EUR",
+  "maxItems": 10
 }
 ```
 
-### Example: batch multiple routes in one run
+### Example: scrape route URLs and add destination hotels
 
 ```json
 {
-  "routePairs": [
-    { "origin": "Berlin", "destination": "Prague" },
-    { "origin": "Munich", "destination": "Zurich" }
+  "mode": "byUrl",
+  "routeUrls": [
+    "https://www.rome2rio.com/map/New-York/Boston?route=Train",
+    "Paris -> Amsterdam"
   ],
-  "maxItems": 100
-}
-```
-
-### Example: fast options only, budget capped
-
-```json
-{
-  "origin": "Los Angeles",
-  "destination": "San Francisco",
-  "maxDurationMinutes": 180,
-  "maxPrice": 100,
-  "sortBy": "fastest"
+  "includeHotels": true,
+  "maxHotelsPerTrip": 10,
+  "maxItems": 25
 }
 ```
 
 ## Use cases
 
-- **Travel planning tools** — pull live multi-modal options into a trip-comparison UI
-- **Fare-tracking dashboards** — snapshot price ranges across modes for a route over time
-- **Travel content/SEO** — power "how to get from X to Y" articles with real operator and fare data
-- **Corporate travel booking** — compare cost/time tradeoffs across transport modes for a route
-- **Market research** — see which operators and modes Rome2Rio surfaces as viable for a given city pair
+- **Trip-planning apps and widgets:** embed live multi-modal alternatives between city pairs.
+- **Fare-band monitoring:** track how indicative rail, coach and driving bands move over time for key corridors.
+- **Rail and coach timetable feeds:** pull dated departures and bookable partner offers for scheduled routes.
+- **Travel content and SEO:** ground "how to get from A to B" pages in real durations, operators, stations and links.
+- **Tourism and mobility research:** map which modes, carriers and route patterns connect regions and airports.
+- **Destination pages:** pair route options with nearby hotel shortlists from the same destination search.
 
-## Data Source / Limitations
+## Data source and limitations
 
-Data comes from Rome2Rio's public trip-summary pages (`rome2rio.com/s/<origin>/<destination>`), which render duration and price ranges without requiring login. Rome2Rio determines the actual origin/destination match when a place name is ambiguous (e.g. multiple cities sharing a name) — the actor reports back whichever place Rome2Rio resolved to. Prices are indicative ranges as shown on the summary page, not live booking quotes; for exact schedules and booking, follow the `deepLink` for an option. If no viable route exists between two places, or all results are excluded by filters, the actor returns 0 records with a clear status message rather than failing.
+Route, station, fare, timetable and hotel information comes from Rome2Rio's public trip-planning data. Fares are indicative ranges unless you enable bookable fares, where prices are partner offers that can change or sell out. Timetables and bookable fares exist only where Rome2Rio publishes schedule data for a route; options such as self-drive and walking usually have none. Each route pair has a finite set of options (Rome2Rio does not paginate them); use `routePairs` or `routeUrls` to cover many pairs in one run.
 
-Rome2Rio protects its pages with Cloudflare bot-management for all visitors, including real browsers (a one-time JS challenge that resolves automatically in a browser tab). This means `deepLink` and `sourceUrl` values open normally when clicked in a browser, but a bare command-line request (e.g. plain `curl`) to those URLs may receive a challenge page instead of the itinerary — this is Rome2Rio's own site-wide protection, not a broken or mistyped link.
+Hotel rows come from Rome2Rio's destination hotel listing provider and include published names, star ratings, guest scores, review counts, districts, coordinates and images; nightly rates are not exposed by that listing feed and are therefore omitted. Hotel imagery is served by the provider's image CDN.
+
+`deepLink` and `sourceUrl` open in a browser, but a bare command-line request without browser headers may meet Rome2Rio's Cloudflare challenge instead of the page.
 
 ## FAQ
 
-**Is this affiliated with Rome2Rio?**
-No — this is an independent, third-party actor that reads Rome2Rio's public search-results pages.
+**How do I scrape several city pairs in one run?**
+Supply `routePairs` objects (or switch to `mode: byUrl` and list route URLs). Duplicate pairs are collapsed automatically, and `maxItems` caps the total number of route rows emitted.
 
-**Why do some options have no `operators` field?**
-Rome2Rio only names a specific carrier for some options (e.g. "Train (Amtrak)"); others are generic (e.g. "Bus") because the site doesn't attribute a single operator on the summary page.
+**What is the difference between `departures` and `bookableFares`?**
+`departures` lists dated departure/arrival times, changes, operators and indicative fare bands for the route. `bookableFares` lists actual partner offers with a provider name and a booking link; availability depends on the route and date.
 
-**Why is `distanceKm` only present on some records?**
-Rome2Rio only shows an explicit driving distance for car/drive options on the summary page — other modes don't include a comparable figure. `straightLineDistanceKm` (point-to-point distance) is present on every option regardless of mode.
+**Why does a route have no `departures` field?**
+Rome2Rio only publishes timetables for some routes (typically trains, coaches and ferries). Self-drive, walking and mixed airport itineraries often have none, and the field is omitted rather than filled with placeholders.
 
-**What currency are prices in?**
-Whatever Rome2Rio's summary page shows for that route — the actor recognizes `$`, `€`, `£`, and `¥` and maps each to `USD`, `EUR`, `GBP`, or `JPY` in the `currency` field. If a price uses a different symbol, `priceMin`/`priceMax`/`currency` are omitted rather than guessed.
+**Why is `distanceKm` missing on some options?**
+Distance is included when the source publishes line geometry for the route. Flight-only and mixed itineraries may lack a line distance; `straightLineDistanceKm` is still attached to every option for the pair when available.
 
-**Does `transportMode` filter change what Rome2Rio itself returns?**
-No — Rome2Rio always returns its full set of route options; the `transportMode` filter is applied by the actor after fetching so you only receive the modes you asked for.
+**How are place names resolved?**
+Rome2Rio matches each name to its best-known place (for example, London resolves to London, UK). Check `originCanonicalName`, `originCountryCode`, `originLat`/`originLng` and the matching destination fields, or qualify ambiguous names with a region or country.
 
-**What happens if the two places can't be matched to a real route?**
-The actor returns 0 records and sets a status message explaining that no route was found — this is treated as a clean, valid result, not an error.
+**Can I paste coordinates or airport names?**
+Yes. `origin` and `destination` accept city names, addresses, airport names, station names or `"lat,lng"` coordinate pairs.
+
+**Why don't hotel rows include a nightly price?**
+The destination hotel listing feed exposes hotel details and ratings but does not return nightly rates, so the actor omits price fields instead of guessing.
+
+**How many rows can I expect?**
+A pair typically returns a handful of route options (roughly 3–13 for common corridors). There is no next page of route options; raise `maxItems` and batch additional pairs to grow the dataset.
+
+**Why do some records have fewer fields?**
+Output is omit-empty: fields the source does not provide for a record are left out, never written as `null`, blank strings or empty arrays.
+
+**Is this actor affiliated with Rome2Rio?**
+No. It is an independent tool that reads publicly available Rome2Rio route data. You are responsible for using the data in compliance with Rome2Rio's terms and applicable law.

@@ -1,34 +1,312 @@
 {
-  "description": "Search ML papers, browse tasks and leaderboards, find datasets, or look up ML methods on paperswithcode.com.",
+  "description": "Search machine learning papers, look up a paper by ID/URL/DOI, browse tasks, real benchmark leaderboards, datasets and methods from paperswithcode.co.",
   "properties": {
+    "areaFilter": {
+      "default": "all",
+      "description": "Filter by research area (modes: searchTasks, searchMethods).",
+      "editor": "select",
+      "enum": [
+        "all",
+        "vision",
+        "language",
+        "general",
+        "audio",
+        "video",
+        "other"
+      ],
+      "enumTitles": [
+        "All areas",
+        "Vision",
+        "Language",
+        "General",
+        "Audio",
+        "Video",
+        "Other"
+      ],
+      "prefill": "all",
+      "sectionCaption": "Task, dataset, method and leaderboard filters",
+      "title": "Research area",
+      "type": "string"
+    },
+    "author": {
+      "description": "Filter papers by exact author name, numeric author ID or @Hugging Face username (mode=searchPapers). Ambiguous names return the candidate IDs in the run message.",
+      "editor": "textfield",
+      "title": "Author",
+      "type": "string"
+    },
+    "bestMetric": {
+      "description": "Filter leaderboard rows to a metric such as `Accuracy`, `mAP` or `BLEU` (mode=leaderboard). Leave empty for any metric. Invalid metric names are reported with the available list.",
+      "editor": "textfield",
+      "title": "Leaderboard metric",
+      "type": "string"
+    },
+    "conference": {
+      "description": "Filter papers by venue/conference text, e.g. `NeurIPS` or `ICML` (mode=searchPapers).",
+      "editor": "textfield",
+      "title": "Conference",
+      "type": "string"
+    },
+    "datasetFullName": {
+      "description": "Filter datasets whose full name contains this text (mode=searchDatasets).",
+      "editor": "textfield",
+      "title": "Dataset full name contains",
+      "type": "string"
+    },
+    "datasetId": {
+      "description": "Benchmark dataset for the leaderboard (mode=leaderboard, optional). Leave empty to pick the task's most-evaluated benchmark, or pass a slug such as `imagenet-1k` or numeric ID.",
+      "editor": "textfield",
+      "title": "Dataset slug or ID",
+      "type": "string"
+    },
+    "datasetName": {
+      "description": "Filter datasets whose name contains this text (mode=searchDatasets).",
+      "editor": "textfield",
+      "title": "Dataset name contains",
+      "type": "string"
+    },
+    "datasetOrdering": {
+      "default": "name",
+      "description": "Ordering for dataset results (mode=searchDatasets).",
+      "editor": "select",
+      "enum": [
+        "name",
+        "-name",
+        "full_name",
+        "-full_name",
+        "paper_count",
+        "-paper_count",
+        "created_at",
+        "-created_at"
+      ],
+      "enumTitles": [
+        "Name A→Z",
+        "Name Z→A",
+        "Full name A→Z",
+        "Full name Z→A",
+        "Most evaluations first",
+        "Fewest evaluations first",
+        "Oldest created first",
+        "Newest created first"
+      ],
+      "prefill": "name",
+      "title": "Dataset ordering",
+      "type": "string"
+    },
+    "endDate": {
+      "description": "Latest publication date, inclusive, in YYYY-MM-DD format (paper modes). Must be on or after `startDate`.",
+      "editor": "textfield",
+      "title": "Published to",
+      "type": "string"
+    },
+    "externalOnly": {
+      "default": false,
+      "description": "Keep only evaluation rows attributed to an external leaderboard source (mode=leaderboard).",
+      "prefill": false,
+      "title": "External leaderboard rows only",
+      "type": "boolean"
+    },
+    "framework": {
+      "description": "Filter papers by exact framework name, slug or ID, e.g. `pytorch` (mode=searchPapers). Cannot be combined with `repository`.",
+      "editor": "textfield",
+      "title": "Framework",
+      "type": "string"
+    },
+    "fullTextMaxBytes": {
+      "default": 20000,
+      "description": "Maximum bytes of full text to fetch when `includeFullText` is enabled (mode=byPaperId).",
+      "maximum": 200000,
+      "minimum": 1000,
+      "prefill": 20000,
+      "title": "Full text max bytes",
+      "type": "integer"
+    },
     "hasCode": {
       "default": false,
-      "description": "Only include papers that have a linked GitHub repository.",
+      "description": "Keep papers with a linked GitHub repository (paper modes and leaderboard rows with code).",
       "prefill": false,
       "title": "Has code only",
       "type": "boolean"
     },
+    "hasHfArtifacts": {
+      "default": false,
+      "description": "Keep papers linked to Hugging Face models, datasets or Spaces (modes: searchPapers, recentPapers).",
+      "prefill": false,
+      "title": "Has Hugging Face artifacts",
+      "type": "boolean"
+    },
+    "hasOfficialImplementation": {
+      "default": false,
+      "description": "Keep papers with a catalog-linked official implementation (modes: searchPapers, recentPapers).",
+      "prefill": false,
+      "title": "Has official code",
+      "type": "boolean"
+    },
+    "includeDescendants": {
+      "default": false,
+      "description": "Roll up evaluations/datasets from descendant subtasks when a task filter is set (modes: leaderboard, searchDatasets).",
+      "prefill": false,
+      "title": "Include subtask results",
+      "type": "boolean"
+    },
+    "includeFullText": {
+      "default": false,
+      "description": "Include Markdown full text when looking up papers (mode=byPaperId only). Adds one request per paper.",
+      "prefill": false,
+      "title": "Include full text",
+      "type": "boolean"
+    },
+    "includeMethodTrends": {
+      "default": false,
+      "description": "Add 90-day mention counts, trend score and rate change to method records (mode=searchMethods).",
+      "prefill": false,
+      "title": "Include method trends",
+      "type": "boolean"
+    },
+    "includeResources": {
+      "default": true,
+      "description": "Include linked repositories, project pages and Hugging Face artifacts in paper records (paper modes, byPaperId). Disable for smaller records.",
+      "prefill": true,
+      "title": "Include repositories and artifacts",
+      "type": "boolean"
+    },
+    "latestOnly": {
+      "default": true,
+      "description": "Exclude superseded arXiv versions (paper modes).",
+      "prefill": true,
+      "title": "Latest versions only",
+      "type": "boolean"
+    },
+    "leaderboardOrdering": {
+      "default": "best_rank",
+      "description": "Ordering for leaderboard rows (mode=leaderboard).",
+      "editor": "select",
+      "enum": [
+        "best_rank",
+        "-best_rank",
+        "evaluated_on",
+        "-evaluated_on",
+        "benchmark_popularity",
+        "-benchmark_popularity",
+        "created_at",
+        "-created_at"
+      ],
+      "enumTitles": [
+        "Best rank first",
+        "Worst rank first",
+        "Newest evaluation date first",
+        "Oldest evaluation date first",
+        "Most popular benchmark first",
+        "Least popular benchmark first",
+        "Newest added first",
+        "Oldest added first"
+      ],
+      "prefill": "best_rank",
+      "title": "Leaderboard ordering",
+      "type": "string"
+    },
+    "maxAgeDays": {
+      "default": 180,
+      "description": "Maximum paper age in days for trending papers (mode=trendingPapers).",
+      "maximum": 365,
+      "minimum": 1,
+      "prefill": 180,
+      "sectionCaption": "Trending and output controls",
+      "title": "Trending max age (days)",
+      "type": "integer"
+    },
     "maxItems": {
       "default": 5,
-      "description": "Hard cap on emitted records.",
-      "maximum": 1000,
+      "description": "Hard cap on emitted records (1–10000). Trending is capped at 100 by the source endpoint.",
+      "maximum": 10000,
       "minimum": 1,
-      "prefill": 5,
+      "prefill": 1,
       "title": "Max items",
+      "type": "integer"
+    },
+    "maxParameters": {
+      "description": "Keep leaderboard rows whose known model parameter count is strictly below this number (mode=leaderboard).",
+      "maximum": 1000000000000,
+      "minimum": 1,
+      "title": "Max model parameters (exclusive)",
+      "type": "integer"
+    },
+    "methodName": {
+      "description": "Filter papers by exact method name, full name, slug or ID (mode=searchPapers).",
+      "editor": "textfield",
+      "title": "Method filter",
+      "type": "string"
+    },
+    "methodOrdering": {
+      "default": "name",
+      "description": "Ordering for method results (mode=searchMethods).",
+      "editor": "select",
+      "enum": [
+        "name",
+        "-name",
+        "full_name",
+        "-full_name",
+        "introduced_year",
+        "-introduced_year",
+        "paper_count",
+        "-paper_count",
+        "trend_score",
+        "-trend_score",
+        "created_at",
+        "-created_at"
+      ],
+      "enumTitles": [
+        "Name A→Z",
+        "Name Z→A",
+        "Full name A→Z",
+        "Full name Z→A",
+        "Oldest introduced first",
+        "Newest introduced first",
+        "Most papers first",
+        "Fewest papers first",
+        "Highest trend score first",
+        "Lowest trend score first",
+        "Oldest created first",
+        "Newest created first"
+      ],
+      "prefill": "name",
+      "title": "Method ordering",
+      "type": "string"
+    },
+    "methodYear": {
+      "description": "Filter methods introduced in this exact year (mode=searchMethods).",
+      "maximum": 2100,
+      "minimum": 1900,
+      "title": "Method introduced year",
+      "type": "integer"
+    },
+    "minEvalCount": {
+      "description": "Hide benchmark datasets with fewer than this many evaluation rows (mode=searchDatasets).",
+      "maximum": 1000000,
+      "minimum": 1,
+      "title": "Minimum evaluations",
       "type": "integer"
     },
     "minStars": {
       "default": 0,
-      "description": "Only include papers whose top repo has at least this many stars.",
+      "description": "Keep papers whose most-starred linked repository has at least this many stars (paper modes). Scans up to 10,000 matching papers.",
       "maximum": 9999999,
       "minimum": 0,
       "prefill": 0,
       "title": "Min GitHub stars",
       "type": "integer"
     },
+    "minVelocity": {
+      "default": 0,
+      "description": "Minimum GitHub stars per hour for trending papers (mode=trendingPapers). Zero disables the filter.",
+      "maximum": 1000000,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Minimum star velocity",
+      "type": "number"
+    },
     "mode": {
       "default": "searchPapers",
-      "description": "What to scrape.",
+      "description": "What to scrape. Choose a mode, then fill the fields for that mode.",
       "editor": "select",
       "enum": [
         "searchPapers",
@@ -36,66 +314,218 @@
         "searchTasks",
         "leaderboard",
         "searchDatasets",
-        "searchMethods"
+        "searchMethods",
+        "recentPapers",
+        "trendingPapers"
       ],
       "enumTitles": [
-        "Search papers by keyword",
-        "Fetch single paper (+ repos + results)",
-        "Search ML tasks / benchmarks",
-        "Leaderboard results for a task",
-        "Search datasets",
-        "Search ML methods"
+        "Search papers",
+        "Look up paper(s) by ID, URL or DOI",
+        "Search tasks / benchmarks",
+        "Leaderboard for a task (+ optional dataset)",
+        "Search datasets / benchmarks",
+        "Search methods / architectures",
+        "Recent papers",
+        "Trending papers"
       ],
       "prefill": "searchPapers",
+      "sectionCaption": "Mode and exact lookups",
       "title": "Mode",
       "type": "string"
     },
+    "openSourceOnly": {
+      "default": false,
+      "description": "Filter leaderboard rows to open-source models (mode=leaderboard); for datasets, choose the best model summary from open-source rows only.",
+      "prefill": false,
+      "title": "Open-source models only",
+      "type": "boolean"
+    },
     "ordering": {
-      "default": "-published",
-      "description": "Sort order for paper search results.",
+      "default": "-date_published",
+      "description": "Ordering for paper modes (searchPapers, recentPapers ignored). Legacy values such as `-published` and `-github_stars` are mapped to the matching current ordering.",
       "editor": "select",
       "enum": [
-        "-arxiv_id",
-        "-github_stars",
-        "-paper_title",
+        "-date_published",
+        "date_published",
+        "-trending",
+        "trending",
+        "-citation_count",
+        "citation_count",
         "-published",
+        "published",
+        "-arxiv_id",
         "arxiv_id",
+        "-github_stars",
         "github_stars",
-        "paper_title",
-        "published"
+        "-paper_title",
+        "paper_title"
       ],
       "enumTitles": [
-        "Newest arXiv ID first",
-        "Most GitHub stars first",
-        "Paper title Z→A",
         "Newest published first",
-        "Oldest arXiv ID first",
-        "Fewest GitHub stars first",
-        "Paper title A→Z",
-        "Oldest published first"
+        "Oldest published first",
+        "Trending first",
+        "Least trending first",
+        "Most cited first",
+        "Least cited first",
+        "Newest published first (legacy alias)",
+        "Oldest published first (legacy alias)",
+        "Newest arXiv ID first (legacy alias)",
+        "Oldest arXiv ID first (legacy alias)",
+        "Most GitHub stars first (legacy alias)",
+        "Fewest GitHub stars first (legacy alias)",
+        "Paper title Z→A (legacy alias)",
+        "Paper title A→Z (legacy alias)"
       ],
-      "prefill": "-published",
-      "title": "Paper ordering (mode=searchPapers)",
+      "prefill": "-date_published",
+      "sectionCaption": "Paper search filters",
+      "title": "Paper ordering",
+      "type": "string"
+    },
+    "organization": {
+      "description": "Filter papers by exact organization name, slug or ID (mode=searchPapers).",
+      "editor": "textfield",
+      "title": "Organization",
       "type": "string"
     },
     "paperId": {
-      "description": "arXiv paper ID (e.g. `1706.03762`) or HuggingFace paper slug. The HuggingFace API is used for paper lookup.",
+      "description": "A single paper identifier (mode=byPaperId): arXiv ID (e.g. `1706.03762`), arXiv/Hugging Face URL, arXiv or journal DOI, or Papers with Code catalog ID. Also accepts an exact arXiv version when `paperVersion` is set.",
       "editor": "textfield",
-      "title": "Paper ID (mode=byPaperId)",
+      "title": "Paper ID, URL or DOI",
+      "type": "string"
+    },
+    "paperIds": {
+      "default": [],
+      "description": "Several paper identifiers to look up in one run (mode=byPaperId). Duplicates are skipped and each identifier may be an arXiv ID, URL, DOI or catalog ID. When set, overrides `paperId`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Multiple paper IDs",
+      "type": "array"
+    },
+    "paperVersion": {
+      "description": "Exact arXiv version such as `v1` or `v2` (mode=byPaperId, arXiv IDs only). Leave empty for the latest version.",
+      "editor": "textfield",
+      "title": "Paper version",
+      "type": "string"
+    },
+    "parentTaskId": {
+      "description": "Return only child tasks under this task ID (mode=searchTasks).",
+      "editor": "textfield",
+      "title": "Parent task ID",
       "type": "string"
     },
     "query": {
-      "default": "large language models",
-      "description": "Keyword query (modes: searchPapers, searchTasks, searchDatasets, searchMethods).",
+      "description": "Keyword query for papers (modes: searchPapers, recentPapers), tasks (searchTasks), datasets (searchDatasets) or methods (searchMethods). Leave empty to browse with filters.",
       "editor": "textfield",
       "prefill": "large language models",
       "title": "Search query",
       "type": "string"
     },
-    "taskId": {
-      "description": "Papers with Code task slug, e.g. `image-classification`, `language-modelling`.",
+    "repository": {
+      "description": "Filter papers by GitHub owner/name or repository URL (mode=searchPapers). Cannot be combined with `framework`.",
       "editor": "textfield",
-      "title": "Task ID (mode=leaderboard)",
+      "title": "Repository",
+      "type": "string"
+    },
+    "searchMode": {
+      "default": "keyword",
+      "description": "Retrieval mode for searchPapers. `keyword` supports every paper filter and cursor pagination; `semantic` and `hybrid` use the hydrated search feed (up to 100 papers, with query, date, code/HF-artifact, star, ordering and resource filters only).",
+      "editor": "select",
+      "enum": [
+        "keyword",
+        "semantic",
+        "hybrid"
+      ],
+      "enumTitles": [
+        "Keyword (all filters)",
+        "Semantic",
+        "Hybrid (keyword + semantic)"
+      ],
+      "prefill": "keyword",
+      "title": "Paper search mode",
+      "type": "string"
+    },
+    "source": {
+      "default": "all",
+      "description": "Keep only arXiv papers, only external entries (model cards, technical reports, blog posts), or both (modes: searchPapers, recentPapers).",
+      "editor": "select",
+      "enum": [
+        "all",
+        "arxiv",
+        "external"
+      ],
+      "enumTitles": [
+        "All sources",
+        "arXiv papers only",
+        "External papers only"
+      ],
+      "prefill": "all",
+      "title": "Paper source",
+      "type": "string"
+    },
+    "startDate": {
+      "description": "Earliest publication date, inclusive, in YYYY-MM-DD format (paper modes).",
+      "editor": "textfield",
+      "title": "Published from",
+      "type": "string"
+    },
+    "taskId": {
+      "description": "Task to use (mode=leaderboard: required, e.g. `image-classification`; modes searchPapers/searchDatasets: optional task filter).",
+      "editor": "textfield",
+      "title": "Task slug, name or ID",
+      "type": "string"
+    },
+    "taskLevel": {
+      "default": "any",
+      "description": "Filter tasks by hierarchy depth (mode=searchTasks): 0 = top-level tasks.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "enumTitles": [
+        "Any level",
+        "Level 0 (top-level)",
+        "Level 1",
+        "Level 2",
+        "Level 3",
+        "Level 4",
+        "Level 5"
+      ],
+      "prefill": "any",
+      "title": "Task hierarchy level",
+      "type": "string"
+    },
+    "taskOrdering": {
+      "default": "name",
+      "description": "Ordering for task results (mode=searchTasks).",
+      "editor": "select",
+      "enum": [
+        "name",
+        "-name",
+        "paper_count",
+        "-paper_count",
+        "level",
+        "-level",
+        "created_at",
+        "-created_at"
+      ],
+      "enumTitles": [
+        "Name A→Z",
+        "Name Z→A",
+        "Most papers first",
+        "Fewest papers first",
+        "Top-level first",
+        "Deepest first",
+        "Oldest created first",
+        "Newest created first"
+      ],
+      "prefill": "name",
+      "title": "Task ordering",
       "type": "string"
     }
   },

@@ -4,39 +4,51 @@
 
 # South Africa Homes for Sale and Rent by Province
 
-Private Property is one of South Africa's major property portals, listing homes for sale and to rent across every province. This actor searches those listings by province, property type, price and room count — including the site's dedicated bank-repossession category — or pulls full listing detail: description, room-by-room features and photo galleries.
+Private Property is one of South Africa's major property portals, listing homes, apartments, townhouses, vacant land, farms, commercial premises, rentals and new developments across every province. This actor turns those listings into clean structured records — either by searching and filtering the live portal, or by fetching exact listing URLs — and can enrich every row with full detail: description, room-by-room features, levies and rates, agent/agency information, floor plans, map coordinates and photo galleries.
 
 ## What this actor does
 
-- **Two modes:** `search` (browse/filter listings) and `byUrls` (exact lookup by listing URL)
-- **All 9 South African provinces, or nationwide** — Gauteng, Western Cape, KwaZulu-Natal, Eastern Cape, Free State, Limpopo, Mpumalanga, North West, Northern Cape, or "All of South Africa" to search the whole country in one run
-- **7 property types** — house, apartment/flat, townhouse, vacant land/plot, farm/smallholding, commercial, or any
+- **Two modes:** `search` (browse/filter listings and developments) and `byUrls` (exact lookup for listing or development project URLs)
+- **All 9 South African provinces, or nationwide** — Gauteng, Western Cape, KwaZulu-Natal, Eastern Cape, Free State, Limpopo, Mpumalanga, North West, Northern Cape, or "All of South Africa"
+- **Plain place-name search** — pass `locations` such as `Sandton`, `Sea Point`, `Cape Town` or a suburb name and the actor resolves it against Private Property's own location search (combine several places in one run)
+- **Pasted search URLs** — hand over any Private Property search/browse URL via `searchUrls`
+- **Property types** — house, apartment/flat, townhouse/cluster, vacant land/plot, farm/smallholding, commercial, rental garden cottages, and for-sale property developments
 - **For sale or to rent**
-- **Bank-assisted sales & repossessions** — search Private Property's dedicated repossessed-property category instead of the regular market
-- **Filters:** price range, minimum bedrooms, minimum bathrooms
-- **Optional deep data:** full description, exact property details table (listing number, property type, listing date, land/floor size), and every room-by-room feature (bedrooms, bathrooms, lounges, garages, pool, security, etc.)
-- **Empty fields are omitted** — you only ever see fields with real data
+- **Verified server-side filters:** price range, bedrooms, bathrooms, garages, parking spaces, floor size, land size, property features, security features, rental price period, bank-assisted sales & repossessions, on-show properties, and excluding sold/under-offer listings
+- **Sort orders:** default (site order), newest, price low/high, size small/large, or most bedrooms first
+- **Optional deep detail** (`includeFullDetails`): full description, exact property details table (listing number, property type, listing date, land/floor size, levies, rates and taxes), room-by-room features, every agent and agency profile link, gallery photos, floor plans, video/3D tour links and map coordinates
+- **Track new listings** — `newOnly` remembers listing IDs per filter set in the actor's key-value store and emits only records not seen in earlier runs
+- **Empty fields are omitted** — records only contain fields with real data, never `null` or blank placeholders
 
 ## Output per listing
 
-**Always present (search mode):**
-- `listingId`, `listingUrl`, `sourceUrl`
+**Search-mode rows include (when available):**
+- `listingId`, `numericListingId`, `listingUrl`, `sourceUrl`
 - `transactionType`, `propertyType`
-- `location`, `province`
-- `titleText`, `price` (or `priceOnApplication`), `pricePeriod` (rentals only — `perMonth`/`perDay`/`perWeek`/`perYear`; standard rentals are `perMonth`, short-term/holiday lets are `perDay`/`perWeek`)
-- `bedrooms`, `bathrooms`, `garages`
+- `titleText`, `price`, `priceText`, `currency`, `pricePeriod` (rentals: `perMonth`/`perWeek`/`perDay`/`perYear`), `priceOnApplication`, `isOnAuction`
+- `location`, `suburb`, `city`, `streetAddress`, `province`, `latitude`, `longitude`
+- `bedrooms`, `bathrooms`, `garages`, `parkingSpaces`, `floorSizeSqm`, `landSizeSqm`
 - `imageUrl`
-- `isBankRepossession` (only when `bankRepossessionsOnly: true`)
+- Status flags when the site shows them: `isNew`, `isPriceReduced`, `isUnderOffer`, `isSold`, `isOnShow`, `isOnAuction`, `isExclusive`, `isPromoted`, `isBankRepossession`, `availableFrom`, `onShowDate`, `badges`
+- `agentName`, `agentImageUrl`, `agencyName`, `agencyLogoUrl`
 - `recordType: "propertyListing"`, `scrapedAt`
 
-**With `includeFullDetails: true` or `mode: byUrls`, additionally:**
+**With `includeFullDetails: true` or `mode: byUrls`, additional fields:**
 - `title`, `description`
-- `parkingSpaces`, `landSizeSqm`, `floorSizeSqm`
-- `propertyDetails` — listing number, property type, listing date, land size, floor size, and any other fields the agent filled in (varies by listing type)
-- `features` — full room-by-room and amenity breakdown (bedrooms, bathrooms, lounges, dining areas, garage parking, pool, security, pet friendly, built-in braai, etc.) as reported by the agent
-- `listingNumber`
-- `images[]` — full gallery of listing photos
-- `primaryImageUrl`
+- `propertyDetails` — listing number, property type, listing date, land size, floor size, levies, rates and taxes, and any other fields the agent filled in (varies by listing type)
+- `listedAt`, `daysOnMarket`, `levies`, `ratesAndTaxes`, `specialLevies` (when shown)
+- `features` — room-by-room and amenity breakdown (bedrooms, bathrooms, lounges, dining areas, garage parking, open parking, pool, garden, security, pet friendly, braai, etc.) as the agent entered it
+- `agencyName`, `agencyLogoUrl`, `agencyPageUrl`, `agencyNote`, `agentName`, `agentPageUrl`, `agents[]` (each with name, type, photo, page link, FFC number when present and contact-availability flag)
+- `parkingSpaces`, `landSizeSqm`, `floorSizeSqm`, `pricePeriod`, `availableFrom`, `availableFromDate`, `deposit`
+- `images[]`, `primaryImageUrl`, `floorPlans[]`, `videoTourUrl`, `virtualTourUrl`
+- `listingNumber`, `latitude`, `longitude`
+
+**Development rows (`propertyType: "development"`)** use the same envelope with `recordType: "propertyDevelopment"` and add:
+- `title`, `description`, `location`, `suburb`, `province`
+- `priceFrom`, `priceTo`, `price`, `priceText`, `currency`
+- `developmentId`, `unitTypesAvailable`, `availableUnitCount`
+- `imageUrl`, `images[]`, `floorPlans[]`, `videoTourUrl`, `virtualTourUrl`
+- `agencyName`, `agencyLogoUrl`, `agencyPageUrl`, `agentName`, `agents[]`, `latitude`, `longitude`
 
 ## Input
 
@@ -44,15 +56,26 @@ Private Property is one of South Africa's major property portals, listing homes 
 |---|---|---|---|
 | `mode` | string | `search` | `search` / `byUrls` |
 | `transactionType` | string | `forSale` | `forSale` / `toRent` |
-| `propertyType` | string | `any` | `any` / `house` / `apartment` / `townhouse` / `land` / `farm` / `commercial` |
+| `propertyType` | string | `any` | `any` / `house` / `apartment` / `townhouse` / `land` / `farm` / `commercial` / `gardenCottage` / `development` |
 | `province` | string | `gauteng` | Any of the 9 SA provinces, or `southAfrica` for a nationwide search |
+| `locations` | array | `[]` | Place names (e.g. `Sandton`, `Sea Point`); overrides `province` |
+| `searchUrls` | array | `[]` | Private Property search URLs to read directly; overrides `province`/`locations` |
 | `priceMin` / `priceMax` | int | – | Price range in ZAR |
 | `bedroomsMin` / `bathroomsMin` | int | – | Minimum room counts |
-| `bankRepossessionsOnly` | bool | `false` | Search Private Property's Bank Assisted Sales & Repossessions category instead of the regular market (forces `transactionType` to `forSale`) |
-| `sortBy` | string | `default` | `default` / `priceLowToHigh` / `priceHighToLow` / `mostBedrooms` |
-| `listingUrls` | array | – | Private Property listing URLs (mode=byUrls) |
-| `includeFullDetails` | bool | `false` | Fetch full detail page per listing (1 extra request each) |
-| `maxItems` | int | `20` | Hard cap (1–500) |
+| `garagesMin` / `parkingMin` | int | – | Minimum garages / parking spaces |
+| `floorSizeMin` / `floorSizeMax` | int | – | Floor size range in m² |
+| `landSizeMin` / `landSizeMax` | int | – | Land/erf size range in m² |
+| `features` | array | `[]` | Property features: `Garden`, `FlatletOrGardenCottage`, `PetsAllowed`, `Pool`, `SeaView`, `StaffQuarters`, `Borehole`, `ScenicView`, `Furnished`, `PatioOrBalcony`, `ElectricityIncluded`, `WaterIncluded` |
+| `securityFeatures` | array | `[]` | Security features: `AccessGate`, `Alarm`, `ElectricFencing`, `Intercom`, `SecurityPost` |
+| `excludeSoldOrUnderOffer` | bool | `false` | Skip Sold / Under Offer listings |
+| `onShowOnly` | bool | `false` | Only show-house listings |
+| `bankRepossessionsOnly` | bool | `false` | Bank Assisted Sales & Repossessions category (always for-sale) |
+| `rentalTerm` | string | `any` | `any` / `perMonth` / `perWeek` / `perDay` / `perSquareMetre` |
+| `sortBy` | string | `default` | `default` / `newest` / `priceLowToHigh` / `priceHighToLow` / `sizeSmallToLarge` / `sizeLargeToSmall` / `mostBedrooms` |
+| `listingUrls` | array | `[]` | Listing or development URLs (mode=byUrls) |
+| `includeFullDetails` | bool | `false` | Fetch full detail page per listing (1 extra request each; always on for `byUrls`) |
+| `newOnly` | bool | `false` | Search mode: emit only listings not seen in previous runs for the same filters |
+| `maxItems` | int | `20` | Hard cap (1–10,000) |
 
 ### Example: 3+ bedroom houses for sale in Western Cape under R3.5M
 
@@ -69,15 +92,15 @@ Private Property is one of South Africa's major property portals, listing homes 
 }
 ```
 
-### Example: apartments to rent in Gauteng, cheapest first
+### Example: apartments to rent in Sandton, newest first
 
 ```json
 {
   "mode": "search",
+  "locations": ["Sandton"],
   "transactionType": "toRent",
   "propertyType": "apartment",
-  "province": "gauteng",
-  "sortBy": "priceLowToHigh",
+  "sortBy": "newest",
   "maxItems": 30
 }
 ```
@@ -88,12 +111,10 @@ Private Property is one of South Africa's major property portals, listing homes 
 {
   "mode": "byUrls",
   "listingUrls": [
-    "https://www.privateproperty.co.za/for-sale/gauteng/east-rand/alberton/alberton-north/T5580463"
+    "https://www.privateproperty.co.za/for-sale/gauteng/east-rand/alberton/new-redruth/5-satin-wood/17-telawarren-street/T5719956"
   ]
 }
 ```
-
-> Note: individual listings sell/get delisted over time — if a URL you saved earlier no longer resolves, the actor reports "None of the given listingUrls could be resolved" (0 records, no crash) rather than fabricating data. Re-run `mode: search` to get current listing URLs.
 
 ### Example: bank-repossessed houses in KwaZulu-Natal
 
@@ -107,36 +128,55 @@ Private Property is one of South Africa's major property portals, listing homes 
 }
 ```
 
+### Example: new developments in Gauteng
+
+```json
+{
+  "mode": "search",
+  "propertyType": "development",
+  "province": "gauteng",
+  "includeFullDetails": true,
+  "maxItems": 20
+}
+```
+
 ## Use cases
 
-- **Real estate market research** — track average prices and inventory by province and property type
-- **Investment analysis** — filter for yield-friendly price/bedroom combinations
-- **Relocation / home search** — build a shortlist of matching listings with full property details
-- **Portfolio monitoring** — re-run `byUrls` on saved listings to track price changes over time
-- **Content & comparison sites** — pull structured listing data (features, images, descriptions) for aggregation
+- **Real estate market research** — track asking prices and inventory by province, suburb and property type
+- **Investment analysis** — filter by yield-friendly price/bedroom/size combinations and compare rental terms
+- **Home search** — build a shortlist of matching listings with full descriptions, features, agent and agency links
+- **Lead generation** — collect agency and agent profile links alongside listing details
+- **Price-change/tracking workflows** — re-run `byUrls` on saved listings or use `newOnly` to catch newly posted listings
+- **Content & comparison sites** — pull structured listing data (features, floor plans, photos, descriptions) for aggregation
 
 ## Limitations
 
-- Agent/agency contact details are loaded by the live site via client-side JavaScript after the page renders, so they are not present in the server-rendered HTML the actor fetches and are not included in the output.
-- Price/bedroom/bathroom filters are applied by the actor after fetching listings (not sent as query parameters to Private Property) for reliability — the actor always fetches the plain, unfiltered category page and filters client-side.
-- Private Property's servers occasionally return a transient error on a specific page of results even after the actor's built-in retries. When this happens, the actor keeps whatever it already gathered and stops early rather than hanging or returning broken data.
-- `imageUrl` / `images[]` values are served by images.pp.co.za, which returns `405 Method Not Allowed` for `HEAD` requests but `200 image/jpeg` for normal `GET` requests (the same way a browser or `<img>` tag loads them) — this is a CDN quirk, not a broken link.
-- `bedrooms`/`bathrooms` are scraped faithfully from what the listing agent entered on Private Property. On rare listings the agent's own numeric entry is inconsistent with the listing's free-text description (e.g. a "3.5 bathrooms" description next to a raw bathroom count field the agent typed without the decimal point) — the actor reports the site's own structured value rather than guessing a corrected number from the description text.
+- Agent/agency phone numbers are only revealed on the live site after a contact-verification step; the actor includes agent names, profile links, availability flags and agency data, but never phone numbers.
+- Private Property's own search result list includes Sold and Under Offer properties by default; set `excludeSoldOrUnderOffer: true` to skip them.
+- Public search results are paginated at 20 listings per page; the actor follows the portal's pager and stops at the source's own last page or `maxItems`, so very broad searches can be capped by the portal's page ceiling. Narrow by province, suburb or filters to collect deeper slices.
+- `imageUrl` / `images[]` are served from images.pp.co.za; its CDN may answer `HEAD` requests differently from normal browser `GET` requests (the images still load normally in browsers).
+- `bedrooms`/`bathrooms` are reported as the listing agent entered them; on rare listings the agent's free-text description and structured room count can differ, and the actor reports the site's structured value without guessing.
+- `priceMin`/`priceMax` compare the displayed price number; on `toRent` searches a minority of short-term lets are priced per day or per week — inspect `pricePeriod` before comparing rent across listings.
+- Property details and features vary by listing type and by what the agent filled in (for example, levies/rates apply mainly to for-sale stock; land size is shown for houses/farms/land). Fields are omitted when the source does not provide them.
+- The portal publishes asking prices, not a per-listing sold-price feed; actual transfer prices come from the Deeds Office. The actor surfaces Sold / Under Offer status flags when the site shows them.
+- Location search resolves names using Private Property's own location matcher; ambiguous or misspelled place names may resolve to the closest suggestion or return no results.
 
 ## FAQ
 
-**Is this official Private Property data?** Yes — it's parsed directly from Private Property's own listing and search-result pages, including their structured `Residence` schema.org markup.
+**Is this official Private Property data?** It is parsed directly from Private Property's public listing and search pages, including the site's schema.org `Residence` markup and its embedded server page data.
 
 **Do I need an account or API key?** No. The actor requires no login, cookies, or user-supplied credentials.
 
-**Why do some listings show `priceOnApplication` instead of a price?** Some sellers/agents list "Price on Application" or "Contact agent" instead of a fixed price — the actor reports this instead of guessing a number.
+**Why do some listings show `priceOnApplication`, `isOnAuction`, or no `price`?** Sellers/agents may list "Price on Application" or sell at auction instead of a fixed price — the actor reports those flags instead of inventing a number.
 
-**Why do some `toRent` listings have a `pricePeriod` of `perDay` or `perWeek` instead of `perMonth`?** Most Private Property rentals are standard monthly leases, but a minority are short-term/holiday lets priced per day or per week — the actor reports the site's own period label so a R1,800/day short-let isn't mistaken for an ultra-cheap R1,800/month lease. `priceMin`/`priceMax` compare the raw number regardless of period, so mixed-period results are possible in `toRent` searches; check `pricePeriod` on each record before comparing prices across listings.
+**Why do some `toRent` listings have a `pricePeriod` of `perDay` or `perWeek`?** Most rentals are monthly leases, but a minority are short-term/holiday lets priced per day or week. The actor reports the site's own period label so a R1,800/day short-let is not mistaken for an ultra-cheap R1,800/month lease.
 
-**Why do `propertyDetails`/`features` fields vary between listings?** Private Property lets agents fill in different fields per property type (e.g. "Land size" for houses, "Levies" for sectional-title units). The actor passes through whatever the agent actually filled in — no invented values.
+**Do rentals include levies and rates?** The portal publishes levies and municipal rates on for-sale listings; rental detail rows may not carry them. The actor passes through whatever the site shows.
 
-**What's the difference between `search` and `byUrls`?** `search` browses/filters by province, property type, and price/bedrooms. `byUrls` does an exact lookup for listing URLs you already have (e.g. from a previous `search` run) and always includes full details.
+**What is `newOnly`?** When enabled, the actor stores the IDs it emitted for that search/filter combination in its key-value store and skips them on later runs. Disable it (default) or use a different filter set when you want the full result set again.
 
-**What is `bankRepossessionsOnly`?** Private Property runs a dedicated "Bank Assisted Sales & Repossessions" category for properties banks are selling after repossession — typically priced below market. Setting `bankRepossessionsOnly: true` searches that category instead of the regular market; listings themselves are otherwise normal for-sale properties (same detail pages, same fields), just tagged `isBankRepossession: true`.
+**What's the difference between `search`, `locations`, and `searchUrls`?** `search` uses `province` plus your filters to build the browse URL; `locations` resolves plain place names such as "Sea Point" into the portal's own area IDs; `searchUrls` lets you paste an existing search URL and still apply your filters to its results.
 
-**How often does this data change?** Private Property listings, prices, and availability are live — the actor always fetches current data, no caching.
+**Why are some `propertyDetails` / `features` fields missing?** Private Property lets agents fill different fields per property type. The actor passes through whatever the agent actually supplied — no invented values.
+
+**Where do development rows come from?** Private Property has a separate developments browse section for new-build projects; set `propertyType: "development"` or pass a development project URL to `byUrls`.
