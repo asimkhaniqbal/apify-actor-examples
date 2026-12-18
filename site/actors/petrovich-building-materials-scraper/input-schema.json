@@ -1,41 +1,222 @@
 {
-  "description": "Search Petrovich (petrovich.ru), browse a category, fetch product details, collect reviews, or inspect a category's filters.",
+  "description": "Search Russian building-materials and home-improvement retailers Petrovich, Lemanapro and Maxidom by keyword, category, brand, SKU or product URL. Choose a source or let the actor auto-detect it from pasted URLs.",
   "properties": {
     "brand": {
-      "description": "Optional brand filter. Accepts a Petrovich brand slug (`makita`, `pdidtd`, `kitfort`) or the brand title shown in the category filters (`Makita`). Ignored in other modes.",
+      "description": "Optional brand filter (name or slug). Applied by Petrovich, Lemanapro and Maxidom to product listings and details.",
       "editor": "textfield",
-      "title": "Brand (mode=byCategory only)",
+      "title": "Brand",
+      "type": "string"
+    },
+    "category": {
+      "default": "",
+      "description": "Curated Lemanapro top-level category. Use `customCategorySlug` for any other Lemanapro category slug from its catalogue URL. Only used for Lemanapro.",
+      "editor": "select",
+      "enum": [
+        "",
+        "laminat",
+        "plitka",
+        "oboi",
+        "kraski",
+        "santehnika",
+        "instrumenty",
+        "osveshchenie",
+        "mebel",
+        "dveri",
+        "okna",
+        "napolnye-pokrytiya",
+        "stroitelnaya-himiya",
+        "sadovaya-tehnika",
+        "elektrotovary",
+        "krepezh",
+        "otdelochnye-pokrytiya-dlya-pola",
+        "vodosnabzhenie",
+        "kuhni",
+        "dekor",
+        "hranenie"
+      ],
+      "enumTitles": [
+        "(none - use customCategorySlug)",
+        "Laminate flooring",
+        "Tile (ceramic, porcelain, mosaic)",
+        "Wallpaper",
+        "Paints",
+        "Plumbing / sanitaryware",
+        "Tools",
+        "Lighting",
+        "Furniture",
+        "Doors",
+        "Windows",
+        "Flooring (general)",
+        "Building chemistry / mixes",
+        "Garden equipment & tools",
+        "Electrics",
+        "Fasteners",
+        "Floor coverings (finishing)",
+        "Water supply & heating",
+        "Kitchens",
+        "Decor",
+        "Storage & organization"
+      ],
+      "title": "Lemanapro category (mode=byCategory / categoryInfo)",
       "type": "string"
     },
     "categoryUrls": {
       "default": [],
-      "description": "Petrovich catalog URLs, paths, or bare category codes, e.g. `https://petrovich.ru/catalog/100131139/` or `100131139`.",
+      "description": "Category inputs for mode=byCategory and categoryInfo. Petrovich: catalog URLs or numeric codes (e.g. https://petrovich.ru/catalog/10042/ or 10042). Lemanapro: catalogue URLs or slugs (e.g. laminat). Maxidom: catalog URLs or slugs (e.g. keramogranit).",
       "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
       "prefill": [],
-      "title": "Category URLs or codes (mode=byCategory, categoryInfo)",
+      "title": "Category URLs, slugs or codes",
       "type": "array"
     },
     "city": {
       "default": "spb",
-      "description": "Petrovich shows city-specific prices and stock. Choose the city whose data you want.",
+      "description": "City or region for prices and stock. Petrovich supports spb, moscow, ekaterinburg and kazan. Lemanapro supports all 57 listed Russian regions for per-store stock and delivery. Maxidom supports its 12 city codes plus `rf` for other regions. Legacy aliases msk, ekb, kzn and nnovgorod are accepted.",
       "editor": "select",
       "enum": [
+        "moscow",
         "spb",
+        "ekaterinburg",
+        "kazan",
+        "nizhniy-novgorod",
+        "samara",
+        "rostov",
+        "ufa",
+        "voronezh",
+        "chelyabinsk",
+        "perm",
+        "arkhangelsk",
+        "barnaul",
+        "belgorod",
+        "vladivostok",
+        "vladikavkaz",
+        "vladimir",
+        "volgograd",
+        "ivanovo",
+        "izhevsk",
+        "irkutsk",
+        "kaliningrad",
+        "kaluga",
+        "kemerovo",
+        "kirov",
+        "klin",
+        "kostroma",
+        "krasnodar",
+        "krasnoyarsk",
+        "kursk",
+        "lipetsk",
+        "magnitogorsk",
+        "naberezhnye-chelny",
+        "naro-fominsk",
+        "novokuznetsk",
+        "novorossiysk",
+        "novosibirsk",
+        "omsk",
+        "orenburg",
+        "orel",
+        "penza",
+        "petrozavodsk",
+        "pskov",
+        "ryazan",
+        "saransk",
+        "saratov",
+        "smolensk",
+        "stavropol",
+        "surgut",
+        "tver",
+        "tolyatti",
+        "tula",
+        "tyumen",
+        "ulyanovsk",
+        "habarovsk",
+        "cherepovets",
+        "yaroslavl",
+        "rf",
         "msk",
-        "ekb"
+        "ekb",
+        "kzn",
+        "nnovgorod"
       ],
       "enumTitles": [
+        "Москва, Московская область",
         "Санкт-Петербург",
-        "Москва",
-        "Екатеринбург"
+        "Екатеринбург",
+        "Казань",
+        "Нижний Новгород",
+        "Самара",
+        "Ростов-на-Дону",
+        "Уфа",
+        "Воронеж",
+        "Челябинск",
+        "Пермь",
+        "Архангельск",
+        "Барнаул",
+        "Белгород",
+        "Владивосток",
+        "Владикавказ",
+        "Владимир",
+        "Волгоград",
+        "Иваново",
+        "Ижевск",
+        "Иркутск",
+        "Калининград",
+        "Калуга",
+        "Кемерово",
+        "Киров",
+        "Клин",
+        "Кострома",
+        "Краснодар",
+        "Красноярск",
+        "Курск",
+        "Липецк",
+        "Магнитогорск",
+        "Набережные Челны",
+        "Наро-Фоминск",
+        "Новокузнецк",
+        "Новороссийск",
+        "Новосибирск",
+        "Омск",
+        "Оренбург",
+        "Орёл",
+        "Пенза",
+        "Петрозаводск",
+        "Псков",
+        "Рязань",
+        "Саранск",
+        "Саратов",
+        "Смоленск",
+        "Ставрополь",
+        "Сургут",
+        "Тверь",
+        "Тольятти",
+        "Тула",
+        "Тюмень",
+        "Ульяновск",
+        "Хабаровск",
+        "Череповец",
+        "Ярославль",
+        "Другие регионы России",
+        "Москва (legacy alias msk)",
+        "Екатеринбург (legacy alias ekb)",
+        "Казань (legacy alias kzn)",
+        "Нижний Новгород (legacy alias nnovgorod)"
       ],
       "prefill": "spb",
+      "sectionCaption": "Location and filters",
       "title": "City / region",
+      "type": "string"
+    },
+    "customCategorySlug": {
+      "description": "Any Lemanapro catalogue slug as it appears in https://lemanapro.ru/catalogue/<slug>/. Overrides the curated `category` dropdown for Lemanapro.",
+      "editor": "textfield",
+      "title": "Lemanapro custom category slug",
       "type": "string"
     },
     "deliveryType": {
       "default": "any",
-      "description": "Server-side availability filter for category listings.",
+      "description": "Server-side availability filter for Petrovich search and category listings.",
       "editor": "select",
       "enum": [
         "any",
@@ -52,19 +233,33 @@
         "Available for order"
       ],
       "prefill": "any",
-      "title": "Delivery / pickup availability",
+      "title": "Delivery / pickup availability (Petrovich)",
       "type": "string"
     },
     "inStockOnly": {
       "default": false,
-      "description": "Keep only products the site marks as currently available in the selected city. Applied after fetching, so the actor may read extra pages.",
+      "description": "Keep only products marked as currently available for the selected city/region.",
       "prefill": false,
       "title": "Only in-stock products",
       "type": "boolean"
     },
+    "includeReviewStats": {
+      "default": true,
+      "description": "Add average rating, review count and star breakdown to Maxidom product detail records (one lightweight request per product). Maxidom-only toggle.",
+      "prefill": true,
+      "title": "Include rating and review stats (Maxidom)",
+      "type": "boolean"
+    },
+    "includeStoreStock": {
+      "default": true,
+      "description": "Add per-store pickup stock to Maxidom product detail records. Petrovich and Lemanapro always include stock when the source publishes it. Maxidom-only toggle.",
+      "prefill": true,
+      "title": "Include per-store stock (Maxidom)",
+      "type": "boolean"
+    },
     "maxItems": {
       "default": 30,
-      "description": "Hard cap on emitted records (products, reviews, or category records, depending on the mode).",
+      "description": "Hard cap on emitted records for the whole run (products, reviews, or category records depending on the mode).",
       "maximum": 10000,
       "minimum": 1,
       "prefill": 3,
@@ -72,29 +267,31 @@
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Optional upper price bound in RUB. Applied together with `minPrice` after fetching.",
+      "description": "Optional upper price bound in Russian rubles. Combined with minPrice; minPrice greater than maxPrice returns no records with a clear status message.",
+      "maximum": 100000000,
       "minimum": 0,
-      "title": "Maximum price (mode=byCategory only)",
-      "type": "integer"
+      "title": "Maximum price (RUB)",
+      "type": "number"
     },
     "maxReviewsPerProduct": {
       "default": 20,
-      "description": "Cap on reviews collected for each product. The overall `maxItems` cap still applies.",
+      "description": "Cap on reviews collected for each product in mode=reviews. The overall maxItems cap still applies.",
       "maximum": 100,
       "minimum": 1,
       "prefill": 3,
-      "title": "Max reviews per product (mode=reviews)",
+      "title": "Max reviews per product",
       "type": "integer"
     },
     "minPrice": {
-      "description": "Optional lower price bound in RUB. Petrovich's API has no price-range parameter, so the actor pages through the listing and filters the results itself. Ignored in other modes.",
+      "description": "Optional lower price bound in Russian rubles. Applied to emitted products across all sources (extra pages are read when needed). Values below 0 are not meaningful.",
+      "maximum": 100000000,
       "minimum": 0,
-      "title": "Minimum price (mode=byCategory only)",
-      "type": "integer"
+      "title": "Minimum price (RUB)",
+      "type": "number"
     },
     "minRating": {
       "default": "any",
-      "description": "Server-side rating filter for category listings.",
+      "description": "Keep only products rated at or above this value. `any` disables the filter.",
       "editor": "select",
       "enum": [
         "any",
@@ -112,21 +309,27 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to collect. Search products, browse a category, fetch specific product pages, collect product reviews, or inspect a category (filters, subcategories, sort options).",
+      "description": "What to collect. Search finds products by keyword; Browse a category pages through a catalog category; Product details fetches specific product pages; Reviews collects customer reviews; Category info collects categories' filters, sorts and counts; By SKU looks up products by article/code; Categories and Full catalog are Maxidom-only helpers.",
       "editor": "select",
       "enum": [
         "search",
         "byCategory",
         "productDetails",
         "reviews",
-        "categoryInfo"
+        "categoryInfo",
+        "bySku",
+        "categories",
+        "fullCatalog"
       ],
       "enumTitles": [
         "Search products",
         "Browse a category",
-        "Fetch product detail pages",
+        "Fetch product details",
         "Collect product reviews",
-        "Inspect a category (filters and subcategories)"
+        "Inspect a category (filters, sorts, counts)",
+        "Look up products by SKU/article",
+        "List Maxidom category tree",
+        "Scan Maxidom full catalog (sitemap)"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -134,38 +337,52 @@
     },
     "onSale": {
       "default": false,
-      "description": "Apply Petrovich's `Распродажа` (sale) filter in category listings.",
+      "description": "Keep only products with an old price, discount percentage or sale badge.",
       "prefill": false,
       "title": "Only discounted products",
       "type": "boolean"
     },
     "onlyNew": {
       "default": false,
-      "description": "Apply Petrovich's `Новинки` (new arrivals) filter in category listings.",
+      "description": "Apply Petrovich's `Новинки` filter in mode=byCategory (and check new-arrival badges on product records). Petrovich-only.",
       "prefill": false,
-      "title": "Only new arrivals",
+      "title": "Only new arrivals (Petrovich)",
       "type": "boolean"
     },
     "onlyPromo": {
       "default": false,
-      "description": "Apply Petrovich's `Акции` (promotions) filter in category listings.",
+      "description": "Apply Petrovich's `Акции` promotion filter in mode=byCategory. Petrovich-only.",
       "prefill": false,
-      "title": "Only promotional products",
+      "title": "Only promotional products (Petrovich)",
       "type": "boolean"
+    },
+    "productSkus": {
+      "default": [],
+      "description": "Article/SKU numbers to look up directly. Petrovich numeric product codes, Lemanapro article numbers (LM codes) and Maxidom codes/article numbers are resolved through each source's own search.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "SKUs / article numbers (mode=bySku)",
+      "type": "array"
     },
     "productUrls": {
       "default": [],
-      "description": "Petrovich product URLs, paths, or bare numeric product IDs, e.g. `https://petrovich.ru/product/1181179/` or `1181179`.",
+      "description": "Product pages for mode=productDetails and reviews. Petrovich: full URLs or numeric IDs (e.g. https://petrovich.ru/product/1181179/ or 1181179). Lemanapro: full URLs or numeric IDs/SKUs. Maxidom: full URLs, numeric codes or article numbers (e.g. 1001193148 or DCD710D2-KS).",
       "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
       "prefill": [],
-      "title": "Product URLs or IDs (mode=productDetails, reviews)",
+      "title": "Product URLs or IDs",
       "type": "array"
     },
     "proxyConfiguration": {
       "default": {
         "useApifyProxy": false
       },
-      "description": "Optional custom proxy for the browser fallback. No proxy is needed for normal runs: the actor uses Petrovich's anonymous API and only falls back to a residential browser session if the API path is unavailable.",
+      "description": "Optional custom proxy. Normal runs need no proxy for Petrovich's anonymous API, Lemanapro's public storefront APIs or Maxidom; a residential browser session is only used as a last-resort fallback for Petrovich if its API path is unavailable.",
       "editor": "proxy",
       "prefill": {
         "useApifyProxy": false
@@ -186,38 +403,91 @@
         "Oldest first"
       ],
       "prefill": "date_desc",
+      "sectionCaption": "Reviews and limits",
       "title": "Review sort (mode=reviews)",
       "type": "string"
     },
+    "searchQueries": {
+      "default": [],
+      "description": "Optional list of additional free-text queries for mode=search. Combined with `searchQuery`; useful for batch price checks across several terms.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Search queries (multi-query)",
+      "type": "array"
+    },
     "searchQuery": {
-      "description": "Free-text query, e.g. `кабель`, `цемент`, `дрель`. Search results are always in Petrovich's default relevance order; `sortBy` has no effect in this mode.",
+      "description": "Free-text query (mode=search), e.g. `кабель`, `ламинат`, `дрель`. Lemanapro defaults to `ламинат` and Maxidom to `дрель` when omitted; Petrovich requires a query.",
       "editor": "textfield",
       "prefill": "кабель",
-      "title": "Search query (mode=search)",
+      "title": "Search query",
       "type": "string"
     },
     "sortBy": {
       "default": "popular",
-      "description": "Sort order for category listings. `new` means only new arrivals (the site has no newest-first sort). Search results are always in the site's default relevance order.",
+      "description": "Order for product listings. Petrovich uses its API's relevance and price sorts and applies rating/reviews/title/discount ordering client-side; Lemanapro maps to the site's sort ids and sorts titles client-side; Maxidom maps to its catalog sort parameters. Legacy values price_asc, price_desc, nameAsc, nameDesc, ratingDesc and new are accepted.",
       "editor": "select",
       "enum": [
         "popular",
-        "price_asc",
-        "price_desc",
+        "relevance",
+        "priceAsc",
+        "priceDesc",
         "rating",
         "reviews",
-        "new"
+        "titleAsc",
+        "titleDesc",
+        "newArrivals",
+        "discountDesc",
+        "price_asc",
+        "price_desc",
+        "new",
+        "nameAsc",
+        "nameDesc",
+        "ratingDesc"
       ],
       "enumTitles": [
-        "Popularity (default)",
+        "Popularity / site default",
+        "Relevance",
         "Price: low to high",
         "Price: high to low",
         "Rating: high to low",
         "Most reviewed",
-        "New arrivals only"
+        "Title: A to Z",
+        "Title: Z to A",
+        "New arrivals (Petrovich)",
+        "Discount: high to low",
+        "Price: low to high (legacy alias)",
+        "Price: high to low (legacy alias)",
+        "New arrivals (legacy alias)",
+        "Title: A to Z (legacy alias)",
+        "Title: Z to A (legacy alias)",
+        "Rating: high to low (legacy alias)"
       ],
       "prefill": "popular",
       "title": "Sort order",
+      "type": "string"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Which retailer to query. `auto` detects the source from pasted URLs (petrovich.ru, lemanapro.ru, maxidom.ru) or legacy fields and otherwise uses Petrovich. You can also pick a source explicitly.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "petrovich",
+        "lemanapro",
+        "maxidom"
+      ],
+      "enumTitles": [
+        "Auto-detect (default Petrovich)",
+        "Petrovich (petrovich.ru)",
+        "Lemanapro (lemanapro.ru)",
+        "Maxidom (maxidom.ru)"
+      ],
+      "prefill": "auto",
+      "sectionCaption": "What to scrape",
+      "title": "Retailer",
       "type": "string"
     }
   },
@@ -225,6 +495,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Petrovich Building Materials Scraper Input",
+  "title": "Petrovich, Lemanapro & Maxidom Building Materials Scraper Input",
   "type": "object"
 }

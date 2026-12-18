@@ -1,25 +1,25 @@
 {
   "actorOutputSchemaVersion": 1,
-  "description": "Records scraped from Petrovich (petrovich.ru): products (price, club price, old price, specs, dimensions, images, videos, certificates, availability and per-store stock), product reviews, and category metadata with filters.",
+  "description": "Records scraped from Russian building-materials and home-improvement retailers Petrovich (petrovich.ru), Lemanapro (lemanapro.ru) and Maxidom (maxidom.ru): products with prices, discounts, specs, images, availability, per-store stock and delivery; customer reviews; and category metadata with filters and sorts. Every record carries a `source` field.",
   "properties": {
     "categories": {
-      "description": "Same default dataset, filtered conceptually to records with recordType = category (mode=categoryInfo).",
+      "description": "Same default dataset, filtered to category records (recordType = category) from categoryInfo (Petrovich, Lemanapro) and categories (Maxidom) modes.",
       "template": "{{links.apiDefaultDatasetUrl}}/items?filter=recordType%3Dcategory",
-      "title": "Petrovich categories",
+      "title": "Category metadata",
       "type": "string"
     },
     "products": {
-      "description": "Dataset containing product records (recordType = product), plus review records (recordType = review) and category records (recordType = category) when those modes are used.",
+      "description": "Default dataset containing product records (recordType = product) from Petrovich, Lemanapro and Maxidom, plus review records (recordType = review or reviewSummary) and category records (recordType = category) when those modes are used. Use the `source` field to distinguish retailers.",
       "template": "{{links.apiDefaultDatasetUrl}}/items",
-      "title": "Petrovich products",
+      "title": "Products (all sources)",
       "type": "string"
     },
     "reviews": {
-      "description": "Same default dataset, filtered conceptually to records with recordType = review (mode=reviews).",
+      "description": "Same default dataset, filtered to review records (recordType = review or reviewSummary) from the reviews mode.",
       "template": "{{links.apiDefaultDatasetUrl}}/items?filter=recordType%3Dreview",
-      "title": "Petrovich product reviews",
+      "title": "Product reviews",
       "type": "string"
     }
   },
-  "title": "Petrovich Building Materials Scraper Output"
+  "title": "Petrovich, Lemanapro & Maxidom Building Materials Scraper Output"
 }
