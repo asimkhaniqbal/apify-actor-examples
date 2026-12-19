@@ -1,8 +1,142 @@
 {
-  "description": "Look up public AhrefsTop profiles, competitor rows and top-website rankings.",
+  "description": "Look up domain SEO metrics from Ahrefs, SEMrush, SpyFu, Tranco and RDAP, including rankings, keywords, competitors, ads, backlinks, traffic history and domain registration.",
   "properties": {
+    "adSort": {
+      "default": "best",
+      "description": "Best performers first or weakest performers first (SpyFu adHistory and overview ads).",
+      "editor": "select",
+      "enum": [
+        "best",
+        "worst"
+      ],
+      "enumTitles": [
+        "Best performing ads",
+        "Weakest performing ads"
+      ],
+      "prefill": "best",
+      "title": "SpyFu ad history sort",
+      "type": "string"
+    },
+    "adultFilter": {
+      "default": true,
+      "description": "Apply SpyFu's adult-keyword filter to keyword queries.",
+      "prefill": true,
+      "title": "Adult keyword filter",
+      "type": "boolean"
+    },
+    "backlinkTargetDomain": {
+      "default": "",
+      "description": "Optional SpyFu filter: keep only source pages whose outbound links include this domain (keywordOverview/backlinks).",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Backlink target domain",
+      "type": "string"
+    },
+    "competitorType": {
+      "default": "both",
+      "description": "Which SpyFu competitor ranking to export (mode=competitors).",
+      "editor": "select",
+      "enum": [
+        "both",
+        "organic",
+        "paid"
+      ],
+      "enumTitles": [
+        "Organic and paid",
+        "Organic only",
+        "Paid only"
+      ],
+      "prefill": "both",
+      "title": "SpyFu competitor type",
+      "type": "string"
+    },
+    "countryCode": {
+      "default": "US",
+      "description": "SpyFu's country database; volumes, clicks and rankings are local to this market (SpyFu modes only).",
+      "editor": "select",
+      "enum": [
+        "US",
+        "UK",
+        "CA",
+        "AU",
+        "DE",
+        "FR",
+        "ES",
+        "IT",
+        "NL",
+        "BE",
+        "AT",
+        "CH",
+        "IE",
+        "DK",
+        "FI",
+        "NO",
+        "SE",
+        "PL",
+        "PT",
+        "CZ",
+        "TR",
+        "UA",
+        "IN",
+        "JP",
+        "SG",
+        "BR",
+        "MX",
+        "AR",
+        "CL",
+        "VE",
+        "NZ",
+        "ZA"
+      ],
+      "enumTitles": [
+        "United States",
+        "United Kingdom",
+        "Canada",
+        "Australia",
+        "Germany",
+        "France",
+        "Spain",
+        "Italy",
+        "Netherlands",
+        "Belgium",
+        "Austria",
+        "Switzerland",
+        "Ireland",
+        "Denmark",
+        "Finland",
+        "Norway",
+        "Sweden",
+        "Poland",
+        "Portugal",
+        "Czechia",
+        "Turkey",
+        "Ukraine",
+        "India",
+        "Japan",
+        "Singapore",
+        "Brazil",
+        "Mexico",
+        "Argentina",
+        "Chile",
+        "Venezuela",
+        "New Zealand",
+        "South Africa"
+      ],
+      "prefill": "US",
+      "title": "SpyFu market",
+      "type": "string"
+    },
+    "customCompetitors": {
+      "default": [],
+      "description": "Extra domains to append with latest SpyFu organic/paid metrics; SpyFu's top-rival list is kept.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Custom competitors",
+      "type": "array"
+    },
     "domains": {
-      "description": "Domains or full URLs (mode=domain/authority/backlinks/traffic/competitors). `www` and non-`www` forms are both tried. Duplicates are removed.",
+      "default": [],
+      "description": "Domains or full URLs for domain modes (bare domains, site URLs such as `https://stripe.com/`, or pasted Ahrefs/SEMrush/SpyFu/Tranco/RDAP pages whose target domain is extracted). Duplicates are removed.",
       "editor": "stringList",
       "prefill": [
         "wikipedia.org"
@@ -10,46 +144,109 @@
       "title": "Domains",
       "type": "array"
     },
+    "historyMonths": {
+      "default": 24,
+      "description": "Months of SpyFu monthly trend to keep (0 = full archive since 2017). Also sets the ranking-history window.",
+      "maximum": 240,
+      "minimum": 0,
+      "prefill": 12,
+      "title": "SpyFu history months",
+      "type": "integer"
+    },
+    "includeAds": {
+      "default": true,
+      "description": "Add SpyFu ad copy samples to overview and keyword records.",
+      "prefill": false,
+      "title": "Include SpyFu ads",
+      "type": "boolean"
+    },
+    "includeAdvertisers": {
+      "default": true,
+      "description": "Add advertiser domains and top paid domains to SpyFu keyword records.",
+      "prefill": false,
+      "title": "Include SpyFu advertisers",
+      "type": "boolean"
+    },
+    "includeBacklinks": {
+      "default": false,
+      "description": "Add backlink source pages to SpyFu overview and keyword records (one extra lookup per entity).",
+      "prefill": false,
+      "title": "Include SpyFu backlinks",
+      "type": "boolean"
+    },
+    "includeCompetitorTrends": {
+      "default": true,
+      "description": "Add monthly keyword/click/value trends to SpyFu overview competitor tables.",
+      "prefill": false,
+      "title": "Include SpyFu competitor trends",
+      "type": "boolean"
+    },
     "includeCompetitors": {
       "default": true,
-      "description": "Include the top 5 competing websites on the profile (mode=domain).",
+      "description": "Include the Ahrefs top 5 competitor cards on the profile (mode=domain).",
       "prefill": false,
       "title": "Include competitors",
       "type": "boolean"
     },
     "includeCountries": {
       "default": true,
-      "description": "Include the top 5 traffic countries (mode=domain/traffic).",
+      "description": "Include the Ahrefs top 5 traffic countries (mode=domain/traffic).",
       "prefill": false,
       "title": "Include countries",
       "type": "boolean"
     },
     "includeHistory": {
       "default": true,
-      "description": "Include monthly traffic, traffic-value and linking-website history (mode=domain/authority/backlinks/traffic).",
+      "description": "Include monthly traffic/linking-site history on Ahrefs profiles and monthly organic/paid history on SpyFu overviews.",
       "prefill": false,
-      "title": "Include history",
+      "title": "Include monthly history",
+      "type": "boolean"
+    },
+    "includeKeywordGainers": {
+      "default": true,
+      "description": "Add improved/new/lost keyword counts to SpyFu overview records.",
+      "prefill": false,
+      "title": "Include SpyFu keyword gainers",
       "type": "boolean"
     },
     "includeKeywords": {
       "default": true,
-      "description": "Include the top 5 keywords table (mode=domain/traffic).",
+      "description": "Include the Ahrefs top 5 keywords table (mode=domain/traffic).",
       "prefill": false,
       "title": "Include keywords",
       "type": "boolean"
     },
+    "keywords": {
+      "default": [],
+      "description": "Keywords for SpyFu `keywordOverview`, or keywords/domains for SpyFu `backlinks`. Not used by Ahrefs/SEMrush/Tranco/RDAP.",
+      "editor": "stringList",
+      "prefill": [
+        "web scraping"
+      ],
+      "title": "Keywords or queries",
+      "type": "array"
+    },
     "maxItems": {
       "default": 50,
       "description": "Hard cap on emitted rows across all requested domains or ranking pages.",
-      "maximum": 1000,
+      "maximum": 2000,
       "minimum": 1,
       "prefill": 1,
       "title": "Max items",
       "type": "integer"
     },
+    "minSearchVolume": {
+      "default": 0,
+      "description": "Drop SpyFu keyword and related-term rows below this monthly search volume.",
+      "maximum": 100000000,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Min search volume",
+      "type": "integer"
+    },
     "mode": {
       "default": "domain",
-      "description": "What to fetch. `domain` returns the full public profile; `competitors` returns one row per competitor; `topWebsites` returns the AhrefsTop ranking without needing domains. Legacy values `full`, `authority_only` and `backlinks_only` are accepted and mapped to `domain`, `authority` and `backlinks`.",
+      "description": "What to fetch. Ahrefs/SEMrush: `domain` (full profile), `authority`, `backlinks`, `traffic`, `competitors` (Ahrefs), `topWebsites` (Ahrefs rankings). SpyFu: `domainOverview`, `organicKeywords`, `paidKeywords`, `competitors`, `adHistory`, `rankingHistory`, `keywordOverview`, `backlinks`. Tranco and RDAP use `domain`. Legacy values `full`, `authority_only`, `backlinks_only` and `traffic_only` are accepted and mapped in code.",
       "editor": "select",
       "enum": [
         "domain",
@@ -58,24 +255,89 @@
         "traffic",
         "competitors",
         "topWebsites",
+        "domainOverview",
+        "organicKeywords",
+        "paidKeywords",
+        "adHistory",
+        "rankingHistory",
+        "keywordOverview",
         "full",
         "authority_only",
-        "backlinks_only"
+        "backlinks_only",
+        "traffic_only"
       ],
       "enumTitles": [
-        "Full domain profile",
-        "Authority (DR and linking sites)",
-        "Backlinks (link summary and history)",
-        "Traffic (rank, traffic, keywords, countries)",
-        "Competitors (one row per competitor)",
+        "Domain profile",
+        "Authority (DR/AS & linking sites)",
+        "Backlinks & referring domains",
+        "Traffic, ranks & keywords",
+        "Competitors",
         "Top websites ranking",
+        "SpyFu domain overview",
+        "SpyFu organic keywords",
+        "SpyFu paid keywords",
+        "SpyFu ad history",
+        "SpyFu ranking history",
+        "SpyFu keyword overview",
         "Legacy: full profile",
         "Legacy: authority only",
-        "Legacy: backlinks only"
+        "Legacy: backlinks only",
+        "Legacy: traffic only"
       ],
       "prefill": "domain",
       "title": "Mode",
       "type": "string"
+    },
+    "rankingQueryType": {
+      "default": "NewKeywords",
+      "description": "Which SpyFu ranking-history slice to export (mode=rankingHistory).",
+      "editor": "select",
+      "enum": [
+        "NewKeywords",
+        "GainedRanks",
+        "LostRanks"
+      ],
+      "enumTitles": [
+        "Newly ranked keywords",
+        "Gained ranks",
+        "Lost ranks"
+      ],
+      "prefill": "NewKeywords",
+      "title": "SpyFu ranking change type",
+      "type": "string"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Which provider to query. `auto` reads pasted source URLs (Ahrefs, SEMrush, SpyFu, Tranco, RDAP) or selects the provider from the mode, defaulting to Ahrefs for bare domains.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "ahrefs",
+        "semrush",
+        "spyfu",
+        "tranco",
+        "rdap"
+      ],
+      "enumTitles": [
+        "Auto-detect",
+        "Ahrefs (Domain Rating & traffic)",
+        "SEMrush (authority score & traffic)",
+        "SpyFu (organic/paid, ads, keywords, backlinks)",
+        "Tranco (global top-sites rank)",
+        "RDAP (domain registration & age)"
+      ],
+      "prefill": "ahrefs",
+      "title": "Data source",
+      "type": "string"
+    },
+    "tableRows": {
+      "default": 10,
+      "description": "Rows inside each SpyFu overview/keyword table: keywords, rivals, SERP domains, related terms, ads and backlinks (SpyFu modes).",
+      "maximum": 100,
+      "minimum": 1,
+      "prefill": 1,
+      "title": "Rows per SpyFu table",
+      "type": "integer"
     },
     "topWebsitesCategory": {
       "default": "all",
@@ -527,6 +789,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Ahrefs Domain Rating, Backlinks & Traffic Lookup Input",
+  "title": "Ahrefs, SEMrush, SpyFu, Tranco & RDAP Domain SEO Lookup Input",
   "type": "object"
 }
