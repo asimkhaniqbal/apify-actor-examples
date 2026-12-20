@@ -1,8 +1,8 @@
 {
-  "description": "Pull ESPN scores, game details, standings, teams, players, news, schedules, rankings and odds for 36 leagues — no key, cookie or proxy.",
+  "description": "Pull ESPN scores, standings, teams, players, news and odds across 36 leagues, plus Formula 1, IndyCar, NASCAR, Cricsheet cricket, StatMuse, NHL, OpenLigaDB and OpenF1 data — no key, cookie or proxy.",
   "properties": {
     "athleteIds": {
-      "description": "ESPN athlete IDs for direct profiles, e.g. [\"1966\"].",
+      "description": "ESPN athlete IDs for direct profiles, e.g. [\"1966\"]; IndyCar driver IDs when idType/legacy byId is used.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -11,7 +11,7 @@
       "type": "array"
     },
     "athleteQueries": {
-      "description": "Player names to search, e.g. [\"LeBron James\", \"Jannik Sinner\"].",
+      "description": "Player names to search, e.g. [\"LeBron James\", \"Jannik Sinner\"]; also driver search/keyword filters for racing sources.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -44,19 +44,26 @@
       "type": "string"
     },
     "endDate": {
-      "description": "Last date for datePreset=custom (inclusive), in YYYYMMDD or YYYY-MM-DD. Maximum 366 days.",
+      "description": "Last date for datePreset=custom (inclusive), in YYYYMMDD or YYYY-MM-DD. Maximum 366 days. Also used as a date filter for ESPN, OpenLigaDB and NHL inputs where applicable.",
       "editor": "textfield",
       "title": "End date (custom)",
       "type": "string"
     },
     "eventIds": {
-      "description": "Games for gameDetail/odds. Accepts 401909904 or nba/401909904. Get IDs from mode=scoreboard.",
+      "description": "Game IDs for gameDetail/odds, session IDs for IndyCar results, NASCAR race IDs for results, or OpenF1 session keys. Accepts 401909904 or nba/401909904.",
       "editor": "stringList",
       "items": {
         "type": "string"
       },
       "title": "Event IDs",
       "type": "array"
+    },
+    "fetchFullBody": {
+      "default": false,
+      "description": "Fetch each ESPN article's full HTML story from the content API. Adds one request per article.",
+      "prefill": false,
+      "title": "Fetch full article body (mode=news)",
+      "type": "boolean"
     },
     "includeGameDetails": {
       "default": false,
@@ -95,7 +102,7 @@
     },
     "league": {
       "default": "nba",
-      "description": "League slug. The sport is derived automatically.",
+      "description": "League, series or competition slug. ESPN leagues derive their sport automatically; source-specific leagues include NASCAR, IndyCar, OpenLigaDB and StatMuse leagues.",
       "editor": "select",
       "enum": [
         "nfl",
@@ -133,30 +140,51 @@
         "lpga",
         "ufc",
         "pfl",
-        "f1"
+        "f1",
+        "nascar-cup",
+        "nascar-xfinity",
+        "nascar-trucks",
+        "indycar",
+        "indy-nxt",
+        "bl1",
+        "bl2",
+        "bl3",
+        "dfb",
+        "mls",
+        "ncaam",
+        "ncaaw",
+        "ncaaf",
+        "ncaa",
+        "epl",
+        "laliga",
+        "ucl",
+        "bundesliga",
+        "seriea",
+        "ligue1",
+        "ligamx"
       ],
       "enumTitles": [
-        "NFL",
-        "College Football",
-        "UFL",
-        "NBA",
-        "WNBA",
-        "Men's College Basketball",
-        "Women's College Basketball",
-        "MLB",
-        "College Baseball",
-        "NHL",
-        "MLS",
+        "National Football League",
+        "NCAA Football",
+        "United Football League",
+        "National Basketball Association",
+        "Women's National Basketball Association",
+        "NCAA Men's Basketball",
+        "NCAA Women's Basketball",
+        "Major League Baseball",
+        "NCAA Baseball",
+        "National Hockey League",
+        "Major League Soccer",
         "English Premier League",
-        "Spanish La Liga",
+        "Spanish LALIGA",
         "German Bundesliga",
         "Italian Serie A",
         "French Ligue 1",
         "Dutch Eredivisie",
         "Portuguese Primeira Liga",
-        "Mexican Liga MX",
+        "Mexican Liga BBVA MX",
         "Brazilian Serie A",
-        "Argentine Liga Profesional",
+        "Argentine Liga Profesional de Futbol",
         "UEFA Champions League",
         "UEFA Europa League",
         "UEFA Conference League",
@@ -165,13 +193,34 @@
         "FIFA World Cup",
         "FIFA Club World Cup",
         "Concacaf Champions Cup",
-        "ATP Tennis",
-        "WTA Tennis",
-        "PGA Tour Golf",
-        "LPGA Golf",
-        "UFC",
-        "PFL",
-        "Formula 1"
+        "ATP",
+        "WTA",
+        "PGA Tour",
+        "LPGA",
+        "Ultimate Fighting Championship",
+        "Professional Fighters League",
+        "Formula 1",
+        "NASCAR Cup Series",
+        "NASCAR Xfinity Series",
+        "NASCAR Craftsman Truck Series",
+        "NTT IndyCar Series",
+        "INDY NXT",
+        "Bundesliga (OpenLigaDB)",
+        "2. Bundesliga (OpenLigaDB)",
+        "3. Liga (OpenLigaDB)",
+        "DFB-Pokal (OpenLigaDB)",
+        "Major League Soccer (legacy alias 'mls')",
+        "NCAA Men's Basketball (legacy alias 'ncaam')",
+        "NCAA Women's Basketball (legacy alias 'ncaaw')",
+        "NCAA Football (legacy alias 'ncaaf')",
+        "NCAA Men's Basketball (legacy alias 'ncaa')",
+        "English Premier League (legacy alias 'epl')",
+        "Spanish LALIGA (legacy alias 'laliga')",
+        "UEFA Champions League (legacy alias 'ucl')",
+        "German Bundesliga (legacy alias 'bundesliga')",
+        "Italian Serie A (legacy alias 'seriea')",
+        "French Ligue 1 (legacy alias 'ligue1')",
+        "Mexican Liga BBVA MX (legacy alias 'ligamx')"
       ],
       "prefill": "nba",
       "title": "League",
@@ -193,6 +242,26 @@
       "title": "Live only",
       "type": "boolean"
     },
+    "matchType": {
+      "description": "Cricket format for source=cricsheet. Leave blank for the latest Cricsheet archive.",
+      "editor": "select",
+      "enum": [
+        "tests",
+        "odis",
+        "t20is",
+        "firstClass",
+        "listA"
+      ],
+      "enumTitles": [
+        "Tests",
+        "ODIs",
+        "T20Is",
+        "First-class",
+        "List A"
+      ],
+      "title": "Cricket match format",
+      "type": "string"
+    },
     "maxItems": {
       "default": 50,
       "description": "Hard cap on data records. Notice rows explain unsupported or empty requests.",
@@ -202,9 +271,30 @@
       "title": "Max items",
       "type": "integer"
     },
+    "maxPosition": {
+      "description": "Keep only result rows at or above this finish position (e.g. 3 for podiums).",
+      "maximum": 30,
+      "minimum": 1,
+      "title": "Maximum finish position",
+      "type": "integer"
+    },
+    "maxRound": {
+      "description": "Drop racing/schedule rows after this round number.",
+      "maximum": 30,
+      "minimum": 1,
+      "title": "Maximum round",
+      "type": "integer"
+    },
+    "minRound": {
+      "description": "Drop racing/schedule rows before this round number.",
+      "maximum": 30,
+      "minimum": 1,
+      "title": "Minimum round",
+      "type": "integer"
+    },
     "mode": {
       "default": "news",
-      "description": "What to fetch from ESPN.",
+      "description": "What to fetch. Racing and cricket sources share the intent modes results, qualifying, stats and currentRace. Legacy mode names from earlier sports actors are accepted and mapped automatically.",
       "editor": "select",
       "enum": [
         "scoreboard",
@@ -216,19 +306,73 @@
         "players",
         "schedule",
         "rankings",
-        "odds"
+        "odds",
+        "results",
+        "qualifying",
+        "stats",
+        "currentRace",
+        "browseByEvent",
+        "byDrivers",
+        "byId",
+        "byRace",
+        "bySeason",
+        "byTeams",
+        "drivers",
+        "getAthletes",
+        "getDriverStandings",
+        "getNews",
+        "getRaceResults",
+        "getSchedule",
+        "getScores",
+        "getStandings",
+        "listAll",
+        "listBySeries",
+        "queryMLB",
+        "queryNBA",
+        "queryNFL",
+        "queryNHL",
+        "races",
+        "search",
+        "searchDrivers"
       ],
       "enumTitles": [
         "Scoreboard — games, matches, leaderboards and fight cards",
         "Game Detail — box score, player lines, odds and win probability",
-        "Standings — league tables plus F1 drivers and constructors",
+        "Standings — league tables plus F1, IndyCar, NASCAR, NHL, OpenLigaDB tables",
         "Teams — every team in a league",
         "Team Detail — record, venue and next event for selected teams",
-        "News — league headlines or the global ESPN feed",
-        "Players — rosters, athlete search, profiles, stats and game logs",
-        "Schedule — a team's season schedule with results",
+        "News — league headlines, team news or the global ESPN feed",
+        "Players — rosters, athlete search, profiles, stats, driver profiles and search",
+        "Schedule — a team's season schedule, race calendar or fixtures",
         "Rankings — ATP, WTA, UFC and college polls",
-        "Odds — primary sportsbook line per game"
+        "Odds — primary sportsbook line per game",
+        "Results — race, session, cricket match, finished fixture or game results",
+        "Qualifying — F1 qualifying classification by season and round",
+        "Stats — cricket batting/bowling or StatMuse natural-language answers",
+        "Current Race — the next Formula 1 race on the official calendar",
+        "Legacy input: browseByEvent",
+        "Legacy input: byDrivers",
+        "Legacy input: byId",
+        "Legacy input: byRace",
+        "Legacy input: bySeason",
+        "Legacy input: byTeams",
+        "Legacy input: drivers",
+        "Legacy input: getAthletes",
+        "Legacy input: getDriverStandings",
+        "Legacy input: getNews",
+        "Legacy input: getRaceResults",
+        "Legacy input: getSchedule",
+        "Legacy input: getScores",
+        "Legacy input: getStandings",
+        "Legacy input: listAll",
+        "Legacy input: listBySeries",
+        "Legacy input: queryMLB",
+        "Legacy input: queryNBA",
+        "Legacy input: queryNFL",
+        "Legacy input: queryNHL",
+        "Legacy input: races",
+        "Legacy input: search",
+        "Legacy input: searchDrivers"
       ],
       "prefill": "news",
       "title": "Mode",
@@ -248,6 +392,18 @@
       ],
       "prefill": "league",
       "title": "News scope (mode=news)",
+      "type": "string"
+    },
+    "query": {
+      "description": "Plain-English sports question for source=statmuse, e.g. \"LeBron James career points\" or \"Aaron Judge home runs 2025\".",
+      "editor": "textfield",
+      "title": "Natural-language question",
+      "type": "string"
+    },
+    "raceSlug": {
+      "description": "Formula1.com race slug for source=formula1 mode=results, e.g. australia or british-grand-prix. Leave blank to use the latest race in the season.",
+      "editor": "textfield",
+      "title": "Race slug",
       "type": "string"
     },
     "rankingType": {
@@ -272,8 +428,68 @@
       "title": "Ranking (mode=rankings)",
       "type": "string"
     },
+    "round": {
+      "description": "Round selector for source=jolpica results or qualifying. 'last' uses the latest round.",
+      "editor": "select",
+      "enum": [
+        "last",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24"
+      ],
+      "enumTitles": [
+        "Latest round",
+        "Round 1",
+        "Round 2",
+        "Round 3",
+        "Round 4",
+        "Round 5",
+        "Round 6",
+        "Round 7",
+        "Round 8",
+        "Round 9",
+        "Round 10",
+        "Round 11",
+        "Round 12",
+        "Round 13",
+        "Round 14",
+        "Round 15",
+        "Round 16",
+        "Round 17",
+        "Round 18",
+        "Round 19",
+        "Round 20",
+        "Round 21",
+        "Round 22",
+        "Round 23",
+        "Round 24"
+      ],
+      "title": "Round",
+      "type": "string"
+    },
     "season": {
-      "description": "ESPN season year for standings, schedule, players and rankings (e.g. 2025). Leave blank for the current season.",
+      "description": "Season year for standings, schedules, racing, OpenLigaDB and Cricsheet archives (e.g. 2025). Leave blank for the current season/default.",
       "maximum": 2100,
       "minimum": 1900,
       "title": "Season year",
@@ -295,15 +511,85 @@
       "title": "Season type (mode=schedule)",
       "type": "string"
     },
+    "sortBy": {
+      "default": "position",
+      "description": "Order for IndyCar driver and standings rows.",
+      "editor": "select",
+      "enum": [
+        "position",
+        "points",
+        "name"
+      ],
+      "enumTitles": [
+        "Finish/standings position",
+        "Points (high to low)",
+        "Driver name (A–Z)"
+      ],
+      "prefill": "position",
+      "title": "Sort order",
+      "type": "string"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Which sports data source to use. 'auto' detects pasted URLs and otherwise keeps the original ESPN modes on ESPN.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "espn",
+        "formula1",
+        "jolpica",
+        "indycar",
+        "nascar",
+        "statmuse",
+        "openligadb",
+        "nhl",
+        "openf1",
+        "cricsheet"
+      ],
+      "enumTitles": [
+        "Auto-detect (URL or mode)",
+        "ESPN (scores, standings, teams, players, news, odds)",
+        "Formula1.com (official F1 calendar, results, drivers, teams)",
+        "Jolpica F1 API (races, drivers, results, standings, qualifying)",
+        "IndyCar (drivers, events, standings, session results)",
+        "NASCAR (schedule, drivers, results, standings)",
+        "StatMuse (natural-language sports answers)",
+        "OpenLigaDB (German football fixtures, results, tables)",
+        "NHL official API (standings, schedule, rosters)",
+        "OpenF1 API (F1 sessions, drivers, positions)",
+        "Cricsheet (open cricket match archive)"
+      ],
+      "prefill": "auto",
+      "title": "Data source",
+      "type": "string"
+    },
     "startDate": {
-      "description": "First date for datePreset=custom, in YYYYMMDD or YYYY-MM-DD.",
+      "description": "First date for datePreset=custom, in YYYYMMDD or YYYY-MM-DD. Also used as a date filter for ESPN, OpenLigaDB and NHL inputs where applicable.",
       "editor": "textfield",
       "title": "Start date (custom)",
       "type": "string"
     },
+    "statType": {
+      "default": "batting",
+      "description": "Which cricket view to return for source=cricsheet mode=stats: batting innings, bowling innings or match results.",
+      "editor": "select",
+      "enum": [
+        "batting",
+        "bowling",
+        "matchResults"
+      ],
+      "enumTitles": [
+        "Batting innings",
+        "Bowling innings",
+        "Match results"
+      ],
+      "prefill": "batting",
+      "title": "Cricket/stat type",
+      "type": "string"
+    },
     "statusFilter": {
       "default": "all",
-      "description": "Filter scoreboard, odds or schedule rows by game state.",
+      "description": "Filter scoreboard, odds, schedule, racing or NHL rows by game/fixture state.",
       "editor": "select",
       "enum": [
         "all",
@@ -322,12 +608,21 @@
       "type": "string"
     },
     "teamIds": {
-      "description": "Teams for teams/teamDetail/schedule/players. Accepts 2, BOS or nba/BOS. Get IDs from mode=teams.",
+      "description": "Teams for teams/teamDetail/schedule/players/news and filters on other sources. Accepts ESPN IDs, abbreviations or nba/BOS; for Formula 1 pass a team keyword; for NHL pass an abbreviation (MTL).",
       "editor": "stringList",
       "items": {
         "type": "string"
       },
       "title": "Team IDs or abbreviations",
+      "type": "array"
+    },
+    "urls": {
+      "description": "Optional URLs to auto-detect source and entity, e.g. a formula1.com race URL or a StatMuse ask URL. Fills raceSlug/season/query/league when those fields are empty.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "title": "Pasted URLs",
       "type": "array"
     }
   },
@@ -335,6 +630,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "ESPN Scraper Input",
+  "title": "Sports Scores, Standings, Racing & Stats Input",
   "type": "object"
 }

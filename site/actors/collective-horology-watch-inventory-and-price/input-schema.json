@@ -1,45 +1,97 @@
 {
-  "description": "Browse the Collective Horology catalog, one brand collection, or specific watches, with price and availability filters.",
+  "description": "Choose a dealer, mode and filters to collect watch inventory, prices, stock, references, specs and images.",
   "properties": {
     "availableOnly": {
       "default": false,
-      "description": "Only emit products that currently have at least one variant in stock.",
+      "description": "Only emit listings currently available or in stock.",
       "prefill": false,
       "title": "In stock only",
       "type": "boolean"
     },
+    "boxRequired": {
+      "default": false,
+      "description": "Only emit listings explicitly noted as having the original box.",
+      "prefill": false,
+      "title": "Box required",
+      "type": "boolean"
+    },
     "brandFilter": {
-      "description": "Case-insensitive substring match on the brand name, e.g. `ming`, `czapek`, `arcanaut`.",
+      "description": "Case-insensitive brand substring, e.g. `rolex`, `omega`, `patek`. Also selects the brand page in byBrand mode.",
       "editor": "textfield",
       "title": "Brand",
       "type": "string"
     },
+    "category": {
+      "default": "any",
+      "description": "Department or category filter: watches, jewelry, handbags, accessories or art. Used by category mode and as a shared filter.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "watches",
+        "jewelry",
+        "handbags",
+        "accessories"
+      ],
+      "enumTitles": [
+        "Any category",
+        "Watches",
+        "Jewelry",
+        "Handbags",
+        "Accessories"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
     "collectionHandle": {
-      "description": "Brand or collection slug, or paste its URL. Examples: `horologer-ming`, `czapek`, `armin-strom`, `https://collectivehorology.com/collections/fears`. Used in browseCollection mode. Approximate names such as `ming` are resolved automatically.",
+      "description": "Collection slug, brand name or URL used with browseCollection/byBrand/category. Examples: `fears`, `horologer-ming`, `watches`, `https://shop.hodinkee.com/collections/pre-owned-watches`.",
       "editor": "textfield",
-      "title": "Collection",
+      "title": "Collection or brand",
       "type": "string"
     },
     "condition": {
       "default": "any",
-      "description": "Filter by the condition tags Collective Horology publishes.",
+      "description": "Filter by new, pre-owned, certified, or a dealer grade such as Chronext aaa/aa/a/b or Pristine/Excellent/Very Good/Good/Fair.",
       "editor": "select",
       "enum": [
         "any",
         "new",
-        "preowned"
+        "preowned",
+        "used",
+        "certified-pre-owned",
+        "refurbished",
+        "aaa",
+        "aa",
+        "a",
+        "b",
+        "pristine",
+        "excellent",
+        "very-good",
+        "good",
+        "fair"
       ],
       "enumTitles": [
         "Any condition",
         "New",
-        "Pre-owned"
+        "Pre-owned",
+        "Used",
+        "Certified pre-owned",
+        "Refurbished",
+        "Chronext Like New (aaa)",
+        "Chronext Very Good (aa)",
+        "Chronext Good (a)",
+        "Chronext Fair (b)",
+        "Pristine",
+        "Excellent",
+        "Very Good",
+        "Good",
+        "Fair"
       ],
       "title": "Condition",
       "type": "string"
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records (1–1000). Filters are applied before this cap.",
+      "description": "Hard cap on emitted records (1-1000). Filters are applied before this cap.",
       "maximum": 1000,
       "minimum": 1,
       "prefill": 5,
@@ -47,40 +99,73 @@
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Skip products priced above this amount.",
-      "maximum": 500000,
+      "description": "Skip listings priced above this amount in the listing currency.",
+      "maximum": 10000000,
       "minimum": 1,
-      "title": "Maximum price (USD)",
+      "title": "Maximum price",
+      "type": "integer"
+    },
+    "maxYear": {
+      "description": "Skip listings produced after this year (1950-2035 preferred).",
+      "maximum": 2100,
+      "minimum": 1800,
+      "title": "Maximum year",
       "type": "integer"
     },
     "minPrice": {
-      "description": "Skip products priced below this amount.",
-      "maximum": 500000,
+      "description": "Skip listings priced below this amount in the listing currency.",
+      "maximum": 10000000,
       "minimum": 0,
-      "title": "Minimum price (USD)",
+      "title": "Minimum price",
+      "type": "integer"
+    },
+    "minYear": {
+      "description": "Skip listings produced before this year (1950-2035 preferred).",
+      "maximum": 2100,
+      "minimum": 1800,
+      "title": "Minimum year",
       "type": "integer"
     },
     "mode": {
       "default": "browseAll",
-      "description": "Choose what to fetch from Collective Horology.",
+      "description": "What to fetch: the whole catalogue, one collection, specific products, keyword search, a brand, new arrivals, sale listings, a category, or the sold archive where available.",
       "editor": "select",
       "enum": [
         "browseAll",
         "browseCollection",
-        "byProductIds"
+        "byProductIds",
+        "search",
+        "byBrand",
+        "newArrivals",
+        "onSale",
+        "soldWatches",
+        "category"
       ],
       "enumTitles": [
-        "Browse the whole catalog",
-        "Browse one brand/collection",
-        "Look up specific products by handle or URL"
+        "Browse the full catalogue",
+        "Browse one collection or brand page",
+        "Look up specific products by handle, ID or URL",
+        "Search by keyword, model or reference",
+        "Browse a single brand",
+        "Newest arrivals",
+        "Sale or discounted listings",
+        "Sold-watch archive (Swiss Watch Expo)",
+        "Browse a category or department"
       ],
       "prefill": "browseAll",
       "title": "Mode",
       "type": "string"
     },
+    "papersRequired": {
+      "default": false,
+      "description": "Only emit listings explicitly noted as having original papers or certificate.",
+      "prefill": false,
+      "title": "Papers required",
+      "type": "boolean"
+    },
     "productHandles": {
       "default": [],
-      "description": "Shopify product handles or full product URLs, one per line. Used in byProductIds mode.",
+      "description": "Product handles, IDs or full product URLs, one per line. Used with byProductIds mode; full URLs from a supported dealer also auto-detect `source` when `source` is `auto`.",
       "editor": "stringList",
       "prefill": [],
       "title": "Product handles or URLs",
@@ -88,7 +173,7 @@
     },
     "productTypeFilter": {
       "default": "all",
-      "description": "Keep only one product type. Use `all` to include watches, straps, books and merchandise.",
+      "description": "Keep only one product type for Shopify-backed dealers; use `all` to include watches, straps, books and merchandise.",
       "editor": "select",
       "enum": [
         "all",
@@ -116,14 +201,14 @@
       "type": "string"
     },
     "searchQuery": {
-      "description": "Keep only products whose title, brand, type, tags, description or SKU contain all of these words (case-insensitive).",
+      "description": "Keep listings whose title, brand, model, reference, type, tags, description or SKU contain all of these words (case-insensitive). Used with search mode or as a filter in any mode.",
       "editor": "textfield",
       "title": "Search words",
       "type": "string"
     },
     "sortBy": {
       "default": "manual",
-      "description": "Order applied by Collective Horology before records are emitted.",
+      "description": "Order applied before records are emitted.",
       "editor": "select",
       "enum": [
         "manual",
@@ -147,12 +232,60 @@
       ],
       "title": "Sort order",
       "type": "string"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Choose the watch dealer. With `auto`, paste product URLs in `productHandles` to detect the dealer automatically; otherwise Collective Horology is used.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "collectiveHorology",
+        "bobsWatches",
+        "chronext",
+        "hodinkee",
+        "myGemma",
+        "raymondLeeJewelers",
+        "sothebys",
+        "swissWatchExpo",
+        "the1916Company",
+        "watchfinder",
+        "windupWatch",
+        "jomashop",
+        "europeanWatch",
+        "teddyBaldassarre",
+        "analogShift",
+        "watchGuys",
+        "watchesOfSwitzerland"
+      ],
+      "enumTitles": [
+        "Auto-detect from URL (defaults to Collective Horology)",
+        "Collective Horology",
+        "Bob's Watches",
+        "Chronext",
+        "Hodinkee Shop",
+        "MyGemma / TrueFacet",
+        "Raymond Lee Jewelers",
+        "Sotheby's (Buy Now / marketplace)",
+        "Swiss Watch Expo",
+        "The 1916 Company / WatchBox",
+        "Watchfinder & Co.",
+        "Windup Watch Shop",
+        "Jomashop",
+        "European Watch Company",
+        "Teddy Baldassarre",
+        "Analog:Shift",
+        "WatchGuys",
+        "Watches of Switzerland"
+      ],
+      "prefill": "auto",
+      "title": "Dealer or source",
+      "type": "string"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Collective Horology Scraper Input",
+  "title": "Multi-Source Watch Inventory & Price Scraper Input",
   "type": "object"
 }
