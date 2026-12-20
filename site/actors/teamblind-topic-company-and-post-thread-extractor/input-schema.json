@@ -1,34 +1,41 @@
 {
-  "description": "Scrape public TeamBlind discussions without a login. Search by keyword, browse a topic or company, or paste post URLs to get the thread and its public comments.",
+  "description": "Collect public workplace discussions from TeamBlind, Lensa, Hacker News and Workplace Stack Exchange without an account, login or API key.",
   "properties": {
     "companies": {
-      "description": "Company slugs as used in TeamBlind URLs, for example `Google`, `Amazon`, `Meta`, `Microsoft`, `Apple`, `Netflix`, `Stripe`.",
+      "description": "TeamBlind company slugs as used in URLs, for example `Google`, `Amazon`, `Meta`, `Microsoft`, `Apple`, `Netflix`, `Stripe` (mode=`byCompany`).",
       "editor": "stringList",
       "prefill": [
         "Google"
       ],
-      "title": "Companies",
+      "title": "TeamBlind companies",
       "type": "array"
     },
     "includeComments": {
       "default": true,
-      "description": "Emit each comment the public thread page exposes as its own record. Replies are included with a `depth` and `parentCommentId`.",
+      "description": "Emit public comments or answers as separate records for TeamBlind threads, Lensa career-feed posts, Hacker News threads and Workplace Stack Exchange questions. Replies include `depth` and `parentCommentId` where the source exposes them.",
       "editor": "checkbox",
       "prefill": false,
-      "title": "Include public comments (thread mode)",
+      "title": "Include public comments and answers",
       "type": "boolean"
     },
     "includePostDetails": {
       "default": true,
-      "description": "Company overview pages already carry the full text of the latest discussions. Turn this on to follow older company-page cards and fetch each post's full body and engagement fields.",
+      "description": "TeamBlind company overview pages already carry the full text of the latest discussions. Turn this on to follow older company-page cards and fetch each post's full body and engagement fields.",
       "editor": "checkbox",
       "prefill": false,
-      "title": "Fetch full post details (company mode)",
+      "title": "Fetch full post details (TeamBlind company mode)",
       "type": "boolean"
+    },
+    "keyword": {
+      "description": "Optional client-side filter applied to every emitted record. Keeps records whose title, description, body, category, tags, author or company contain this text (case-insensitive).",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Keyword filter",
+      "type": "string"
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records. Posts, comments and error records all count toward the cap.",
+      "description": "Hard cap on emitted records. Posts, comments, answers, articles and error records all count toward the cap.",
       "maximum": 1000,
       "minimum": 1,
       "prefill": 3,
@@ -39,7 +46,7 @@
     },
     "maxPages": {
       "default": 5,
-      "description": "Maximum number of listing pages to follow per topic, company or search. The first page is free; each additional page uses TeamBlind's public load-more action.",
+      "description": "Maximum listing pages followed per topic, company, search, insights list, Hacker News query or Stack Exchange question list. Lensa insights uses up to 100 articles per page; Hacker News and Stack Exchange use up to 100 results per page.",
       "maximum": 100,
       "minimum": 1,
       "prefill": 1,
@@ -47,37 +54,51 @@
       "type": "integer"
     },
     "mode": {
-      "description": "Pick the kind of TeamBlind page to collect.",
+      "description": "Pick what to collect. TeamBlind: `byTopic` (channel feed), `byCompany`, `searchPosts`, `byPost` (threads + comments) or `byUrl`. Lensa: `careerFeed`, `insights` or `byUrl`. Hacker News: `hnStories`, `hnComments` or `hnThread`. Workplace Stack Exchange: `seQuestions` or `seQuestion`. `byUrl` detects the source from pasted URLs.",
       "editor": "select",
       "enum": [
         "byTopic",
         "byCompany",
         "searchPosts",
         "byPost",
+        "careerFeed",
+        "insights",
+        "hnStories",
+        "hnComments",
+        "hnThread",
+        "seQuestions",
+        "seQuestion",
         "byUrl"
       ],
       "enumTitles": [
-        "Browse a topic (channel) feed",
-        "Browse a company's discussions",
-        "Search posts by keyword",
-        "Fetch post threads with comments",
-        "Paste TeamBlind URLs"
+        "TeamBlind: browse a topic (channel) feed",
+        "TeamBlind: browse a company's discussions",
+        "TeamBlind: search posts by keyword",
+        "TeamBlind: fetch post threads with comments",
+        "Lensa: career community feed",
+        "Lensa: insights articles",
+        "Hacker News: search stories by keyword",
+        "Hacker News: search comments by keyword",
+        "Hacker News: fetch a story thread with comments",
+        "Workplace Stack Exchange: search questions",
+        "Workplace Stack Exchange: fetch questions with answers",
+        "Paste URLs from any supported source"
       ],
       "prefill": "byTopic",
-      "sectionCaption": "Mode",
-      "sectionDescription": "TeamBlind's public pages are readable without an account. Choose one mode and fill the matching inputs below.",
+      "sectionCaption": "Source & mode",
+      "sectionDescription": "All four sources are readable without an account, login or API key. Choose one mode and fill the matching inputs below.",
       "title": "What to scrape",
       "type": "string"
     },
     "postUrls": {
-      "description": "Post URLs (or 8-character aliases) for the thread mode. The URL mode also accepts channel, company and search URLs.",
+      "description": "URLs or IDs for `byPost`, `byUrl`, `hnThread` and `seQuestion`: TeamBlind post URLs or 8-character aliases, Lensa career-feed or insights URLs, Hacker News item URLs/numeric IDs, or Workplace Stack Exchange question URLs/numeric IDs. `byUrl` accepts mixed sources; legacy `startUrls`, `urls` and `postUrl` are mapped in code.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Post or TeamBlind URLs",
+      "title": "Post or page URLs",
       "type": "array"
     },
     "query": {
-      "description": "Keyword used by the search mode. TeamBlind's public search covers post titles and bodies.",
+      "description": "Keyword for `searchPosts`, `hnStories`, `hnComments` and `seQuestions`. TeamBlind searches post titles and bodies; Hacker News searches stories or comments via Algolia; Workplace Stack Exchange searches question titles and bodies.",
       "editor": "textfield",
       "prefill": "layoffs",
       "title": "Search keyword",
@@ -85,7 +106,7 @@
     },
     "sortBy": {
       "default": "recent",
-      "description": "`recent` shows newest posts, `popular`/`top` shows the most engaged posts. The legacy value `newest` is accepted and treated as `recent`.",
+      "description": "`recent` shows newest posts or questions; `popular` and `top` show the most engaged or most relevant results depending on the source. TeamBlind search, Hacker News search and Stack Exchange search default to `top`. The legacy value `newest` is accepted and treated as `recent`.",
       "editor": "select",
       "enum": [
         "recent",
@@ -96,7 +117,7 @@
       "enumTitles": [
         "Most recent",
         "Most popular",
-        "Top / most engaged",
+        "Top / most engaged or relevant",
         "Most recent (legacy value)"
       ],
       "prefill": "recent",
@@ -106,14 +127,14 @@
       "type": "string"
     },
     "topics": {
-      "description": "Channel slugs such as `tech`, `layoffs`, `software-engineering`, `relationships`, `stocks-investments`, or a full `/channels/...` URL. The actor normalises names and legacy display labels.",
+      "description": "TeamBlind channel slugs such as `tech`, `layoffs`, `software-engineering`, `relationships`, `stocks-investments`, or a full `/channels/...` URL (mode=`byTopic`). The actor normalises names and legacy display labels.",
       "editor": "stringList",
       "prefill": [
         "tech"
       ],
       "sectionCaption": "Mode inputs",
-      "sectionDescription": "Fill the input that matches the selected mode.",
-      "title": "Topics / channels",
+      "sectionDescription": "Fill the input that matches the selected mode. Other fields stay optional.",
+      "title": "TeamBlind topics / channels",
       "type": "array"
     }
   },
@@ -121,6 +142,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "TeamBlind Topics, Companies & Threads Input",
+  "title": "TeamBlind, Lensa & Workplace Discussions Input",
   "type": "object"
 }

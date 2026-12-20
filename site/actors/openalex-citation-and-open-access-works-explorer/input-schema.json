@@ -1,20 +1,20 @@
 {
-  "description": "Search OpenAlex's open scholarly index, pull works by ID / author / journal / institution, or walk citations in either direction. No cookies or login required. An optional free OpenAlex API key only unlocks cursor paging beyond 10,000 results.",
+  "description": "Search scholarly works across OpenAlex, Semantic Scholar, PLOS, Nature, Springer, bioRxiv, medRxiv, Zenodo, ORCID and 20+ more sources: citations, abstracts, authors, DOIs, open-access PDFs, metrics and BibTeX citations. No cookies, login or required API key.",
   "properties": {
     "apiKey": {
       "default": "",
-      "description": "Optional free key from openalex.org/settings/api. Only needed for cursor paging past 10,000 results or a larger daily request budget. Never required.",
+      "description": "Optional free API key for OpenAlex cursor paging, CORE or Semantic Scholar higher rate limits. Never required; all sources work without a key.",
       "editor": "textfield",
       "prefill": "",
-      "title": "OpenAlex API key (optional)",
+      "title": "Optional API key",
       "type": "string"
     },
     "authorIds": {
       "default": [],
-      "description": "OpenAlex author IDs (A...) or ORCIDs, for byAuthorIds.",
+      "description": "Used by byAuthorIds and search-authors lookups. Accepts OpenAlex A-IDs, ORCIDs/ORCID URLs, DBLP PIDs, Semantic Scholar author IDs, ORCID profile lookups or author names where the source supports name lookup.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Author IDs / ORCIDs",
+      "title": "Author IDs / ORCIDs / names",
       "type": "array"
     },
     "citationDirection": {
@@ -35,12 +35,72 @@
       "title": "Citation direction (getCitationGraph)",
       "type": "string"
     },
+    "citationKey": {
+      "default": "",
+      "description": "Optional custom BibTeX citation key used in toBibtex mode. Leave empty to derive one from author, year and title.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "BibTeX citation key",
+      "type": "string"
+    },
+    "countryCode": {
+      "default": "",
+      "description": "Optional two-letter ISO country code (e.g. US, GB, DE). Used by ROR institution search, OSTI country filter and other country-aware sources.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Country code",
+      "type": "string"
+    },
     "customFilter": {
       "default": "",
-      "description": "Advanced: an extra OpenAlex filter expression, e.g. language:en,is_retracted:false or topics.id:T10102. Combined with the filters above.",
+      "description": "Advanced raw filter for OpenAlex (e.g. language:en,is_retracted:false) or a source-specific filter passed through where supported. Combined with the filters above.",
       "editor": "textfield",
       "prefill": "",
       "title": "Raw OpenAlex filter",
+      "type": "string"
+    },
+    "dateFrom": {
+      "default": "",
+      "description": "Optional start date in YYYY-MM-DD form for sources with day-level date filters (open-access repositories, preprint servers and OpenAlex date filters).",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Published from (date)",
+      "type": "string"
+    },
+    "dateTo": {
+      "default": "",
+      "description": "Optional end date in YYYY-MM-DD form for day-level date filters.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Published to (date)",
+      "type": "string"
+    },
+    "entryType": {
+      "default": "auto",
+      "description": "BibTeX entry type for toBibtex mode. Auto detects article/book/etc.; override only when you need a specific entry type.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "article",
+        "inproceedings",
+        "book",
+        "misc",
+        "report",
+        "thesis",
+        "unpublished"
+      ],
+      "enumTitles": [
+        "Auto",
+        "Article",
+        "In proceedings",
+        "Book",
+        "Misc",
+        "Report",
+        "Thesis",
+        "Unpublished"
+      ],
+      "prefill": "auto",
+      "title": "BibTeX entry type",
       "type": "string"
     },
     "hasFulltextOnly": {
@@ -52,7 +112,7 @@
     },
     "includeAbstract": {
       "default": true,
-      "description": "Reconstruct readable abstract text from OpenAlex's inverted index. No extra API calls.",
+      "description": "Include reconstructed or source-provided abstract text where available.",
       "prefill": true,
       "title": "Include abstract",
       "type": "boolean"
@@ -62,6 +122,13 @@
       "description": "Include every author, their affiliations and corresponding-author flag.",
       "prefill": true,
       "title": "Include full authorships",
+      "type": "boolean"
+    },
+    "includeBibtex": {
+      "default": false,
+      "description": "Attach a BibTeX citation string to every DOI-bearing work record (extra Crossref lookup). Off by default.",
+      "prefill": false,
+      "title": "Include BibTeX citation",
       "type": "boolean"
     },
     "includeCitationIds": {
@@ -92,13 +159,28 @@
       "title": "Include topics, keywords and SDGs",
       "type": "boolean"
     },
+    "includeUrl": {
+      "default": true,
+      "description": "Include a url field in generated BibTeX entries (toBibtex mode).",
+      "prefill": true,
+      "title": "Include URL in BibTeX",
+      "type": "boolean"
+    },
     "institutionIds": {
       "default": [],
-      "description": "OpenAlex institution IDs (I...) or ROR URLs, for byInstitutionIds. Examples: I136199984 (Harvard), I32971472 (MIT), https://ror.org/042nb2s44.",
+      "description": "Used by byInstitutionIds/searchInstitutions. Accepts OpenAlex institution IDs (I...), ROR IDs/URLs and institution names where the source supports text lookup (CORE, Figshare, NTRS).",
       "editor": "stringList",
       "prefill": [],
-      "title": "Institution IDs / ROR IDs",
+      "title": "Institution IDs / ROR IDs / names",
       "type": "array"
+    },
+    "language": {
+      "default": "",
+      "description": "Optional language code (e.g. en, de, fr) or language name; sent to sources that filter by language and checked against records that expose it.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Language",
+      "type": "string"
     },
     "maxItems": {
       "default": 50,
@@ -116,9 +198,16 @@
       "title": "Minimum citations",
       "type": "integer"
     },
+    "minViews": {
+      "description": "Optional minimum view count for sources that expose views (Frontiers, F1000Research, Preprints.org).",
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Minimum views",
+      "type": "integer"
+    },
     "mode": {
       "default": "searchWorks",
-      "description": "Pick a search mode, a direct-lookup mode, or a citation direction.",
+      "description": "Pick a search mode, a direct-lookup mode, a citation direction, a venue/institution search, recent works, or BibTeX conversion.",
       "editor": "select",
       "enum": [
         "searchWorks",
@@ -129,7 +218,12 @@
         "byWorkIds",
         "byAuthorIds",
         "byVenueIds",
-        "byInstitutionIds"
+        "byInstitutionIds",
+        "searchVenues",
+        "searchInstitutions",
+        "recentWorks",
+        "recommendations",
+        "toBibtex"
       ],
       "enumTitles": [
         "Search works (keyword + filters)",
@@ -140,7 +234,12 @@
         "Fetch specific works by ID / DOI / PMID",
         "Every work by an author ID / ORCID",
         "Every work in a venue / journal ID / ISSN",
-        "Every work affiliated with an institution ID / ROR"
+        "Every work affiliated with an institution ID / ROR",
+        "Search venues / journals / repositories",
+        "Search institutions / organizations",
+        "Newest works (recent papers)",
+        "Paper recommendations (Semantic Scholar)",
+        "Convert URLs / DOIs / IDs to BibTeX"
       ],
       "prefill": "byWorkIds",
       "title": "What to fetch",
@@ -148,7 +247,7 @@
     },
     "oaStatus": {
       "default": "any",
-      "description": "Filter by OpenAlex's OA colour. Any status other than 'any' also implies open access.",
+      "description": "Filter by open-access colour (OpenAlex diamond/gold/green/hybrid/bronze/closed; other sources use gold/green where known).",
       "editor": "select",
       "enum": [
         "any",
@@ -188,6 +287,82 @@
       "title": "Results per API page",
       "type": "integer"
     },
+    "provider": {
+      "default": "",
+      "description": "Optional OSF Preprints provider/repository filter (used by the OSF Preprints source).",
+      "editor": "select",
+      "enum": [
+        "",
+        "osf",
+        "psyarxiv",
+        "socarxiv",
+        "eartharxiv",
+        "ecoevorxiv",
+        "engrxiv",
+        "metaarxiv",
+        "bodoarxiv",
+        "africarxiv",
+        "agrixiv",
+        "arabixiv",
+        "biohackrxiv",
+        "coppreprints",
+        "ecsarxiv",
+        "edarxiv",
+        "focusarchive",
+        "frenxiv",
+        "inarxiv",
+        "indiarxiv",
+        "lawarchive",
+        "lawarxiv",
+        "lissa",
+        "marxiv",
+        "mediarxiv",
+        "mindrxiv",
+        "newaddictionsx",
+        "nutrixiv",
+        "paleorxiv",
+        "sportrxiv",
+        "thesiscommons",
+        "acctrt"
+      ],
+      "enumTitles": [
+        "Any Provider",
+        "Open Science Framework",
+        "PsyArXiv",
+        "SocArXiv",
+        "EarthArXiv",
+        "EcoEvoRxiv",
+        "engrXiv",
+        "MetaArXiv",
+        "BodoArXiv",
+        "AfricArXiv",
+        "AgriXiv",
+        "Arabixiv",
+        "BioHackrXiv",
+        "CoP",
+        "ECSarXiv",
+        "EdArXiv",
+        "FocUS Archive",
+        "Frenxiv",
+        "INA-Rxiv",
+        "IndiaRxiv",
+        "Law Archive",
+        "LawArXiv",
+        "LIS Scholarship Archive",
+        "MarXiv",
+        "MediArXiv",
+        "MindRxiv",
+        "NewAddictionsX",
+        "NutriXiv",
+        "PaleorXiv",
+        "SportRxiv",
+        "Thesis Commons",
+        "Accounting Research & Thought"
+      ],
+      "prefill": "",
+      "title": "OSF preprint provider",
+      "type": "string"
+    },
     "publicationYearMax": {
       "description": "Drop works published after this year. Sent to OpenAlex as a server-side filter.",
       "maximum": 2100,
@@ -204,7 +379,7 @@
     },
     "searchField": {
       "default": "default",
-      "description": "Which text field the query searches. Title/abstract options are much cheaper and faster than full text.",
+      "description": "Which text field the query searches where the source supports scoped search (title/abstract/author/DOI/fulltext). Default searches everything the source indexes.",
       "editor": "select",
       "enum": [
         "default",
@@ -228,7 +403,7 @@
     },
     "searchQuery": {
       "default": "large language models",
-      "description": "Keyword, phrase, or OpenAlex Boolean query. Used by searchWorks and searchAuthors. In searchWorks it may be omitted when at least one filter is set (filter-only browsing).",
+      "description": "Keyword, phrase, author, or source-specific query. Used by searchWorks and searchAuthors; in searchWorks it may be omitted when at least one filter is set (filter-only browsing) for sources that support it.",
       "editor": "textfield",
       "prefill": "large language models",
       "title": "Search query",
@@ -236,7 +411,7 @@
     },
     "sortBy": {
       "default": "relevance_score:desc",
-      "description": "Ordering for works. Relevance requires a search query; filter-only modes fall back to most cited.",
+      "description": "Ordering for works where the source supports it. Relevance requires a search query; filter-only modes fall back to most cited for OpenAlex.",
       "editor": "select",
       "enum": [
         "relevance_score:desc",
@@ -262,6 +437,88 @@
       "title": "Sort by",
       "type": "string"
     },
+    "source": {
+      "default": "openalex",
+      "description": "Which scholarly source or index to query. OpenAlex is the default; the remaining sources add publisher, repository, registry, preprint and citation-graph coverage. Every record carries the source field.",
+      "editor": "select",
+      "enum": [
+        "openalex",
+        "zenodo",
+        "biorxiv",
+        "medrxiv",
+        "core",
+        "dblp",
+        "doaj",
+        "osti",
+        "elife",
+        "f1000research",
+        "figshare",
+        "frontiers",
+        "mdpi",
+        "ntrs",
+        "nature",
+        "orcid",
+        "osfpreprints",
+        "peerj",
+        "philpapers",
+        "plos",
+        "preprints",
+        "researchgate",
+        "ror",
+        "scilit",
+        "semanticscholar",
+        "springerlink",
+        "ssrn",
+        "bibtex",
+        "arxiv",
+        "crossref",
+        "europepmc",
+        "datacite",
+        "hal",
+        "openaire",
+        "opencitations"
+      ],
+      "enumTitles": [
+        "OpenAlex (default)",
+        "Zenodo",
+        "bioRxiv",
+        "medRxiv",
+        "CORE (core.ac.uk)",
+        "DBLP",
+        "DOAJ",
+        "DOE OSTI / OSTI.gov",
+        "eLife",
+        "F1000Research",
+        "Figshare",
+        "Frontiers",
+        "MDPI",
+        "NASA NTRS",
+        "Nature Portfolio",
+        "ORCID",
+        "OSF Preprints",
+        "PeerJ",
+        "PhilPapers (via OpenAlex)",
+        "PLOS",
+        "Preprints.org",
+        "ResearchGate",
+        "ROR (Research Organization Registry)",
+        "Scilit",
+        "Semantic Scholar",
+        "SpringerLink",
+        "SSRN / NBER / EconPapers",
+        "Academic URL to BibTeX",
+        "arXiv",
+        "Crossref",
+        "Europe PMC / PubMed",
+        "DataCite",
+        "HAL (French open archive)",
+        "OpenAIRE",
+        "OpenCitations"
+      ],
+      "prefill": "openalex",
+      "title": "Source",
+      "type": "string"
+    },
     "startCursor": {
       "default": "",
       "description": "Optional saved OpenAlex cursor for a resumable cursor-paged run. Leave empty to start from the beginning.",
@@ -279,6 +536,14 @@
       "title": "Start page",
       "type": "integer"
     },
+    "subject": {
+      "default": "",
+      "description": "Optional subject term, category, topic or JEL code (depends on source, e.g. DOAJ subject, MDPI journal subject, NTRS category, SSRN JEL code, OpenAlex topic).",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Subject / category / JEL code",
+      "type": "string"
+    },
     "useCursor": {
       "default": false,
       "description": "Follow OpenAlex next_cursor pages instead of page numbers. Needs the optional free API key; without it the actor uses page paging.",
@@ -288,7 +553,7 @@
     },
     "userAgentEmail": {
       "default": "apify-actor@noreply.apify.com",
-      "description": "Email sent in the User-Agent so OpenAlex can contact you about API usage. The default works; supply your own for high-volume runs.",
+      "description": "Email sent in the User-Agent/Crossref mailto for polite API pools. The default works; supply your own for high-volume runs.",
       "editor": "textfield",
       "prefill": "apify-actor@noreply.apify.com",
       "title": "Contact email (polite pool)",
@@ -296,25 +561,25 @@
     },
     "venueIds": {
       "default": [],
-      "description": "OpenAlex source IDs (S..., journal / repository / conference) or ISSNs, for byVenueIds. Examples: S4306400194 (arXiv), S137773608 (Nature), 0028-0836.",
+      "description": "Used by byVenueIds and searchVenues. Accepts OpenAlex source IDs (S...), ISSNs, DOAJ journal IDs, DBLP venue IDs, Frontiers journal slugs, MDPI journal slugs, PLOS/Nature journal names, Zenodo community slugs, NBER/EconPapers series codes and arXiv category codes.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Venue / source IDs / ISSNs",
+      "title": "Venue / journal / community IDs / ISSNs / slugs",
       "type": "array"
     },
     "workIds": {
       "default": [],
-      "description": "Used by byWorkIds and as the citation seeds for getCitations / getReferences / getCitationGraph. Accepts OpenAlex W-IDs, DOI URLs, bare DOIs, PMIDs, PMCIDs and MAG IDs. Examples: W2741809807, https://doi.org/10.1145/3442188.3445922, pmid:25524000.",
+      "description": "Used by byWorkIds and as citation seeds. Accepts OpenAlex W-IDs, DOIs/DOI URLs, PMIDs/PMCIDs, arXiv IDs, publisher article URLs/IDs, Zenodo/OSTI/Figshare/OSF IDs, DBLP keys, SSRN handles and other source IDs. Examples: W2741809807, https://doi.org/10.1145/3442188.3445922, 10.7717/peerj.4375, 202505.2095.",
       "editor": "stringList",
       "prefill": [
         "W2741809807"
       ],
-      "title": "Work IDs / DOIs / PMIDs",
+      "title": "Work IDs / DOIs / URLs / handles",
       "type": "array"
     },
     "workType": {
       "default": "any",
-      "description": "Optional OpenAlex work type filter.",
+      "description": "Optional work/resource type filter (article, review, preprint, dataset, software, book, report, ...). Applies to OpenAlex and is mapped or checked client-side for other sources.",
       "editor": "select",
       "enum": [
         "any",
@@ -344,6 +609,34 @@
         "study-registration",
         "supplementary-materials"
       ],
+      "enumTitles": [
+        "Any work type",
+        "Article",
+        "Book",
+        "Book chapter",
+        "Book review",
+        "Conference abstract",
+        "Conference paper",
+        "Data paper",
+        "Dataset",
+        "Dissertation",
+        "Editorial",
+        "Erratum",
+        "Letter",
+        "Other",
+        "Paratext",
+        "Peer review",
+        "Preprint",
+        "Reference entry",
+        "Report",
+        "Retraction",
+        "Review",
+        "Software",
+        "Software paper",
+        "Standard",
+        "Study registration",
+        "Supplementary materials"
+      ],
       "prefill": "any",
       "title": "Work type",
       "type": "string"
@@ -353,6 +646,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "OpenAlex works, citations & open access",
+  "title": "Scholarly works search across OpenAlex, Semantic Scholar, PLOS, Nature, Springer, bioRxiv, medRxiv, Zenodo, ORCID and 20+ more sources",
   "type": "object"
 }

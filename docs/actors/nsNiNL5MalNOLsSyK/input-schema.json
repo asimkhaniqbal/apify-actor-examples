@@ -1,35 +1,35 @@
 {
-  "description": "Get route alternatives, multi-stop trips, turn-by-turn steps, traffic, transit detail, distance matrices and directions URLs from Google Maps.",
+  "description": "Plan routes, compute distance/time matrices, snap coordinates to the nearest road, build isochrones or optimize stop order with Google Maps, OSRM or Valhalla.",
   "properties": {
     "avoidFerries": {
       "default": false,
-      "description": "Driving only — prefer routes without ferry crossings. If every route uses a ferry, the result is still returned and marked with avoidanceUnmet.",
+      "description": "Prefer routes without ferry crossings across all engines. If every route uses a ferry, the result is still returned and marked with avoidanceUnmet when known.",
       "prefill": false,
       "title": "Avoid Ferries",
       "type": "boolean"
     },
     "avoidHighways": {
       "default": false,
-      "description": "Driving only — ask Google Maps to avoid highways and motorways. If no practical alternative exists, Google may still return a highway route.",
+      "description": "Driving only — ask the routing engine to avoid highways and motorways. OSRM excludes motorways; Valhalla prefers non-highway roads.",
       "prefill": false,
       "title": "Avoid Highways",
       "type": "boolean"
     },
     "avoidTolls": {
       "default": false,
-      "description": "Driving only — ask Google Maps to avoid toll roads. If no toll-free route exists, Google may still return a toll route.",
+      "description": "Driving only — ask the routing engine to avoid toll roads. If no toll-free route exists, the result may still use a toll road and is marked with avoidanceUnmet.",
       "prefill": false,
       "title": "Avoid Tolls",
       "type": "boolean"
     },
     "departureTime": {
-      "description": "Optional ISO 8601 departure time as local time at the origin, for example 2026-06-16T10:30:00. Used for driving traffic estimates and transit schedules. A timezone offset is accepted but ignored; walking and bicycling ignore the field.",
+      "description": "Optional ISO 8601 departure time as local time at the origin, for example 2026-06-16T10:30:00. Used by Google Maps for driving traffic estimates and transit schedules; ignored with a warning for walking, bicycling and other engines. A timezone offset is accepted but ignored.",
       "editor": "textfield",
       "title": "Departure Time",
       "type": "string"
     },
     "destinations": {
-      "description": "Ending locations for matrix mode. Each destination is paired with every origin above.",
+      "description": "Ending locations for matrix mode. Each destination is paired with every origin above. Google Maps accepts place names or coordinates; OSRM and Valhalla require lat,lon strings.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -43,12 +43,12 @@
       "type": "array"
     },
     "directionsUrls": {
-      "description": "Google Maps directions links for URLs mode. Canonical /maps/dir/ links and short share links are both accepted; waypoints and travel mode are read from the link when present.",
+      "description": "Google Maps directions links (Google source) or OSRM API URLs (OSRM source) for URLs mode. Canonical /maps/dir/ links, short share links and OSRM route/table/nearest/trip URLs are accepted. Legacy startUrls are mapped here.",
       "editor": "requestListSources",
       "items": {
         "properties": {
           "url": {
-            "description": "Public Google Maps directions link.",
+            "description": "Public Google Maps directions link or OSRM API URL.",
             "title": "URL",
             "type": "string"
           }
@@ -70,14 +70,50 @@
     },
     "includeStreetView": {
       "default": false,
-      "description": "Add a Street View panorama ID and thumbnail URL to each step where Google publishes one. This also enables step details.",
+      "description": "Google Maps only — add a Street View panorama ID and thumbnail URL to each step where Google publishes one. This also enables step details.",
       "prefill": false,
       "title": "Include Street View",
       "type": "boolean"
     },
+    "isochroneDistanceKm": {
+      "default": 5,
+      "description": "Mode=isochrone with isochroneMetric=distance — travel-distance contour in kilometres.",
+      "editor": "number",
+      "maximum": 100,
+      "minimum": 1,
+      "prefill": 5,
+      "title": "Isochrone Distance (km)",
+      "type": "integer"
+    },
+    "isochroneMetric": {
+      "default": "time",
+      "description": "Mode=isochrone (Valhalla) — measure the reachable polygon by travel time or distance.",
+      "editor": "select",
+      "enum": [
+        "time",
+        "distance"
+      ],
+      "enumTitles": [
+        "Travel time (minutes)",
+        "Distance (km)"
+      ],
+      "prefill": "time",
+      "title": "Isochrone Contour Metric",
+      "type": "string"
+    },
+    "isochroneMinutes": {
+      "default": 15,
+      "description": "Mode=isochrone with isochroneMetric=time — travel-time contour in minutes (Valhalla public server allows up to 60).",
+      "editor": "number",
+      "maximum": 60,
+      "minimum": 1,
+      "prefill": 15,
+      "title": "Isochrone Minutes",
+      "type": "integer"
+    },
     "language": {
       "default": "en",
-      "description": "Language for instructions and other localized text.",
+      "description": "Language for instructions and other localized text. Google Maps and Valhalla localize instructions; OSRM step maneuvers stay in English.",
       "editor": "select",
       "enum": [
         "en",
@@ -111,7 +147,7 @@
     },
     "maxAlternatives": {
       "default": 5,
-      "description": "Maximum number of route alternatives to return per trip, including Google's recommended route. Applies to route and URLs modes. Google usually supplies up to 3 alternatives.",
+      "description": "Maximum number of route alternatives to return per trip, including the recommended route. Applies to route and URLs modes. Google usually supplies up to 3 alternatives; Valhalla returns up to 3 alternates; OSRM returns alternatives when available.",
       "editor": "number",
       "maximum": 8,
       "minimum": 1,
@@ -141,24 +177,30 @@
     },
     "mode": {
       "default": "route",
-      "description": "What to scrape: one route (with optional waypoints), a distance matrix, or a list of Google Maps directions URLs.",
+      "description": "What to scrape: one route (with optional waypoints), a distance matrix, directions/API URLs, nearest-road snapping, an isochrone polygon or an optimized multi-stop order.",
       "editor": "select",
       "enum": [
         "route",
         "matrix",
-        "urls"
+        "urls",
+        "nearest",
+        "isochrone",
+        "optimize"
       ],
       "enumTitles": [
         "Route — one trip, 2–10 stops",
         "Matrix — every origin × destination",
-        "URLs — scrape directions links"
+        "URLs — scrape directions links",
+        "Nearest — snap coordinates to the nearest road",
+        "Isochrone — reachable area polygon (Valhalla)",
+        "Optimize — best visiting order (OSRM/Valhalla)"
       ],
       "prefill": "route",
       "title": "Mode",
       "type": "string"
     },
     "origins": {
-      "description": "Starting locations for matrix mode. Each origin is paired with every destination below.",
+      "description": "Starting locations for matrix mode. Each origin is paired with every destination below. Google Maps accepts place names or coordinates; OSRM and Valhalla require lat,lon strings.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -171,14 +213,14 @@
       "type": "array"
     },
     "proxyConfiguration": {
-      "description": "Optional fallback proxy. The actor first requests Google Maps directly and only retries through this proxy if the direct request is blocked.",
+      "description": "Optional fallback proxy. The actor first requests the routing engine directly and only retries through this proxy if the direct request is blocked.",
       "editor": "proxy",
       "title": "Proxy Configuration",
       "type": "object"
     },
     "requestDelayMs": {
       "default": 250,
-      "description": "Pause between directions requests. A small delay keeps large matrix runs polite and reduces rate limiting.",
+      "description": "Pause between requests. A small delay keeps large matrix runs polite and reduces rate limiting.",
       "editor": "number",
       "maximum": 5000,
       "minimum": 0,
@@ -186,14 +228,34 @@
       "title": "Request Delay (ms)",
       "type": "integer"
     },
+    "source": {
+      "default": "auto",
+      "description": "Routing engine: Auto picks Google Maps for place names/Google links and the matching engine for OSRM/Valhalla URLs or legacy coordinate inputs. Google Maps has the richest traffic, transit and Street View data; OSRM and Valhalla are open engines that take lat,lon coordinates.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "google",
+        "osrm",
+        "valhalla"
+      ],
+      "enumTitles": [
+        "Auto — detect from inputs or links",
+        "Google Maps — traffic, transit, Street View",
+        "OSRM — open routing engine",
+        "Valhalla — open routing, matrices, isochrones"
+      ],
+      "prefill": "auto",
+      "title": "Routing Source",
+      "type": "string"
+    },
     "stops": {
-      "description": "Ordered stops for route mode: 2–10 locations. The first is the origin, the last is the destination, and everything in between becomes a waypoint.",
+      "description": "Ordered locations. Route/optimize need 2–10 stops (first is origin, last is destination, middle stops become waypoints). Nearest accepts 1–10 lat,lon points and isochrone uses the first point. Google Maps accepts place names or coordinates; OSRM and Valhalla require lat,lon coordinates such as 51.5074,-0.1278.",
       "editor": "stringList",
       "items": {
         "type": "string"
       },
       "maxItems": 10,
-      "minItems": 2,
+      "minItems": 1,
       "prefill": [
         "Times Square, New York, NY",
         "Central Park, New York, NY"
@@ -203,7 +265,7 @@
     },
     "travelMode": {
       "default": "driving",
-      "description": "How to travel between the stops.",
+      "description": "How to travel between stops. Google Maps supports driving, walking, bicycling and transit; OSRM supports driving, bicycling and walking; Valhalla supports driving, bicycling and walking. Legacy profile cycling/walking is mapped here.",
       "editor": "select",
       "enum": [
         "driving",
@@ -215,7 +277,7 @@
         "Driving",
         "Walking",
         "Bicycling",
-        "Public transit"
+        "Public transit (Google Maps)"
       ],
       "prefill": "driving",
       "title": "Travel Mode",
@@ -239,6 +301,6 @@
     }
   },
   "schemaVersion": 1,
-  "title": "Google Maps Directions Scraper",
+  "title": "Google Maps, OSRM & Valhalla Route Planner Input",
   "type": "object"
 }

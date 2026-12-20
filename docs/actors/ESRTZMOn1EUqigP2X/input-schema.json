@@ -1,5 +1,55 @@
 {
   "properties": {
+    "category": {
+      "default": "any",
+      "description": "[topStreamers] Optional channel category filter for the TwitchTracker streamers leaderboard.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "personality",
+        "esports"
+      ],
+      "enumTitles": [
+        "Any category (no filter)",
+        "Personality (IRL)",
+        "Esports"
+      ],
+      "title": "Category filter (mode=topStreamers)",
+      "type": "string"
+    },
+    "channelNames": {
+      "default": [],
+      "description": "[channel / clips] Twitch usernames or URLs for TwitchTracker channel lookups and optional channel clip lists, or Kick channel names/URLs when `source` is `kick` or auto-detected from a kick.com URL.",
+      "editor": "stringList",
+      "title": "Channel names or URLs (mode=channel)",
+      "type": "array"
+    },
+    "clipPeriod": {
+      "default": "day",
+      "description": "[clips] For global clips (when `channelNames` is empty): read today, this week, this month or all-time popular clips.",
+      "editor": "select",
+      "enum": [
+        "day",
+        "week",
+        "month",
+        "all"
+      ],
+      "enumTitles": [
+        "Today's most popular clips",
+        "Top clips of the week",
+        "Top clips of the month",
+        "Most popular clips of all time"
+      ],
+      "title": "Clip period (mode=clips)",
+      "type": "string"
+    },
+    "gameNames": {
+      "default": [],
+      "description": "[game] Twitch game/category names (e.g. `Just Chatting`, `League of Legends`) or numeric Twitch category IDs (e.g. `509658`).",
+      "editor": "stringList",
+      "title": "Game names or category IDs (mode=game)",
+      "type": "array"
+    },
     "historyDays": {
       "default": 15,
       "description": "[profiles] How many daily history snapshots to request (1-31). SocialBlade exposes at most 31 days without a login.",
@@ -24,6 +74,96 @@
       "title": "Include YouTube milestones",
       "type": "boolean"
     },
+    "includeTrends": {
+      "default": false,
+      "description": "[siteStatistics] Include the full daily, monthly and weekly chart series published on the TwitchTracker statistics page in `trends`.",
+      "prefill": false,
+      "title": "Include historical charts (mode=siteStatistics)",
+      "type": "boolean"
+    },
+    "language": {
+      "default": "any",
+      "description": "[topStreamers / topSubscribers / language] Optional Twitch language filter for topStreamers and current topSubscribers, or the language page to fetch for mode=language (required for mode=language; `any` is not a valid page).",
+      "editor": "select",
+      "enum": [
+        "any",
+        "english",
+        "spanish",
+        "russian",
+        "portuguese",
+        "german",
+        "french",
+        "japanese",
+        "chinese",
+        "italian",
+        "polish",
+        "arabic",
+        "thai",
+        "ukrainian",
+        "unknown",
+        "dutch",
+        "turkish",
+        "czech",
+        "hungarian",
+        "finnish",
+        "swedish",
+        "korean",
+        "greek",
+        "danish",
+        "tagalog",
+        "romanian",
+        "norwegian",
+        "bulgarian",
+        "cantonese",
+        "indonesian",
+        "slovak",
+        "hindi",
+        "vietnamese",
+        "americansignlanguage",
+        "catalan",
+        "malay"
+      ],
+      "enumTitles": [
+        "Any language (no filter)",
+        "English",
+        "Spanish",
+        "Russian",
+        "Portuguese",
+        "German",
+        "French",
+        "Japanese",
+        "Chinese",
+        "Italian",
+        "Polish",
+        "Arabic",
+        "Thai",
+        "Ukrainian",
+        "Unknown",
+        "Dutch",
+        "Turkish",
+        "Czech",
+        "Hungarian",
+        "Finnish",
+        "Swedish",
+        "Korean",
+        "Greek",
+        "Danish",
+        "Tagalog",
+        "Romanian",
+        "Norwegian",
+        "Bulgarian",
+        "Cantonese",
+        "Indonesian",
+        "Slovak",
+        "Hindi",
+        "Vietnamese",
+        "American Sign Language",
+        "Catalan",
+        "Malay"
+      ],
+      "title": "Language (Twitch)",
+      "type": "string"
+    },
     "maxItems": {
       "default": 50,
       "description": "Maximum records returned across all modes.",
@@ -36,17 +176,35 @@
     },
     "mode": {
       "default": "profiles",
-      "description": "What to do: look up specific creators (profiles), search creators by keyword, or pull a YouTube top/worst/growth/decline list.",
+      "description": "What to fetch: SocialBlade creator profiles, creator search, YouTube rankings; NoxInfluencer creator rankings; TwitchTracker or Kick channel lookup; TwitchTracker game lookup, leaderboards, clips, language statistics or site-wide statistics.",
       "editor": "select",
       "enum": [
         "profiles",
+        "search",
         "youtube_rankings",
-        "search"
+        "influencer_rankings",
+        "channel",
+        "game",
+        "topStreamers",
+        "topGames",
+        "topSubscribers",
+        "language",
+        "siteStatistics",
+        "clips"
       ],
       "enumTitles": [
-        "Creator profile lookups",
-        "YouTube rankings",
-        "Creator search"
+        "Creator profile lookups (SocialBlade)",
+        "Creator search (SocialBlade)",
+        "YouTube rankings (SocialBlade)",
+        "Creator rankings (NoxInfluencer)",
+        "Channel lookup (TwitchTracker / Kick)",
+        "Game or category lookup (TwitchTracker)",
+        "Top streamers leaderboard (TwitchTracker)",
+        "Top games leaderboard (TwitchTracker)",
+        "Top subscribers leaderboard (TwitchTracker)",
+        "Language statistics (TwitchTracker)",
+        "Site-wide statistics (TwitchTracker)",
+        "Twitch clips leaderboard (TwitchTracker)"
       ],
       "prefill": "profiles",
       "title": "Mode",
@@ -146,7 +304,7 @@
     },
     "rankCount": {
       "default": "100",
-      "description": "[youtube_rankings] How many creators SocialBlade should put in the list. Public lists are capped at 100; 10/50/100 are the useful public sizes.",
+      "description": "[youtube_rankings / influencer_rankings] How many creators to return: 10, 50 or 100. SocialBlade public lists are capped at 100 and NoxInfluencer public pages expose a top 100 per sort.",
       "editor": "select",
       "enum": [
         "10",
@@ -321,7 +479,6 @@
         "NR",
         "NP",
         "NL",
-        "AN",
         "NC",
         "NZ",
         "NI",
@@ -570,7 +727,6 @@
         "Nauru",
         "Nepal",
         "Netherlands",
-        "Netherlands Antilles",
         "New Caledonia",
         "New Zealand",
         "Nicaragua",
@@ -686,6 +842,25 @@
       "title": "Made-for-kids filter",
       "type": "string"
     },
+    "rankMetric": {
+      "default": "followers",
+      "description": "[influencer_rankings] Metric to rank by. `followers` works on every platform (YouTube uses subscribers); `growth` is YouTube only; `engagement` works on TikTok and Instagram; `noxScore` works on all four.",
+      "editor": "select",
+      "enum": [
+        "followers",
+        "growth",
+        "engagement",
+        "noxScore"
+      ],
+      "enumTitles": [
+        "Followers / subscribers",
+        "Follower growth (YouTube only)",
+        "Engagement rate (TikTok and Instagram)",
+        "NoxScore"
+      ],
+      "title": "Ranking metric (NoxInfluencer)",
+      "type": "string"
+    },
     "rankPeriod": {
       "default": "3",
       "description": "[youtube_rankings] Time window for growth/decline rankings.",
@@ -716,6 +891,25 @@
       ],
       "prefill": "3",
       "title": "Growth/decline period",
+      "type": "string"
+    },
+    "rankPlatform": {
+      "default": "youtube",
+      "description": "[influencer_rankings] Platform whose public creator leaderboard to read on NoxInfluencer.",
+      "editor": "select",
+      "enum": [
+        "youtube",
+        "twitch",
+        "tiktok",
+        "instagram"
+      ],
+      "enumTitles": [
+        "YouTube",
+        "Twitch",
+        "TikTok",
+        "Instagram"
+      ],
+      "title": "Ranking platform (NoxInfluencer)",
       "type": "string"
     },
     "rankType": {
@@ -769,6 +963,54 @@
       "title": "Search queries",
       "type": "array"
     },
+    "sortBy": {
+      "default": "ranking",
+      "description": "[topStreamers] Which TwitchTracker streamer leaderboard to browse.",
+      "editor": "select",
+      "enum": [
+        "ranking",
+        "viewership",
+        "peak-viewers",
+        "hours-watched",
+        "followers-growth",
+        "most-followers",
+        "most-views",
+        "live"
+      ],
+      "enumTitles": [
+        "Overall rank (default)",
+        "Average viewers (30 days)",
+        "All-time peak viewers",
+        "Hours watched (30 days)",
+        "Followers gained (30 days)",
+        "Total followers",
+        "Total channel views",
+        "Currently live"
+      ],
+      "title": "Leaderboard sort (mode=topStreamers)",
+      "type": "string"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Where to read data. `auto` picks from the mode and pasted URLs: SocialBlade for profiles, search and YouTube rankings; TwitchTracker for Twitch modes; Kick for kick.com channel URLs; NoxInfluencer for creator rankings. Choose `kick` to treat bare channel names as Kick channels.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "socialblade",
+        "twitchtracker",
+        "kick",
+        "noxinfluencer"
+      ],
+      "enumTitles": [
+        "Auto-detect from mode and URLs",
+        "SocialBlade",
+        "TwitchTracker",
+        "Kick",
+        "NoxInfluencer"
+      ],
+      "title": "Data source",
+      "type": "string"
+    },
     "startUrls": {
       "description": "[profiles] SocialBlade URLs or direct platform URLs. Supported: /youtube/handle/, /youtube/user/, /youtube/channel/, /tiktok/user/, /instagram/user/, /twitch/user/, /facebook/user/ (and /facebook/page/). You can also paste youtube.com, tiktok.com, instagram.com, twitch.tv or facebook.com profile links.",
       "editor": "stringList",
@@ -777,9 +1019,49 @@
       ],
       "title": "SocialBlade profile URLs",
       "type": "array"
+    },
+    "statCategory": {
+      "default": "overview",
+      "description": "[siteStatistics] Which site-wide TwitchTracker statistics page to fetch.",
+      "editor": "select",
+      "enum": [
+        "overview",
+        "viewers",
+        "channels",
+        "games",
+        "activeStreamers",
+        "streamTime",
+        "watchTime"
+      ],
+      "enumTitles": [
+        "Overview (default)",
+        "Viewers",
+        "Channels",
+        "Games",
+        "Active streamers",
+        "Stream time",
+        "Watch time"
+      ],
+      "title": "Statistics category (mode=siteStatistics)",
+      "type": "string"
+    },
+    "subSortBy": {
+      "default": "current",
+      "description": "[topSubscribers] Current active subscriptions or all-time peak active subscriptions.",
+      "editor": "select",
+      "enum": [
+        "current",
+        "allTime"
+      ],
+      "enumTitles": [
+        "Current active subscriptions (default)",
+        "All-time peak subscriptions"
+      ],
+      "title": "Subscriber leaderboard type (mode=topSubscribers)",
+      "type": "string"
     }
   },
   "schemaVersion": 1,
-  "title": "SocialBlade Creator Stats, Search & YouTube Top Rankings",
+  "title": "SocialBlade & TwitchTracker Creator Stats and Rankings Input",
   "type": "object"
 }
