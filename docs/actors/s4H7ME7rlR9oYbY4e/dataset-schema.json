@@ -1,183 +1,380 @@
 {
   "actorSpecification": 1,
   "fields": {
+    "additionalProperties": true,
     "properties": {
-      "availableLanguages": {
-        "description": "Language codes of other editions",
+      "access": {
+        "description": "Access method: all-access, desktop, mobile-app or mobile-web.",
+        "type": "string"
+      },
+      "agent": {
+        "description": "Traffic agent: user, all-agents, spider or automated.",
+        "type": "string"
+      },
+      "aliases": {
+        "description": "Alternative names for the entity.",
         "type": "array"
       },
+      "article": {
+        "description": "Article title as Wikimedia stores it (underscores).",
+        "type": "string"
+      },
+      "articleLabel": {
+        "description": "Article title with spaces.",
+        "type": "string"
+      },
+      "articleUrl": {
+        "description": "Link to the article on its Wikimedia project.",
+        "type": "string"
+      },
+      "attribution": {
+        "description": "Short attribution string for the record.",
+        "type": "string"
+      },
+      "availableLanguages": {
+        "description": "Language codes of other editions.",
+        "type": "array"
+      },
+      "candidateName": {
+        "description": "Candidate article title for source=wikipedia mode=candidates.",
+        "type": "string"
+      },
       "canonicalUrl": {
-        "description": "Canonical article URL (same as url unless the API reports a different canonical form)",
+        "description": "Canonical article URL reported by the source.",
         "type": "string"
       },
       "categories": {
-        "description": "Article categories without the Category: prefix",
+        "description": "Article categories without the Category: prefix.",
         "type": "array"
       },
+      "claimCount": {
+        "description": "Total Wikidata statements on the entity.",
+        "type": "integer"
+      },
+      "claimId": {
+        "description": "Wikidata statement ID for a claim row.",
+        "type": "string"
+      },
+      "conceptUri": {
+        "description": "Wikidata concept URI.",
+        "type": "string"
+      },
       "coordinates": {
-        "description": "Geographic coordinates {latitude, longitude} when present",
+        "description": "Geographic coordinates when present (Wikipedia uses latitude/longitude; Wikivoyage uses lat/lon).",
         "type": "object"
       },
+      "country": {
+        "description": "ISO country code for country rankings, or the country name for Wikivoyage city records.",
+        "type": "string"
+      },
+      "date": {
+        "description": "Date the pageview row applies to.",
+        "type": "string"
+      },
+      "definitions": {
+        "description": "Wiktionary definitions [{partOfSpeech, language, definition}].",
+        "type": "array"
+      },
       "description": {
-        "description": "Short Wikidata description in the article language",
+        "description": "Short description in the article or entity language.",
         "type": "string"
       },
       "displayTitle": {
-        "description": "Title as displayed by Wikipedia",
+        "description": "Title as rendered by the source wiki.",
+        "type": "string"
+      },
+      "electionType": {
+        "description": "Detected election type: general, primary, special or runoff.",
+        "type": "string"
+      },
+      "entityId": {
+        "description": "Wikidata entity QID, e.g. Q42.",
+        "type": "string"
+      },
+      "entityType": {
+        "description": "Entity type selected for a Wikidata browseByType record.",
+        "type": "string"
+      },
+      "entityUrl": {
+        "description": "Wikidata entity page URL.",
         "type": "string"
       },
       "externalLinks": {
-        "description": "Outbound external URLs",
+        "description": "Outbound external URLs.",
         "type": "array"
       },
       "fullText": {
-        "description": "Complete article body as plain text",
+        "description": "Complete article body as plain text when enabled.",
+        "type": "string"
+      },
+      "granularity": {
+        "description": "daily or monthly pageview bucket.",
         "type": "string"
       },
       "images": {
-        "description": "Viewable image URLs from the article body",
+        "description": "Viewable image URLs from the article body.",
         "type": "array"
       },
       "isDisambiguation": {
-        "description": "True for disambiguation pages",
+        "description": "True for disambiguation pages.",
         "type": "boolean"
       },
+      "label": {
+        "description": "Entity label in the requested language.",
+        "type": "string"
+      },
       "language": {
-        "description": "Wikipedia language edition code",
+        "description": "Language edition code.",
         "type": "string"
       },
       "languageCount": {
-        "description": "Number of other language editions",
+        "description": "Number of other language editions.",
         "type": "integer"
       },
       "lastEditComment": {
-        "description": "Latest revision comment",
+        "description": "Latest revision comment.",
         "type": "string"
       },
       "lastEditor": {
-        "description": "User who made the latest revision",
+        "description": "User who made the latest revision.",
         "type": "string"
       },
       "lastModified": {
-        "description": "ISO 8601 last-edit timestamp",
+        "description": "ISO 8601 last-edit timestamp.",
+        "type": "string"
+      },
+      "license": {
+        "description": "Content license, e.g. CC BY-SA 4.0 or CC0 1.0.",
+        "type": "string"
+      },
+      "licenseUrl": {
+        "description": "URL of the content license.",
         "type": "string"
       },
       "links": {
-        "description": "Titles of linked Wikipedia articles",
+        "description": "Titles of linked articles.",
         "type": "array"
       },
       "matchedSearchQueries": {
-        "description": "All search queries that matched here",
+        "description": "All search queries that matched here.",
         "type": "array"
       },
+      "office": {
+        "description": "Detected office sought, when the article names one.",
+        "type": "string"
+      },
       "originalImage": {
-        "description": "Original lead image {source, width, height}",
+        "description": "Original lead image {source, width, height}.",
         "type": "object"
       },
       "pageId": {
-        "description": "Wikipedia page ID",
+        "description": "Wikipedia or Wikimedia page ID.",
         "type": "integer"
       },
+      "pageUrl": {
+        "description": "Wikipedia article URL for US election records.",
+        "type": "string"
+      },
       "pageviews": {
-        "description": "Pageview series {granularity, start, end, total, points}",
+        "description": "Pageview series {granularity, start, end, total, points}.",
         "type": "object"
       },
+      "party": {
+        "description": "Detected political party, when the article names one.",
+        "type": "string"
+      },
+      "project": {
+        "description": "Wikimedia project queried for a pageview or guide record.",
+        "type": "string"
+      },
+      "properties": {
+        "description": "Curated Wikidata claim values such as instanceOf, inception, dates, location QIDs and website.",
+        "type": "object"
+      },
+      "propertyCount": {
+        "description": "Number of distinct Wikidata property IDs on the entity.",
+        "type": "integer"
+      },
+      "propertyId": {
+        "description": "Wikidata property ID for a claim row, e.g. P31.",
+        "type": "string"
+      },
+      "propertyLabel": {
+        "description": "Readable label of the Wikidata property on a claim row.",
+        "type": "string"
+      },
+      "rank": {
+        "description": "Popularity rank for top-article and country-ranking pageview rows.",
+        "type": "integer"
+      },
+      "recordType": {
+        "description": "Kind of record: article, elections, candidates, ballotMeasures, wikidataEntity, wikidataSparqlRow, wikivoyageGuide, pageviews, aggregate, topArticle or topArticleByCountry.",
+        "type": "string"
+      },
       "redirectedFrom": {
-        "description": "Input title that redirected to this article",
+        "description": "Input title that redirected to this article.",
         "type": "string"
       },
       "referencesCount": {
-        "description": "Number of inline citations",
+        "description": "Number of inline citations.",
         "type": "integer"
       },
       "requestedTitle": {
-        "description": "Title input that resolved to this article",
+        "description": "Title input that resolved to this article.",
         "type": "string"
       },
       "requestedTitles": {
-        "description": "All title inputs that resolved here",
+        "description": "All title inputs that resolved here.",
         "type": "array"
       },
       "requestedUrls": {
-        "description": "All URL inputs that resolved here",
+        "description": "All URL inputs that resolved here.",
         "type": "array"
       },
       "revisionId": {
-        "description": "Latest revision ID",
+        "description": "Latest revision ID.",
         "type": "integer"
       },
       "revisionSize": {
-        "description": "Latest revision size in bytes",
+        "description": "Latest revision size in bytes.",
         "type": "integer"
       },
       "scrapedAt": {
-        "description": "ISO 8601 scrape timestamp",
+        "description": "ISO 8601 scrape timestamp.",
         "type": "string"
       },
       "searchQuery": {
-        "description": "First search query that matched this article",
+        "description": "First search query that matched this article.",
         "type": "string"
       },
       "searchRank": {
-        "description": "One-based rank in that search",
+        "description": "One-based rank in that search.",
         "type": "integer"
       },
       "searchSnippet": {
-        "description": "Plain-text search-result snippet",
+        "description": "Plain-text search-result snippet.",
         "type": "string"
       },
       "sections": {
-        "description": "Section outline [{title, level, anchor}]",
+        "description": "Article section outline [{title, level, anchor}] or Wikivoyage guide sections [{heading, content}].",
         "type": "array"
       },
+      "sitelinkCount": {
+        "description": "Total Wikimedia sitelinks on the entity.",
+        "type": "integer"
+      },
+      "sitelinks": {
+        "description": "Wikipedia/Wikimedia sitelink URLs (up to 10).",
+        "type": "array"
+      },
+      "snippet": {
+        "description": "Matched excerpt for US election article records.",
+        "type": "string"
+      },
+      "source": {
+        "description": "Data source that produced the record: wikipedia, wikidata, wikivoyage, wikimediaPageviews, wikiquote, wikisource, wiktionary, wikibooks, wikinews or wikiversity.",
+        "type": "string"
+      },
       "sourceCategory": {
-        "description": "Category that produced this record, if any",
+        "description": "Category that produced this record, if any.",
+        "type": "string"
+      },
+      "sourceUrl": {
+        "description": "Canonical source page or API URL for this record.",
+        "type": "string"
+      },
+      "state": {
+        "description": "Detected US state, when the article names one.",
+        "type": "string"
+      },
+      "statementRank": {
+        "description": "Wikidata statement rank for a claim row: preferred, normal or deprecated.",
         "type": "string"
       },
       "summary": {
-        "description": "Lead-section plain-text extract",
+        "description": "Lead-section plain-text extract or short guide description.",
         "type": "string"
       },
       "thumbnail": {
-        "description": "Lead image thumbnail {source, width, height}",
+        "description": "Lead image thumbnail {source, width, height}.",
         "type": "object"
       },
+      "thumbnailUrl": {
+        "description": "Wikivoyage thumbnail image URL.",
+        "type": "string"
+      },
       "title": {
-        "description": "Canonical article title",
+        "description": "Canonical article, destination or election title.",
+        "type": "string"
+      },
+      "type": {
+        "description": "Wikivoyage article type: city, region, country, continent, itinerary or guide.",
         "type": "string"
       },
       "url": {
-        "description": "Canonical desktop Wikipedia URL",
+        "description": "Canonical desktop article or guide URL.",
         "type": "string"
       },
+      "value": {
+        "description": "Wikidata claim value (string, QID, date, amount object or coordinates).",
+        "type": "string"
+      },
+      "valueType": {
+        "description": "Wikidata datavalue type for a claim row.",
+        "type": "string"
+      },
+      "views": {
+        "description": "Exact view count.",
+        "type": "integer"
+      },
+      "viewsCeil": {
+        "description": "Upper-bound view count estimate for country rankings.",
+        "type": "integer"
+      },
       "wikidataId": {
-        "description": "Linked Wikidata entity ID, e.g. Q937",
+        "description": "Linked Wikidata entity ID, e.g. Q937.",
         "type": "string"
       },
       "wordCount": {
-        "description": "Word count of the best available text",
+        "description": "Word count of the best available text.",
+        "type": "integer"
+      },
+      "year": {
+        "description": "Detected election or ballot-measure year.",
         "type": "integer"
       }
     },
     "type": "object"
   },
-  "title": "Wikipedia Articles",
+  "title": "Wikipedia, Wikidata, Wikivoyage & Pageviews Records",
   "views": {
     "overview": {
       "display": {
         "component": "table",
         "properties": {
+          "article": {
+            "format": "text",
+            "label": "Article"
+          },
+          "date": {
+            "format": "text",
+            "label": "Date"
+          },
           "description": {
             "format": "text",
             "label": "Description"
           },
-          "language": {
+          "label": {
             "format": "text",
-            "label": "Lang"
+            "label": "Label"
           },
-          "pageId": {
-            "format": "number",
-            "label": "Page ID"
+          "recordType": {
+            "format": "text",
+            "label": "Type"
+          },
+          "source": {
+            "format": "text",
+            "label": "Source"
           },
           "title": {
             "format": "text",
@@ -187,20 +384,23 @@
             "format": "link",
             "label": "URL"
           },
-          "wordCount": {
+          "views": {
             "format": "number",
-            "label": "Words"
+            "label": "Views"
           }
         }
       },
-      "title": "Articles",
+      "title": "Records",
       "transformation": {
         "fields": [
+          "source",
+          "recordType",
           "title",
+          "label",
+          "article",
           "description",
-          "language",
-          "wordCount",
-          "pageId",
+          "date",
+          "views",
           "url"
         ]
       }

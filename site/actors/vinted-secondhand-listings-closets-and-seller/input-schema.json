@@ -1,48 +1,130 @@
 {
-  "description": "Search Vinted second-hand fashion across 27 country domains, pull item details, seller closets, profiles, shop data, feedback, brands and categories.",
+  "description": "Search secondhand fashion and gear listings across Vinted (27 country domains), Poshmark, Depop, Mercari, ThredUp, SidelineSwap, GoodBuy Gear, Rebag and Vestiaire Collective. Pull item details, seller closets, profiles, feedback, categories, brands and sold-price comparables.",
   "properties": {
+    "ageGroup": {
+      "default": "any",
+      "description": "Only return GoodBuy Gear items tagged for this age group.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "0-3 months",
+        "3-12 months",
+        "Toddler",
+        "Preschool",
+        "Gradeschool",
+        "10+ years",
+        "Grown-up"
+      ],
+      "enumTitles": [
+        "Any age group",
+        "0-3 months",
+        "3-12 months",
+        "Toddler",
+        "Preschool",
+        "Gradeschool",
+        "10+ years",
+        "Grown-up (parent/maternity items)"
+      ],
+      "prefill": "any",
+      "title": "GoodBuy Gear age group (mode=search)",
+      "type": "string"
+    },
+    "availableOnly": {
+      "default": true,
+      "description": "Keep only currently available Poshmark listings when available.",
+      "editor": "checkbox",
+      "prefill": true,
+      "title": "Available only (Poshmark search)",
+      "type": "boolean"
+    },
     "brandId": {
-      "description": "Numeric brand ID or brand URL. Discover IDs with Search brand registry.",
+      "description": "Numeric Vinted brand ID or brand URL. Discover IDs with Search brand registry.",
       "editor": "textfield",
-      "sectionCaption": "Per-Mode Targets",
       "title": "Brand ID or URL (mode=byBrand)",
       "type": "string"
     },
     "brandIds": {
       "default": [],
-      "description": "Numeric brand IDs, e.g. [53] for Nike.",
+      "description": "Numeric Vinted brand IDs, e.g. [53] for Nike.",
       "editor": "stringList",
       "prefill": [],
-      "sectionCaption": "Search Filters",
-      "title": "Brand IDs filter (mode=search)",
+      "title": "Vinted brand IDs filter (mode=search)",
       "type": "array"
     },
     "brandKeyword": {
       "description": "Keyword to search the Vinted brand registry.",
       "editor": "textfield",
-      "sectionCaption": "Per-Mode Targets",
       "title": "Brand keyword (mode=byBrandSearch)",
       "type": "string"
     },
+    "brands": {
+      "default": [],
+      "description": "Brand names or slugs to filter or browse across sources (e.g. Nike, Levi's, Gucci). Vinted uses numeric brandIds instead.",
+      "editor": "stringList",
+      "prefill": [],
+      "sectionCaption": "Search Filters",
+      "title": "Brand names / slugs (search / byBrand)",
+      "type": "array"
+    },
     "catalogId": {
-      "description": "Numeric category ID or /catalog/<id>-slug URL.",
+      "description": "Numeric Vinted category ID or /catalog/<id>-slug URL.",
       "editor": "textfield",
-      "sectionCaption": "Per-Mode Targets",
       "title": "Catalog ID or URL (mode=byCatalog)",
       "type": "string"
     },
     "catalogIds": {
       "default": [],
-      "description": "Numeric category IDs, e.g. [1904] for Women.",
+      "description": "Numeric Vinted category IDs, e.g. [1904] for Women.",
       "editor": "stringList",
       "prefill": [],
-      "sectionCaption": "Search Filters",
-      "title": "Catalog IDs filter (mode=search)",
+      "title": "Vinted catalog IDs filter (mode=search)",
       "type": "array"
+    },
+    "category": {
+      "description": "Source category slug or name: GoodBuy Gear collection slug, Poshmark category slug, ThredUp category name, Rebag collection (all-bags, all-jewelry, all-watches, all-shoes, all-accessories, all-apparel) or Vestiaire category slug (e.g. women-bags).",
+      "editor": "textfield",
+      "title": "Category / slug (mode=byCategory / search)",
+      "type": "string"
+    },
+    "categoryId": {
+      "description": "Mercari top-level category ID used by byCategory mode.",
+      "editor": "select",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "8",
+        "10",
+        "1305",
+        "1313",
+        "1318",
+        "1320",
+        "1322"
+      ],
+      "enumTitles": [
+        "Category 1",
+        "Category 2",
+        "Category 3",
+        "Category 4",
+        "Category 5",
+        "Category 6",
+        "Category 8",
+        "Category 10",
+        "Category 1305",
+        "Category 1313",
+        "Category 1318",
+        "Category 1320",
+        "Category 1322"
+      ],
+      "title": "Mercari category ID (mode=byCategory)",
+      "type": "string"
     },
     "color": {
       "default": "any",
-      "description": "Single colour filter. Choose any to leave it unfiltered.",
+      "description": "Single Vinted colour filter. Choose any to leave it unfiltered.",
       "editor": "select",
       "enum": [
         "any",
@@ -109,13 +191,12 @@
         "Clear"
       ],
       "prefill": "any",
-      "sectionCaption": "Search Filters",
-      "title": "Color filter (mode=search)",
+      "title": "Vinted color filter (mode=search)",
       "type": "string"
     },
     "condition": {
       "default": "any",
-      "description": "Vinted condition. Choose any to leave it unfiltered.",
+      "description": "Listing condition. Vinted, GoodBuy Gear, SidelineSwap, ThredUp, Rebag and Vestiaire Collective use different grade names; the values are mapped to the selected source.",
       "editor": "select",
       "enum": [
         "any",
@@ -123,7 +204,23 @@
         "new_without_tags",
         "very_good",
         "good",
-        "satisfactory"
+        "satisfactory",
+        "Brand New",
+        "Unopened & Overstock",
+        "Barely Used",
+        "Gently Used",
+        "Loved",
+        "Open Box",
+        "new",
+        "used",
+        "Never Worn",
+        "Excellent",
+        "Very Good",
+        "Great",
+        "Fair",
+        "Outlet",
+        "never_worn",
+        "fair"
       ],
       "enumTitles": [
         "Any condition",
@@ -131,23 +228,37 @@
         "New without tags",
         "Very good",
         "Good",
-        "Satisfactory"
+        "Satisfactory",
+        "GoodBuy Gear — Brand New",
+        "GoodBuy Gear — Unopened & Overstock",
+        "GoodBuy Gear — Barely Used",
+        "GoodBuy Gear — Gently Used",
+        "GoodBuy Gear — Loved",
+        "GoodBuy Gear — Open Box",
+        "SidelineSwap — New",
+        "SidelineSwap — Used",
+        "Rebag — Never Worn",
+        "Rebag — Excellent",
+        "Rebag — Very Good",
+        "Rebag — Great",
+        "Rebag — Fair",
+        "Rebag — Outlet",
+        "Vestiaire — Never worn",
+        "Vestiaire — Fair"
       ],
       "prefill": "any",
-      "sectionCaption": "Search Filters",
       "title": "Condition filter (mode=search)",
       "type": "string"
     },
     "containsKeyword": {
       "description": "Drop items whose title or description does not contain this keyword (case-insensitive). Without item details only the title is searched.",
       "editor": "textfield",
-      "sectionCaption": "Enrichment & Limits",
       "title": "Title or description contains keyword",
       "type": "string"
     },
     "country": {
       "default": "com",
-      "description": "Vinted market to query. The market controls currency, language and local inventory.",
+      "description": "Vinted market to query (27 Vinted country domains). Controls currency, language and local inventory; only used when source=vinted.",
       "editor": "select",
       "enum": [
         "com",
@@ -208,8 +319,7 @@
         "Australia (vinted.com.au, AUD)"
       ],
       "prefill": "com",
-      "sectionCaption": "Mode & Market",
-      "title": "Country / market",
+      "title": "Vinted country / market",
       "type": "string"
     },
     "deepSearch": {
@@ -221,9 +331,44 @@
       "title": "Deep search past 960 results",
       "type": "boolean"
     },
+    "department": {
+      "default": [],
+      "description": "Restrict a Poshmark search to one or more departments (Women, Men, Kids, Home, Pets, Electronics).",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "Women",
+          "Men",
+          "Kids",
+          "Home",
+          "Pets",
+          "Electronics"
+        ],
+        "enumTitles": [
+          "Women",
+          "Men",
+          "Kids",
+          "Home",
+          "Pets",
+          "Electronics"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Departments (Poshmark)",
+      "type": "array"
+    },
+    "discountedOnly": {
+      "default": false,
+      "description": "Keep only Depop listings with an active discount.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Discounted only (Depop)",
+      "type": "boolean"
+    },
     "feedbackType": {
       "default": "all",
-      "description": "All reviews, member-written reviews, or Vinted's automatic sale-completion entries.",
+      "description": "All reviews, member-written reviews, or Vinted’s automatic sale-completion entries.",
       "editor": "select",
       "enum": [
         "all",
@@ -236,60 +381,128 @@
         "Automatic system feedback"
       ],
       "prefill": "all",
-      "sectionCaption": "Enrichment & Limits",
       "title": "Feedback type (mode=byUserFeedbacks)",
       "type": "string"
     },
-    "includeItemDetails": {
+    "inStockOnly": {
       "default": false,
-      "description": "Open each item page for description, colour, material, category, condition ID, upload age, all photos and seller rating. One extra request per item.",
+      "description": "Keep only GoodBuy Gear listings that are currently in stock.",
       "editor": "checkbox",
       "prefill": false,
-      "sectionCaption": "Enrichment & Limits",
+      "title": "In stock only (GoodBuy Gear)",
+      "type": "boolean"
+    },
+    "includeItemDetails": {
+      "default": false,
+      "description": "Open each item page for description, colour, material, category, condition ID, upload age, all photos and seller rating (Vinted), or enriched product details on Vestiaire/SidelineSwap where supported. One extra request per item.",
+      "editor": "checkbox",
+      "prefill": false,
       "title": "Include item details",
+      "type": "boolean"
+    },
+    "includeSellerListings": {
+      "default": true,
+      "description": "Include a seller’s active listings after their profile record (Mercari).",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Include seller listings (mode=byUser)",
+      "type": "boolean"
+    },
+    "includeSellerProfile": {
+      "default": true,
+      "description": "Emit the seller profile record before the seller’s listings (Mercari/Poshmark/Depop).",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Include seller profile record (mode=byUser)",
       "type": "boolean"
     },
     "includeSellerStats": {
       "default": false,
-      "description": "Add seller rating, feedback count, item/sold counts, followers and shop identity (one profile request per distinct seller).",
+      "description": "Add seller rating, feedback count, item/sold counts, followers and shop identity (one profile request per distinct seller on Vinted).",
       "editor": "checkbox",
       "prefill": false,
-      "sectionCaption": "Enrichment & Limits",
       "title": "Include seller stats / shop",
       "type": "boolean"
     },
-    "materialIds": {
+    "itemIds": {
       "default": [],
-      "description": "Numeric material IDs from Vinted's Material facet (e.g. 44 = Cotton).",
+      "description": "Mercari item IDs, SidelineSwap item IDs, ThredUp item numbers or Rebag product slugs, depending on the selected source.",
       "editor": "stringList",
       "prefill": [],
-      "sectionCaption": "Search Filters",
-      "title": "Material IDs filter (mode=search)",
+      "title": "Item IDs / numbers (mode=byItem)",
+      "type": "array"
+    },
+    "itemStatus": {
+      "default": "all",
+      "description": "Mercari listing status filter (anonymous public search returns on-sale listings; sold requires login and is not exposed).",
+      "editor": "select",
+      "enum": [
+        "all",
+        "on_sale"
+      ],
+      "enumTitles": [
+        "All listings",
+        "On sale"
+      ],
+      "prefill": "all",
+      "title": "Listing status (Mercari)",
+      "type": "string"
+    },
+    "market": {
+      "default": "US",
+      "description": "Vestiaire Collective storefront used for prices and availability; only used when source=vestiaireCollective.",
+      "editor": "select",
+      "enum": [
+        "US",
+        "GB",
+        "AU",
+        "FR",
+        "DE",
+        "IT",
+        "ES"
+      ],
+      "enumTitles": [
+        "United States (USD)",
+        "United Kingdom (GBP)",
+        "Australia (AUD)",
+        "France (EUR)",
+        "Germany (EUR)",
+        "Italy (EUR)",
+        "Spain (EUR)"
+      ],
+      "prefill": "US",
+      "title": "Vestiaire market",
+      "type": "string"
+    },
+    "materialIds": {
+      "default": [],
+      "description": "Numeric material IDs from Vinted’s Material facet (e.g. 44 = Cotton).",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Vinted material IDs filter (mode=search)",
       "type": "array"
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records. Values above 960 need deep search.",
+      "description": "Hard cap on emitted records. Values above 960 need deep search on Vinted.",
       "editor": "number",
       "maximum": 5000,
       "minimum": 1,
       "prefill": 1,
-      "sectionCaption": "Enrichment & Limits",
       "title": "Max items",
       "type": "integer"
     },
     "minRating": {
-      "description": "Drop items whose seller rating is below this value (0–5). Items without a rating pass through. Automatically enables seller stats.",
+      "description": "Drop items whose seller rating is below this value (0–5). Items without a rating pass through. Automatically enables seller stats on Vinted.",
       "editor": "number",
       "maximum": 5,
       "minimum": 0,
-      "sectionCaption": "Enrichment & Limits",
       "title": "Minimum seller rating",
       "type": "number"
     },
     "mode": {
       "default": "search",
-      "description": "search: keyword/filters → items. byUrl: explicit Vinted item, member, brand, catalog or search URLs. byUser: profile + closet. byBrand / byCatalog: listings for a brand or category. byBrandSearch: brand registry. byUserFeedbacks: seller reviews.",
+      "description": "What to scrape. Supported modes vary by source: search and byUrl on all listing sources; byUser (seller closet), byBrand, byCategory, byItem, byCatalog, byBrandSearch, byUserFeedbacks, trending and listCategories where the marketplace supports them.",
       "editor": "select",
       "enum": [
         "search",
@@ -298,101 +511,260 @@
         "byBrand",
         "byCatalog",
         "byBrandSearch",
-        "byUserFeedbacks"
+        "byUserFeedbacks",
+        "byCategory",
+        "byItem",
+        "trending",
+        "listCategories",
+        "searchListings",
+        "bySeller",
+        "byIds",
+        "searchProducts",
+        "getBySlug"
       ],
       "enumTitles": [
-        "Search items (keyword + filters)",
-        "By URL (item / member / brand / catalog / search)",
-        "By user (profile + closet)",
-        "By brand (items)",
-        "By catalog (category items)",
-        "Search brand registry",
-        "By user feedbacks (seller reviews)"
+        "Search listings (keyword + filters)",
+        "By URL (item / seller / brand / category / search URLs)",
+        "By user / seller (profile + closet listings)",
+        "By brand (brand listings)",
+        "By catalog (Vinted category ID/URL)",
+        "Search brand registry (Vinted)",
+        "Seller feedback history (Vinted)",
+        "Browse by category",
+        "Look up items by ID, slug or item number",
+        "Trending listings (SidelineSwap)",
+        "List categories (GoodBuy Gear)",
+        "Search listings (legacy MPD alias)",
+        "By seller (legacy MPD alias)",
+        "By IDs (legacy SidelineSwap alias)",
+        "Search products (legacy Rebag alias)",
+        "Get by slug (legacy Rebag alias)"
       ],
       "prefill": "search",
-      "sectionCaption": "Mode & Market",
       "title": "Scrape mode",
       "type": "string"
     },
+    "nwtOnly": {
+      "default": false,
+      "description": "Keep only Poshmark listings marked New With Tags.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "New with tags only (Poshmark)",
+      "type": "boolean"
+    },
     "order": {
       "default": "relevance",
-      "description": "Result ordering for item searches.",
+      "description": "Result ordering. Mapped to each marketplace’s native sort values; unsupported orders fall back to relevance.",
       "editor": "select",
       "enum": [
         "relevance",
         "newest_first",
         "price_low_to_high",
-        "price_high_to_low"
+        "price_high_to_low",
+        "popular",
+        "ending_soon",
+        "last_updated",
+        "best_sellers"
       ],
       "enumTitles": [
         "Relevance",
         "Newest first",
         "Price: low to high",
-        "Price: high to low"
+        "Price: high to low",
+        "Popular",
+        "Ending soon",
+        "Last updated",
+        "Best sellers"
       ],
       "prefill": "relevance",
-      "sectionCaption": "Search Inputs",
-      "title": "Sort order (mode=search / byBrand / byCatalog)",
+      "title": "Sort order",
       "type": "string"
     },
     "priceFrom": {
-      "description": "Minimum price in the market's local currency.",
+      "description": "Minimum price in the market’s local currency. Sources that use USD (GoodBuy Gear, Mercari, Poshmark, SidelineSwap, Rebag) interpret it in USD.",
       "editor": "number",
       "maximum": 1000000,
       "minimum": 0,
-      "sectionCaption": "Search Filters",
       "title": "Min price (mode=search)",
       "type": "integer"
     },
     "priceTo": {
-      "description": "Maximum price in the market's local currency.",
+      "description": "Maximum price in the market’s local currency. Sources that use USD interpret it in USD.",
       "editor": "number",
       "maximum": 1000000,
       "minimum": 0,
-      "sectionCaption": "Search Filters",
       "title": "Max price (mode=search)",
       "type": "integer"
     },
     "searchText": {
-      "default": "",
-      "description": "Free-text keyword. Leave empty with a brand/category filter to browse. A bare run defaults to adidas.",
+      "description": "Free-text keyword or phrase searched on the selected source. Leave empty with a brand/category filter to browse. A bare Vinted run defaults to adidas.",
       "editor": "textfield",
       "prefill": "adidas",
-      "sectionCaption": "Search Inputs",
-      "title": "Search query (mode=search)",
+      "title": "Search query",
       "type": "string"
+    },
+    "sellerCountries": {
+      "default": [],
+      "description": "Optional ISO-3166 alpha-2 seller country codes, e.g. [\"FR\",\"IT\",\"US\"].",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Seller countries (Vestiaire Collective)",
+      "type": "array"
+    },
+    "sellerIds": {
+      "default": [],
+      "description": "Mercari numeric seller IDs; accepts multiple sellers.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Mercari seller IDs (mode=byUser)",
+      "type": "array"
     },
     "sizeIds": {
       "default": [],
       "description": "Numeric Vinted size IDs. Use the size facet shown on a Vinted search URL.",
       "editor": "stringList",
       "prefill": [],
-      "sectionCaption": "Search Filters",
-      "title": "Size IDs filter (mode=search)",
+      "title": "Vinted size IDs filter (mode=search)",
       "type": "array"
+    },
+    "soldOnly": {
+      "default": false,
+      "description": "Fetch sold listings for completed-price comparables (Vestiaire Collective).",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Sold items only (Vestiaire Collective)",
+      "type": "boolean"
+    },
+    "source": {
+      "description": "Marketplace to scrape. Each source keeps its own modes, filters and record fields; every record carries a `source` field. Defaults to Vinted when omitted.",
+      "editor": "select",
+      "enum": [
+        "vinted",
+        "goodbuygear",
+        "mercari",
+        "poshmark",
+        "depop",
+        "sidelineswap",
+        "rebag",
+        "vestiaireCollective"
+      ],
+      "enumTitles": [
+        "Vinted",
+        "GoodBuy Gear",
+        "Mercari",
+        "Poshmark",
+        "Depop",
+        "SidelineSwap",
+        "Rebag",
+        "Vestiaire Collective"
+      ],
+      "prefill": "vinted",
+      "sectionCaption": "Source & Mode",
+      "title": "Source marketplace",
+      "type": "string"
+    },
+    "sport": {
+      "description": "Sport category to browse on SidelineSwap.",
+      "editor": "select",
+      "enum": [
+        "football",
+        "baseball",
+        "basketball",
+        "hockey",
+        "soccer",
+        "golf",
+        "lacrosse",
+        "womens-lacrosse",
+        "softball",
+        "tennis-racquet-sports",
+        "skiing",
+        "snowboarding",
+        "bikes",
+        "fishing",
+        "fitness",
+        "motocross",
+        "paintball",
+        "skateboarding",
+        "disc-golf",
+        "figure-skating",
+        "field-hockey-category",
+        "hike-camp",
+        "inline-roller",
+        "memorabilia",
+        "other-others",
+        "snowshoe",
+        "surf-wake-water",
+        "wrestling",
+        "electronics-gaming-esports",
+        "apparel",
+        "footwear",
+        "equestrian"
+      ],
+      "enumTitles": [
+        "Football",
+        "Baseball",
+        "Basketball",
+        "Hockey",
+        "Soccer",
+        "Golf",
+        "Lacrosse",
+        "Women's Lacrosse",
+        "Softball",
+        "Tennis & Racquet Sports",
+        "Skiing",
+        "Snowboarding",
+        "Bikes",
+        "Fishing",
+        "Fitness",
+        "Motocross",
+        "Paintball",
+        "Skateboarding",
+        "Disc Golf",
+        "Figure Skating",
+        "Field Hockey",
+        "Hike & Camp",
+        "Inline & Roller",
+        "Memorabilia",
+        "Other Sports",
+        "Snowshoe",
+        "Surf, Wake & Water",
+        "Wrestling",
+        "Electronics, Gaming & Esports",
+        "Apparel",
+        "Footwear",
+        "Equestrian"
+      ],
+      "title": "SidelineSwap sport (mode=byCategory)",
+      "type": "string"
     },
     "urls": {
       "default": [],
-      "description": "Item, member, brand, catalog or filtered search URLs. Mixed country domains are supported.",
+      "description": "Item, seller, brand, category or filtered-search URLs. Mixed Vinted country domains are supported; other sources accept their own listing URLs.",
       "editor": "stringList",
       "prefill": [],
       "sectionCaption": "Per-Mode Targets",
-      "title": "Vinted URLs (mode=byUrl)",
+      "title": "URLs (mode=byUrl)",
       "type": "array"
     },
     "userId": {
-      "description": "Numeric Vinted user ID, username, or member URL.",
+      "description": "Numeric user ID, username or member/profile URL. For Mercari/Poshmark/Depop seller modes a single user ID can also be used here.",
       "editor": "textfield",
-      "sectionCaption": "Per-Mode Targets",
       "title": "User ID, username or URL (mode=byUser / byUserFeedbacks)",
       "type": "string"
+    },
+    "usernames": {
+      "default": [],
+      "description": "Poshmark or Depop seller usernames; accepts multiple sellers.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Seller usernames (mode=byUser)",
+      "type": "array"
     }
   },
   "required": [
-    "mode",
-    "country"
+    "mode"
   ],
   "schemaVersion": 1,
-  "title": "Vinted Scraper Input",
+  "title": "Multi-Marketplace Resale Listings Scraper Input",
   "type": "object"
 }

@@ -1,15 +1,199 @@
 {
-  "description": "Search the General Chiropractic Council (GCC) public register by name, town or postcode, look up exact registration numbers, or browse the full register.",
+  "description": "Search UK healthcare regulator registers (GCC chiropractors, GDC dentists and DCPs, HCPC health professionals, GPhC pharmacists and pharmacies, GOsC osteopaths, GOC opticians) plus Ontario's RCDSO dentist and dental-facility register. Choose a source or paste profile URLs, search by name/location/type, or look up exact registration numbers.",
   "properties": {
+    "address": {
+      "description": "Street address filter for RCDSO dentist or facility searches (partial matches work).",
+      "editor": "textfield",
+      "title": "Street address",
+      "type": "string"
+    },
+    "addresses": {
+      "default": [],
+      "description": "Optional list of address or town text filters for GOC registrant searches; each value runs its own query and results are merged. Takes priority over `location` when set.",
+      "editor": "stringList",
+      "title": "Address values",
+      "type": "array"
+    },
+    "annotationFilter": {
+      "default": "",
+      "description": "Only return GPhC pharmacists holding this prescribing annotation (pharmacist searches).",
+      "editor": "select",
+      "enum": [
+        "",
+        "INDPRESC",
+        "SUPPRESC"
+      ],
+      "enumTitles": [
+        "(none)",
+        "Independent Prescriber",
+        "Supplementary Prescriber"
+      ],
+      "title": "Pharmacist annotation",
+      "type": "string"
+    },
+    "companyNames": {
+      "default": [],
+      "description": "Optional list of optical-business names for GOC business searches; each value runs its own query and results are merged. Takes priority over `facilityName` when set.",
+      "editor": "stringList",
+      "title": "Business names list",
+      "type": "array"
+    },
+    "concernType": {
+      "default": "",
+      "description": "Restrict RCDSO dentist searches to a category of public concern, complaint outcome or discipline finding.",
+      "editor": "select",
+      "enum": [
+        "",
+        "PENDALLEG",
+        "COMPRESUL",
+        "FINDMISCOND",
+        "PENDFITPRACT",
+        "FINDINCAPACITY",
+        "TCL",
+        "SUSPREV",
+        "NEGLMALP",
+        "COURTFIND",
+        "SAINDREV",
+        "INTORD"
+      ],
+      "enumTitles": [
+        "(any / no concern filter)",
+        "Pending Discipline",
+        "Complaint/Report Results",
+        "Discipline Results",
+        "Pending Fitness to Practise",
+        "Fitness to Practise Results",
+        "Terms, Conditions, Limitations",
+        "Suspension/Revocation",
+        "Negligence/Malpractice Findings",
+        "Criminal Proceedings",
+        "Sedation and Anesthesia Deficiencies",
+        "Interim Order"
+      ],
+      "title": "Concern or discipline type (RCDSO)",
+      "type": "string"
+    },
+    "dcpTitle": {
+      "default": "",
+      "description": "Restrict GDC results to registrants holding this Dental Care Professional title.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Clinical Dental Technician",
+        "Dental Hygienist",
+        "Dental Nurse",
+        "Dental Technician",
+        "Dental Therapist",
+        "Orthodontic Therapist"
+      ],
+      "enumTitles": [
+        "Any DCP title",
+        "Clinical Dental Technician",
+        "Dental Hygienist",
+        "Dental Nurse",
+        "Dental Technician",
+        "Dental Therapist",
+        "Orthodontic Therapist"
+      ],
+      "title": "DCP title",
+      "type": "string"
+    },
+    "disabilityAccess": {
+      "default": false,
+      "description": "Only return GOsC osteopaths whose practice reports disabled access (partial access counts as access).",
+      "prefill": false,
+      "title": "Requires disabled access (GOsC)",
+      "type": "boolean"
+    },
+    "district": {
+      "default": "",
+      "description": "Restrict RCDSO dentist searches to one of the 12 designated electoral districts.",
+      "editor": "select",
+      "enum": [
+        "",
+        "District 1",
+        "District 2",
+        "District 3",
+        "District 4",
+        "District 5",
+        "District 6",
+        "District 7",
+        "District 8",
+        "District 9",
+        "District 10",
+        "District 11",
+        "District 12"
+      ],
+      "enumTitles": [
+        "(any district)",
+        "District 1",
+        "District 2",
+        "District 3",
+        "District 4",
+        "District 5",
+        "District 6",
+        "District 7",
+        "District 8",
+        "District 9",
+        "District 10",
+        "District 11",
+        "District 12"
+      ],
+      "title": "Electoral district (RCDSO)",
+      "type": "string"
+    },
+    "facilityName": {
+      "description": "Name of an RCDSO dental facility or a GOC optical business; partial matches work. Leave empty to skip.",
+      "editor": "textfield",
+      "title": "Facility or business name",
+      "type": "string"
+    },
+    "facilityType": {
+      "default": "",
+      "description": "Restrict RCDSO facility searches to facilities holding this type of permit.",
+      "editor": "select",
+      "enum": [
+        "",
+        "SAFP",
+        "DCTS"
+      ],
+      "enumTitles": [
+        "(any permit type)",
+        "Sedation & Anesthesia Facility Permit",
+        "CT Scanner Facility Permit"
+      ],
+      "title": "Facility permit type (RCDSO)",
+      "type": "string"
+    },
     "fetchDetails": {
       "default": true,
-      "description": "Open each matching profile to collect gender, first-registered date, qualification, full practices, contacts, and regulatory actions. Turn off for a faster name/registration/status list.",
+      "description": "Open each matching profile for full detail enrichment (contacts, practices, certificates, permit details, inspection links, etc.). Turn off for faster list-level runs; some sources always need their detail page to emit a record, and GOC full-register business exports are list-only.",
       "prefill": false,
       "title": "Fetch full detail pages",
       "type": "boolean"
     },
+    "firstName": {
+      "description": "First or given name. Used by GDC, GPhC, GOsC (contains filter) and GOC (forename contains filter).",
+      "editor": "textfield",
+      "title": "First name",
+      "type": "string"
+    },
+    "firstNameSoundsLike": {
+      "default": false,
+      "description": "Use phonetic matching on the GDC forename to catch spelling variants such as Steven/Stephen.",
+      "prefill": false,
+      "title": "First name sounds like (GDC)",
+      "type": "boolean"
+    },
+    "fuzzyMatch": {
+      "default": false,
+      "description": "Enable the GPhC register's phonetic \"not sure of the spelling\" match for pharmacist, technician or premises name searches.",
+      "prefill": false,
+      "title": "Fuzzy name match (GPhC)",
+      "type": "boolean"
+    },
     "gender": {
-      "description": "Only return chiropractors of this gender. Gender is not published for removed or interim-suspended records.",
+      "description": "Only return GCC chiropractors of this gender. Gender is not published for removed or interim-suspended GCC records.",
       "editor": "select",
       "enum": [
         "Male",
@@ -22,30 +206,52 @@
       "title": "Gender",
       "type": "string"
     },
+    "homeVisit": {
+      "default": false,
+      "description": "Only return GOsC osteopaths whose practice reports home visits.",
+      "prefill": false,
+      "title": "Offers home visits (GOsC)",
+      "type": "boolean"
+    },
+    "includeErasedRegistrants": {
+      "default": false,
+      "description": "Also include GDC registrants who have been erased or removed from the register.",
+      "prefill": false,
+      "title": "Include erased registrants (GDC)",
+      "type": "boolean"
+    },
     "includeNonPractising": {
       "default": false,
-      "description": "Include chiropractors who are registered but not currently practising in the UK.",
+      "description": "Include GCC chiropractors who are registered but not currently practising in the UK.",
       "prefill": false,
-      "title": "Include non-practising",
+      "title": "Include non-practising (GCC)",
       "type": "boolean"
     },
     "includeRemovedSuspended": {
       "default": false,
-      "description": "Include chiropractors who have been removed from the register or are suspended.",
+      "description": "Include GCC chiropractors who have been removed from the register or are suspended.",
       "prefill": false,
-      "title": "Include removed and suspended",
+      "title": "Include removed and suspended (GCC)",
       "type": "boolean"
     },
     "location": {
-      "description": "Town, city, or UK postcode such as `Manchester`, `Edinburgh`, or `CF10 1EP`. Results are nearest-first within the site's 30-mile radius.",
+      "description": "Place filter: GCC town, city or UK postcode (nearest-first); GDC town; RCDSO city; HCPC practice town contains; GPhC premises town or postcode; GOsC town/county/country or postcode; GOC address/town contains. For GOC multiple values use `addresses`.",
       "editor": "textfield",
-      "title": "Town or postcode (mode=search)",
+      "title": "Location",
       "type": "string"
+    },
+    "maxDetailedItems": {
+      "default": 2000,
+      "description": "Only used by GOC when fetchDetails is on: the first N records are enriched and the rest are emitted list-only. Keep modest on large runs.",
+      "maximum": 3000,
+      "minimum": 1,
+      "title": "Maximum detailed records (GOC)",
+      "type": "integer"
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records.",
-      "maximum": 5000,
+      "description": "Hard cap on emitted records. Each register has its own lower or higher internal cap, and the actor clamps accordingly.",
+      "maximum": 10000,
       "minimum": 1,
       "prefill": 3,
       "title": "Max items",
@@ -53,65 +259,264 @@
     },
     "mode": {
       "default": "search",
-      "description": "Choose how to query the register.",
+      "description": "How to query the register. `search` searches by name, location, profession or type filters; `byRegistrationNumbers` looks up exact registration numbers or profile URLs; `fullRegister` browses the whole register where the source allows it (for GOC it exports the full optical-business list); `facilitySearch` searches RCDSO dental facilities or GOC optical businesses. Legacy mode names accepted for older tasks map to these automatically.",
       "editor": "select",
       "enum": [
         "search",
+        "byRegistrationNumbers",
+        "fullRegister",
+        "facilitySearch",
         "byRegistrationNumber",
-        "fullRegister"
+        "byName",
+        "registrant",
+        "bodyCorporate",
+        "byGocNumber",
+        "allBusinesses"
       ],
       "enumTitles": [
-        "Search by name or location",
+        "Search the register",
         "Look up exact registration numbers",
-        "Browse the full register"
+        "Browse the full register",
+        "Search facilities or businesses",
+        "Legacy alias: look up exact registration numbers (GCC)",
+        "Legacy alias: search by name (GPhC)",
+        "Legacy alias: search registrants (GOC)",
+        "Legacy alias: search businesses (GOC)",
+        "Legacy alias: look up GOC numbers",
+        "Legacy alias: full business register (GOC)"
       ],
       "prefill": "search",
       "title": "Mode",
       "type": "string"
     },
     "name": {
-      "description": "Full or partial name, e.g. `Smith` or `Julia Smith`. Use at least 3 characters. When combined with a location, the name is applied as a filter inside that area.",
+      "description": "Person name to search: GCC chiropractor name, RCDSO dentist name (partial matches work), HCPC surname or full name, GOsC exact surname or GOC surname. For GDC and GPhC structured searches use `firstName` and `surname`.",
       "editor": "textfield",
       "prefill": "Smith",
-      "title": "Chiropractor name (mode=search)",
+      "title": "Name",
+      "type": "string"
+    },
+    "permitType": {
+      "default": "",
+      "description": "Restrict RCDSO facility results to a permit sub-type. Sedation sub-types apply only to SAFP and CT Scanner sub-types only to DCTS; mismatched combinations are ignored.",
+      "editor": "select",
+      "enum": [
+        "",
+        "TA",
+        "TB",
+        "TC",
+        "CF",
+        "DV"
+      ],
+      "enumTitles": [
+        "(any)",
+        "Sedation & Anesthesia: Type A",
+        "Sedation & Anesthesia: Type B",
+        "Sedation & Anesthesia: Type A and B",
+        "CT Scanner: Craniofacial",
+        "CT Scanner: Dentoalveolar"
+      ],
+      "title": "Permit sub-type (RCDSO)",
+      "type": "string"
+    },
+    "phone": {
+      "description": "Practice or facility phone number filter for RCDSO searches (any format, e.g. `416` or `416-555-1234`).",
+      "editor": "textfield",
+      "title": "Phone number",
       "type": "string"
     },
     "postcode": {
-      "description": "UK postcode such as `SW1A 1AA`. Results are returned nearest-first within the site's 30-mile radius.",
+      "description": "UK postcode, e.g. `SW1A 1AA`. Used by GCC for nearest-first location results (30-mile radius), by GOsC as a location when `location` is empty, and by GOC with `radius`/`radiusMiles` for distance searches.",
       "editor": "textfield",
-      "title": "Near postcode (mode=search)",
+      "title": "Postcode",
+      "type": "string"
+    },
+    "practiceName": {
+      "description": "Name of a dental practice or clinic. Partial matches work. Leave empty to skip.",
+      "editor": "textfield",
+      "title": "Practice name (RCDSO)",
+      "type": "string"
+    },
+    "practisingStatus": {
+      "default": "",
+      "description": "Optional exact GOsC status filter. Leave at the empty option to keep every status.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Fully Registered",
+        "Non Practising",
+        "Practising Overseas",
+        "Suspended",
+        "Conditions of Practice",
+        "Undertaking"
+      ],
+      "enumTitles": [
+        "Any status",
+        "Fully Registered",
+        "Non Practising",
+        "Practising Overseas",
+        "Suspended",
+        "Conditions of Practice",
+        "Undertaking"
+      ],
+      "title": "GOsC practising status",
+      "type": "string"
+    },
+    "premisesName": {
+      "description": "Pharmacy or training-site name, e.g. `Boots`, `Superdrug`. Use `*` alone to browse all premises in a sector.",
+      "editor": "textfield",
+      "title": "Premises name (GPhC)",
+      "type": "string"
+    },
+    "profession": {
+      "default": "PH",
+      "description": "HCPC-regulated profession to search within (mode=search, source=hcpc). Required for a name search because the HCPC register returns zero results without a profession.",
+      "editor": "select",
+      "enum": [
+        "AS",
+        "BS",
+        "CH",
+        "CS",
+        "DT",
+        "HAD",
+        "OT",
+        "ODP",
+        "OR",
+        "PA",
+        "PH",
+        "PYL",
+        "PO",
+        "RA",
+        "SL"
+      ],
+      "enumTitles": [
+        "Arts therapist",
+        "Biomedical scientist",
+        "Chiropodist / podiatrist",
+        "Clinical scientist",
+        "Dietitian",
+        "Hearing aid dispenser",
+        "Occupational therapist",
+        "Operating department practitioner",
+        "Orthoptist",
+        "Paramedic",
+        "Physiotherapist",
+        "Practitioner psychologist",
+        "Prosthetist / orthotist",
+        "Radiographer",
+        "Speech and language therapist"
+      ],
+      "title": "HCPC profession",
       "type": "string"
     },
     "qualificationContains": {
-      "description": "Case-insensitive text filter on the qualification, e.g. `AECC`, `McTimoney`, or `Doctor of Chiropractic`.",
+      "description": "Case-insensitive text filter on the published qualification(s). Used by GCC (e.g. `AECC`, `McTimoney`) and GOsC (e.g. `Ost`, `DO`).",
       "editor": "textfield",
       "title": "Qualification contains",
       "type": "string"
     },
+    "radius": {
+      "default": "10mi",
+      "description": "Search radius for GOsC postcode/outcode searches. GOC distance searches use `radiusMiles`.",
+      "editor": "select",
+      "enum": [
+        "5mi",
+        "10mi",
+        "25mi",
+        "50mi"
+      ],
+      "enumTitles": [
+        "Within 5 miles",
+        "Within 10 miles",
+        "Within 25 miles",
+        "Within 50 miles"
+      ],
+      "title": "Distance radius",
+      "type": "string"
+    },
+    "radiusMiles": {
+      "default": 50,
+      "description": "Distance in miles from the postcode for GOC registrant or business searches (1-100).",
+      "maximum": 100,
+      "minimum": 1,
+      "title": "Distance radius in miles (GOC)",
+      "type": "integer"
+    },
+    "registerType": {
+      "default": "all",
+      "description": "Register category: GDC register (all, dentists, specialistLists, dcp, temporary/visiting registrants), GPhC register (pharmacist, pharmacyTechnician, pharmacy, trainingSite), or GOC registrant category (Optometrist, Dispensing Optician, students and combined student types). For GPhC the default falls back to pharmacist; for GOC an unmatched value means any.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "dentists",
+        "specialistLists",
+        "dcp",
+        "temporaryRegistrantDentist",
+        "visitingPractitionerDentist",
+        "visitingPractitionerDcp",
+        "pharmacist",
+        "pharmacyTechnician",
+        "pharmacy",
+        "trainingSite",
+        "Optometrist",
+        "Dispensing Optician",
+        "Student Optometrist",
+        "Student Dispensing Optician",
+        "Dispensing Optician, Student Optometrist",
+        "Student Dispensing Optician, Student Optometrist"
+      ],
+      "enumTitles": [
+        "All GDC registers",
+        "Dentists",
+        "Specialist Lists",
+        "DCP Register (Dental Care Professionals)",
+        "Temporary Registrant Dentist",
+        "Visiting Practitioners: Dentist",
+        "Visiting Practitioners: Dental Care Professional",
+        "Pharmacist",
+        "Pharmacy technician",
+        "Pharmacy (premises)",
+        "Training site",
+        "Optometrist",
+        "Dispensing Optician",
+        "Student Optometrist",
+        "Student Dispensing Optician",
+        "Dispensing Optician + Student Optometrist",
+        "Student Dispensing Optician + Student Optometrist"
+      ],
+      "title": "Register or registrant type",
+      "type": "string"
+    },
     "registeredAfter": {
-      "description": "ISO date `YYYY-MM-DD`; keeps chiropractors first registered on or after this date.",
+      "description": "ISO date `YYYY-MM-DD`; keeps GCC chiropractors first registered on or after this date and GOsC osteopaths registered on or after it.",
       "editor": "textfield",
-      "title": "First registered after",
+      "title": "Registered after",
       "type": "string"
     },
     "registeredBefore": {
-      "description": "ISO date `YYYY-MM-DD`; keeps chiropractors first registered on or before this date.",
+      "description": "ISO date `YYYY-MM-DD`; keeps GCC chiropractors first registered on or before this date and GOsC osteopaths registered on or before it.",
       "editor": "textfield",
-      "title": "First registered before",
+      "title": "Registered before",
+      "type": "string"
+    },
+    "registrationNumber": {
+      "description": "One exact registration number: RCDSO search filter, GPhC lookup, or a single-number lookup for any source. For several known numbers use `mode=byRegistrationNumbers` with `registrationNumbers`.",
+      "editor": "textfield",
+      "title": "Single registration number",
       "type": "string"
     },
     "registrationNumbers": {
       "default": [],
-      "description": "Exact GCC registration numbers, e.g. `01913` or `1913`. Leading zeros are added automatically.",
+      "description": "One or more exact registration numbers for `mode=byRegistrationNumbers`: GCC (zero-padded 5-digit), GDC (e.g. `60065`), HCPC (e.g. `PH138535`, preserve leading zeros), GPhC (e.g. `2025781` or `P1031261`), RCDSO (e.g. `13577`), GOsC (e.g. `1766`) or GOC (e.g. `01-12294`, `D-9396`, `CO-4310`). Duplicates are removed.",
       "editor": "stringList",
       "prefill": [
         "01913"
       ],
-      "title": "Registration numbers (mode=byRegistrationNumber)",
+      "title": "Registration numbers",
       "type": "array"
     },
     "registrationStatus": {
-      "description": "Only return records with this exact status. Non-practising and removed/suspended records are included automatically when their status is selected.",
+      "description": "Only return GCC records with this exact status. Non-practising and removed/suspended records are included automatically when their status is selected.",
       "editor": "select",
       "enum": [
         "Registered - Practising",
@@ -129,14 +534,265 @@
         "Removed from Register / Erased",
         "Admonishment"
       ],
-      "title": "Registration status",
+      "title": "GCC registration status",
       "type": "string"
+    },
+    "resultFilter": {
+      "default": "",
+      "description": "Client-side quick filter mirroring RCDSO's own result options.",
+      "editor": "select",
+      "enum": [
+        "",
+        "onlyMembers",
+        "hasConditions",
+        "notEntitled"
+      ],
+      "enumTitles": [
+        "(no extra filter)",
+        "Only Members",
+        "Has Conditions/Concerns",
+        "Not Entitled to Practice"
+      ],
+      "title": "RCDSO result filter",
+      "type": "string"
+    },
+    "sectorFilter": {
+      "default": "",
+      "description": "Only return GPhC training sites in this sector. Combine with `premisesName: \"*\"` to browse an entire sector.",
+      "editor": "select",
+      "enum": [
+        "",
+        "717750000",
+        "717750001",
+        "717750003",
+        "717750004",
+        "717750005",
+        "981360003",
+        "981360009",
+        "981360010",
+        "981360011"
+      ],
+      "enumTitles": [
+        "(none)",
+        "Community",
+        "Hospital",
+        "Prison",
+        "Academic",
+        "Industrial",
+        "Internet",
+        "Community/GP training programme",
+        "Hospital/GP training programme",
+        "Multisector training programme"
+      ],
+      "title": "Training site sector",
+      "type": "string"
+    },
+    "sedationModality": {
+      "default": "",
+      "description": "Restrict RCDSO Sedation & Anesthesia facility results to a modality administered on-site. Only applies when facilityType=SAFP.",
+      "editor": "select",
+      "enum": [
+        "",
+        "SP",
+        "DG",
+        "OR"
+      ],
+      "enumTitles": [
+        "(any modality)",
+        "Parenteral Conscious Sedation",
+        "Deep Sedation/General Anesthesia",
+        "Oral Moderate Sedation"
+      ],
+      "title": "Sedation modality (RCDSO)",
+      "type": "string"
+    },
+    "sortAscending": {
+      "default": true,
+      "description": "Sort A-Z / low-high. Turn off for Z-A / high-low.",
+      "prefill": true,
+      "title": "Sort ascending",
+      "type": "boolean"
+    },
+    "sortBy": {
+      "default": "nameAsc",
+      "description": "Sort results: GDC register fields (surname, firstName, registrationNumber, status, registrantType), RCDSO name order, or GOC surname order. `nameAsc`/`nameDesc` work across sources.",
+      "editor": "select",
+      "enum": [
+        "nameAsc",
+        "nameDesc",
+        "surname",
+        "firstName",
+        "registrationNumber",
+        "status",
+        "registrantType"
+      ],
+      "enumTitles": [
+        "Name: A to Z",
+        "Name: Z to A",
+        "Surname",
+        "First name",
+        "Registration number",
+        "Status",
+        "Registrant type"
+      ],
+      "title": "Sort order",
+      "type": "string"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Which official register to query. `auto` uses a host from `urls` when supplied, otherwise defaults to the General Chiropractic Council (GCC) so existing tasks keep working. `gcc` chiropractors; `gdc` UK dentists and dental care professionals; `hcpc` UK health and care professions; `gphc` UK pharmacists, technicians, pharmacies and training sites; `rcdso` Ontario dentists and dental facilities; `gosc` UK osteopaths; `goc` UK optometrists, dispensing opticians and optical businesses.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "gcc",
+        "gdc",
+        "hcpc",
+        "gphc",
+        "rcdso",
+        "gosc",
+        "goc"
+      ],
+      "enumTitles": [
+        "Auto-detect from URLs (defaults to GCC)",
+        "GCC chiropractors (UK)",
+        "GDC dentists and DCPs (UK)",
+        "HCPC health professionals (UK)",
+        "GPhC pharmacists, pharmacies and training sites (GB)",
+        "RCDSO dentists and dental facilities (Ontario)",
+        "GOsC osteopaths (UK)",
+        "GOC optometrists, opticians and optical businesses (UK)"
+      ],
+      "prefill": "auto",
+      "title": "Register source",
+      "type": "string"
+    },
+    "specialty": {
+      "default": "",
+      "description": "Specialty filter: GDC specialist-list specialty (13 names), RCDSO specialty code (e.g. `OR` Orthodontics, `EN` Endodontics), or GOC specialty annotation (`Additional supply`, `Contact lens`, `Independent prescribing`, `Supplementary prescribing`). Leave empty for any.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Dental and Maxillofacial Radiology",
+        "Dental Public Health",
+        "Endodontics",
+        "Oral Medicine",
+        "Oral Microbiology",
+        "Oral and Maxillofacial Pathology",
+        "Orthodontics",
+        "Oral Surgery",
+        "Paediatric Dentistry",
+        "Periodontics",
+        "Prosthodontics",
+        "Restorative Dentistry",
+        "Special Care Dentistry",
+        "AN",
+        "EN",
+        "ME",
+        "OP",
+        "OR",
+        "OS",
+        "OX",
+        "PD",
+        "PE",
+        "PH",
+        "PR",
+        "Additional supply",
+        "Contact lens",
+        "Independent prescribing",
+        "Supplementary prescribing"
+      ],
+      "enumTitles": [
+        "(any specialty)",
+        "Dental and Maxillofacial Radiology",
+        "Dental Public Health",
+        "Endodontics",
+        "Oral Medicine",
+        "Oral Microbiology",
+        "Oral and Maxillofacial Pathology",
+        "Orthodontics",
+        "Oral Surgery",
+        "Paediatric Dentistry",
+        "Periodontics",
+        "Prosthodontics",
+        "Restorative Dentistry",
+        "Special Care Dentistry",
+        "Dental Anesthesiology (RCDSO code AN)",
+        "Endodontics (RCDSO code EN)",
+        "Oral Medicine (RCDSO code ME)",
+        "Oral Pathology (RCDSO code OP)",
+        "Orthodontics (RCDSO code OR)",
+        "Oral & Maxillofacial Surgery (RCDSO code OS)",
+        "Oral Radiology (RCDSO code OX)",
+        "Pediatric Dentistry (RCDSO code PD)",
+        "Periodontics (RCDSO code PE)",
+        "Public Health Dentistry (RCDSO code PH)",
+        "Prosthodontics (RCDSO code PR)",
+        "Additional supply (GOC)",
+        "Contact lens (GOC)",
+        "Independent prescribing (GOC)",
+        "Supplementary prescribing (GOC)"
+      ],
+      "title": "Specialty",
+      "type": "string"
+    },
+    "statusCategory": {
+      "default": "all",
+      "description": "Filter HCPC registrants by registration status category. `all` keeps every status.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "registeredGoodStanding",
+        "registeredWithConditions",
+        "deregistered"
+      ],
+      "enumTitles": [
+        "All statuses",
+        "Registered, no conditions",
+        "Registered with conditions / interim order",
+        "Deregistered (interim suspension etc.)"
+      ],
+      "title": "HCPC status category",
+      "type": "string"
+    },
+    "surname": {
+      "description": "Family name. Used by GDC, GPhC, GOsC (exact surname) and GOC (surname contains; combine with `surnameSoundsLike` for phonetic matching).",
+      "editor": "textfield",
+      "title": "Surname",
+      "type": "string"
+    },
+    "surnameSoundsLike": {
+      "default": false,
+      "description": "Use phonetic matching on the surname for GDC and GOC searches (catches Smith/Smyth and similar spelling variants).",
+      "prefill": false,
+      "title": "Surname sounds like",
+      "type": "boolean"
+    },
+    "surnames": {
+      "default": [],
+      "description": "Optional list of surnames for GOC searches; each value runs its own query and results are merged. Takes priority over `surname`/`name` when set.",
+      "editor": "stringList",
+      "title": "Surnames list",
+      "type": "array"
+    },
+    "urls": {
+      "default": [],
+      "description": "Optional pasted register/profile URLs. With `source=auto` the host chooses the register; in `mode=byRegistrationNumbers` the registration number is also extracted from supported URLs. You can paste URLs instead of editing registration numbers by hand.",
+      "editor": "stringList",
+      "title": "Profile URLs",
+      "type": "array"
+    },
+    "welshSpoken": {
+      "default": false,
+      "description": "Only return GOsC osteopaths whose practice reports that Welsh is spoken.",
+      "prefill": false,
+      "title": "Welsh spoken (GOsC)",
+      "type": "boolean"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "UK Chiropractor Register Scraper Input",
+  "title": "UK Health Professional Registers Scraper Input",
   "type": "object"
 }
