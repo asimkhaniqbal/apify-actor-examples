@@ -1,34 +1,168 @@
 {
-  "description": "Choose what to collect from WebMD's public A-Z condition and drug references.",
+  "description": "Look up drug and health condition data from WebMD, Drugs.com, DailyMed, MedlinePlus, RxNorm, openFDA, RxList and NHS.",
   "properties": {
+    "conceptType": {
+      "default": "",
+      "description": "RxNorm term-type filter using the SingleCare field name. When set it overrides drugType for RxNorm searches; leave All concept types to use drugType.",
+      "editor": "select",
+      "enum": [
+        "",
+        "IN",
+        "PIN",
+        "BN",
+        "SBD",
+        "SCD",
+        "BPCK",
+        "GPCK",
+        "DFG",
+        "SBDF"
+      ],
+      "enumTitles": [
+        "All concept types",
+        "IN — Ingredient (generic drug name)",
+        "PIN — Precise Ingredient",
+        "BN — Brand Name",
+        "SBD — Semantic Branded Drug",
+        "SCD — Semantic Clinical Drug",
+        "BPCK — Branded Drug Pack",
+        "GPCK — Generic Drug Pack",
+        "DFG — Dose Form Group",
+        "SBDF — Semantic Branded Drug Form"
+      ],
+      "prefill": "",
+      "title": "RxNorm concept type filter",
+      "type": "string"
+    },
+    "drugClass": {
+      "default": "antidiabetic",
+      "description": "Drug class for RxNorm drugClass mode. Each option maps to an ATC class and returns its ingredient members.",
+      "editor": "select",
+      "enum": [
+        "antibiotic",
+        "antidiabetic",
+        "antihypertensive",
+        "antidepressant",
+        "statin",
+        "opioid",
+        "beta-blocker",
+        "nsaid",
+        "antiviral",
+        "anticoagulant",
+        "bronchodilator",
+        "antifungal",
+        "antihistamine",
+        "proton-pump-inhibitor",
+        "ace-inhibitor"
+      ],
+      "enumTitles": [
+        "Antibiotic",
+        "Antidiabetic",
+        "Antihypertensive",
+        "Antidepressant",
+        "Statin (HMG-CoA Reductase Inhibitor)",
+        "Opioid Analgesic",
+        "Beta-Blocker",
+        "NSAID (Anti-Inflammatory)",
+        "Antiviral",
+        "Anticoagulant",
+        "Bronchodilator",
+        "Antifungal",
+        "Antihistamine",
+        "Proton Pump Inhibitor",
+        "ACE Inhibitor"
+      ],
+      "prefill": "antidiabetic",
+      "title": "Therapeutic drug class",
+      "type": "string"
+    },
+    "drugClassCode": {
+      "description": "NDF-RT or MeSH drug class code for DailyMed browseByDrugClass, e.g. N0000175502.",
+      "editor": "textfield",
+      "title": "DailyMed drug class code",
+      "type": "string"
+    },
+    "drugList": {
+      "description": "Two to ten drug names for Drugs.com interactions mode, e.g. [\"aspirin\", \"ibuprofen\"].",
+      "editor": "stringList",
+      "title": "Drugs to check for interactions",
+      "type": "array"
+    },
+    "drugName": {
+      "description": "Drug name for name-based modes such as Drug information, Side effects, DailyMed search, RxNorm lookups, RxList monographs or NHS medicine pages. Falls back to searchQuery when blank.",
+      "editor": "textfield",
+      "title": "Drug or medicine name",
+      "type": "string"
+    },
     "drugType": {
       "default": "all",
-      "description": "Filter drug results by availability. Ignored in conditions mode.",
+      "description": "Filter WebMD availability with prescription or otc, or filter RxNorm results by term type (BN, IN, PIN, SCD, SBD, BPCK, GPCK, OCD, DFG, SBDF).",
       "editor": "select",
       "enum": [
         "all",
         "prescription",
-        "otc"
+        "otc",
+        "BN",
+        "IN",
+        "PIN",
+        "SCD",
+        "SBD",
+        "BPCK",
+        "GPCK",
+        "OCD",
+        "DFG",
+        "SBDF"
       ],
       "enumTitles": [
-        "All drug types",
+        "All types",
         "Prescription (Rx)",
-        "Over-the-counter (OTC)"
+        "Over-the-counter (OTC)",
+        "BN — Brand Name",
+        "IN — Ingredient (Generic)",
+        "PIN — Precise Ingredient",
+        "SCD — Semantic Clinical Drug",
+        "SBD — Semantic Branded Drug",
+        "BPCK — Brand Package",
+        "GPCK — Generic Package",
+        "OCD — Obsolete Clinical Drug",
+        "DFG — Dose Form Group",
+        "SBDF — Semantic Branded Drug Form"
       ],
       "prefill": "all",
-      "title": "Drug type",
+      "title": "Drug type or RxNorm term type",
+      "type": "string"
+    },
+    "icdCode": {
+      "description": "Diagnosis code for MedlinePlus byICD10Code, e.g. I10 for hypertension.",
+      "editor": "textfield",
+      "title": "ICD-10-CM code",
       "type": "string"
     },
     "includeDetails": {
       "default": true,
-      "description": "Open each matched page to add description, symptoms, drug class, brand names, review date and other details. Turn off for a faster index-only run.",
+      "description": "Open each matched page or enrichment endpoint for full details. Turn off for a faster index-only run.",
       "prefill": true,
-      "title": "Fetch detail pages",
+      "title": "Fetch detail pages or enrichment",
       "type": "boolean"
+    },
+    "language": {
+      "default": "en",
+      "description": "Language for MedlinePlus search and code lookups.",
+      "editor": "select",
+      "enum": [
+        "en",
+        "es"
+      ],
+      "enumTitles": [
+        "English",
+        "Spanish"
+      ],
+      "prefill": "en",
+      "title": "Language",
+      "type": "string"
     },
     "letter": {
       "default": "all",
-      "description": "Limit results to one A-Z letter. Use All letters to let the search decide where to look.",
+      "description": "Limit WebMD or RxList A-Z browse to one letter. Use All letters to let a search decide where to look.",
       "editor": "select",
       "enum": [
         "all",
@@ -92,10 +226,16 @@
       "title": "Browse a letter",
       "type": "string"
     },
+    "loincCode": {
+      "description": "Lab test code for MedlinePlus byLOINC, e.g. 2345-7 for glucose.",
+      "editor": "textfield",
+      "title": "LOINC code",
+      "type": "string"
+    },
     "maxItems": {
       "default": 20,
       "description": "Stop after this many records.",
-      "maximum": 500,
+      "maximum": 1000,
       "minimum": 1,
       "prefill": 1,
       "title": "Maximum records",
@@ -103,32 +243,136 @@
     },
     "mode": {
       "default": "conditions",
-      "description": "Whether to collect medical-condition topics or drug monographs.",
+      "description": "The lookup or scrape action. The meaning depends on `source`; an unsupported value falls back to that source's default mode. `conditions` and `drugs` are the original WebMD modes.",
       "editor": "select",
       "enum": [
         "conditions",
-        "drugs"
+        "drugs",
+        "search",
+        "drugInfo",
+        "interactions",
+        "sideEffects",
+        "byUrl",
+        "searchByName",
+        "lookupBySetId",
+        "searchByNDC",
+        "browseByDrugClass",
+        "byICD10Code",
+        "byRxCUI",
+        "byLOINC",
+        "searchDrugs",
+        "getDrugDetails",
+        "lookupByNDC",
+        "getSpellingSuggestions",
+        "getBrandNames",
+        "properties",
+        "ndcCodes",
+        "drugClass",
+        "searchLabels",
+        "lookupByNdc",
+        "ndcInfo",
+        "drugEvents",
+        "drugRecalls",
+        "medicine"
       ],
       "enumTitles": [
-        "Medical conditions",
-        "Drugs & medications"
+        "Conditions (WebMD A-Z topics)",
+        "Drugs (WebMD monographs)",
+        "Search by keyword (by source)",
+        "Drug information page",
+        "Drug interaction check",
+        "Side effects page",
+        "Scrape pasted URLs",
+        "Search drug labels by name (DailyMed)",
+        "Look up label by Set ID (DailyMed)",
+        "Search labels by NDC (DailyMed)",
+        "Browse labels by drug class (DailyMed)",
+        "Look up by ICD-10 code (MedlinePlus)",
+        "Look up by RxNorm CUI (MedlinePlus)",
+        "Look up by LOINC code (MedlinePlus)",
+        "Search RxNorm drugs by name",
+        "RxCUI details (RxNorm)",
+        "Look up drug by NDC (RxNorm)",
+        "Spelling suggestions (RxNorm)",
+        "Brand names for a drug (RxNorm)",
+        "Drug properties by name or RxCUI (RxNorm)",
+        "NDC product codes for a drug (RxNorm)",
+        "Browse a drug class (RxClass)",
+        "Search FDA labels (openFDA)",
+        "Label by NDC (openFDA)",
+        "NDC directory lookup (openFDA)",
+        "Adverse event reports (openFDA)",
+        "Drug recall reports (openFDA)",
+        "NHS medicine page"
       ],
       "prefill": "conditions",
-      "title": "What to collect",
+      "title": "What to look up",
+      "type": "string"
+    },
+    "ndcCode": {
+      "description": "National Drug Code for DailyMed searchByNDC, RxNorm lookupByNDC or openFDA label/NDC lookups, e.g. 0591-0460-01.",
+      "editor": "textfield",
+      "title": "NDC code",
+      "type": "string"
+    },
+    "rxcui": {
+      "description": "RxNorm Concept Unique Identifier for getDrugDetails, properties, getBrandNames and ndcCodes, e.g. 1191 for aspirin.",
+      "editor": "textfield",
+      "title": "RxNorm CUI",
       "type": "string"
     },
     "searchQuery": {
-      "description": "Condition or drug name, brand name, or keyword. Leave blank to browse the A-Z index. Multiple words must all appear in the name.",
+      "description": "Condition or drug name, brand name, or keyword. Used by search and name-based modes; leave blank to browse an A-Z index where the source has one. Multiple words must all appear in the result name for index browse.",
       "editor": "textfield",
       "prefill": "diabetes",
       "title": "Search by name or keyword",
       "type": "string"
+    },
+    "setId": {
+      "description": "DailyMed Set ID (UUID) for lookupBySetId, e.g. a0040708-04ef-4a9b-9fcd-3b5e098fa5aa.",
+      "editor": "textfield",
+      "title": "DailyMed Set ID",
+      "type": "string"
+    },
+    "source": {
+      "default": "webmd",
+      "description": "Which website or API to read. WebMD is the default; other sources add drug labels, NDC codes, interactions, clinical codes, recalls and monographs.",
+      "editor": "select",
+      "enum": [
+        "webmd",
+        "drugscom",
+        "dailymed",
+        "medlineplus",
+        "rxnorm",
+        "openfda",
+        "rxlist",
+        "nhs"
+      ],
+      "enumTitles": [
+        "WebMD conditions & drugs",
+        "Drugs.com",
+        "DailyMed (FDA labels)",
+        "MedlinePlus",
+        "RxNorm & RxClass",
+        "openFDA",
+        "RxList",
+        "NHS (UK medicines)"
+      ],
+      "prefill": "webmd",
+      "title": "Data source",
+      "type": "string"
+    },
+    "startUrls": {
+      "description": "Drugs.com, RxList or NHS URLs to scrape directly with mode byUrl.",
+      "editor": "requestListSources",
+      "title": "Start URLs",
+      "type": "array"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "WebMD Condition & Drug Reference Input",
+  "title": "WebMD & Health Sources Input",
   "type": "object"
 }

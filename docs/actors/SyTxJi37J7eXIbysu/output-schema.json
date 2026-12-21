@@ -1,13 +1,13 @@
 {
   "actorOutputSchemaVersion": 1,
-  "description": "One dataset with experience records (tour/activity listings and details) and traveler review records. Every record has recordType, scrapedAt and a direct Viator URL.",
+  "description": "One dataset of tour, activity, attraction-ticket, event and review records from Viator, Civitatis, Headout, Intrepid Travel, ToursByLocals, Withlocals, GetYourGuide, Klook, Tiqets, Musement, Fever and Airbnb Experiences. Every record carries source, recordType, a direct url/sourceUrl and scrapedAt; source-native fields are kept alongside shared normalized fields (price, currency, ratingOutOf5, reviewCount, durationMinutes). Fields a source does not publish are omitted, never returned as null or empty.",
   "properties": {
     "records": {
-      "description": "Dataset containing experience records and, in getReviews mode, review records. Fields that Viator does not publish for a record are omitted rather than returned empty.",
+      "description": "Dataset containing experience/tour/activity/venue/product records, guide records and review records, each tagged with source.",
       "template": "{{links.apiDefaultDatasetUrl}}/items",
-      "title": "Viator records",
+      "title": "Tours, activities and reviews",
       "type": "string"
     }
   },
-  "title": "Viator Tours, Activities & Reviews Output"
+  "title": "Tours & Activities Multi-Source Output"
 }
