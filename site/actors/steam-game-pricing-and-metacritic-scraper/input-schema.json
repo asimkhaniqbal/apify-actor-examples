@@ -1,8 +1,8 @@
 {
-  "description": "Collect Steam store game records from keyword search, storefront charts, App IDs, or store URLs.",
+  "description": "Collect game pricing, scores and completion-time records from Steam, GOG, HowLongToBeat, OpenCritic and CheapShark.",
   "properties": {
     "appIds": {
-      "description": "Numeric App IDs or store URLs, one per line. Used when mode is Look up App IDs.",
+      "description": "Numeric Steam App IDs or store URLs, one per line. Used by mode=appDetail.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -15,7 +15,7 @@
     },
     "appTypeFilter": {
       "default": "all",
-      "description": "Keep only games, DLC, demos, or software. 'All' keeps every app type Steam returns.",
+      "description": "Keep only Steam games, DLC, demos or software. 'All' keeps every app type Steam returns.",
       "editor": "select",
       "enum": [
         "all",
@@ -33,12 +33,12 @@
       ],
       "prefill": "all",
       "sectionCaption": "Filters",
-      "title": "App type",
+      "title": "Steam app type",
       "type": "string"
     },
     "browseCategory": {
       "default": "topSellers",
-      "description": "Which storefront chart to browse. Used when mode is Browse a Steam chart.",
+      "description": "Which Steam storefront chart to browse in mode=browse (featuredMix is the legacy featured mode).",
       "editor": "select",
       "enum": [
         "topSellers",
@@ -62,32 +62,381 @@
       "title": "Steam chart",
       "type": "string"
     },
+    "cheapsharkAAA": {
+      "default": false,
+      "description": "Restrict CheapShark deal results to AAA titles.",
+      "prefill": false,
+      "title": "CheapShark AAA games only",
+      "type": "boolean"
+    },
+    "cheapsharkDesc": {
+      "default": true,
+      "description": "Sort CheapShark deals in descending order when enabled, ascending when off.",
+      "prefill": true,
+      "title": "CheapShark descending order",
+      "type": "boolean"
+    },
+    "cheapsharkExact": {
+      "default": false,
+      "description": "Only include CheapShark deals whose title exactly matches cheapsharkTitle.",
+      "prefill": false,
+      "title": "CheapShark exact title match",
+      "type": "boolean"
+    },
+    "cheapsharkGameIds": {
+      "default": [],
+      "description": "CheapShark game IDs, CheapShark game URLs or Steam store URLs, one per line. Used by mode=cheapsharkGame.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [
+        "196149"
+      ],
+      "title": "CheapShark game IDs or URLs",
+      "type": "array"
+    },
+    "cheapsharkSortBy": {
+      "default": "dealRating",
+      "description": "How CheapShark orders deal results.",
+      "editor": "select",
+      "enum": [
+        "dealRating",
+        "title",
+        "savings",
+        "price",
+        "releaseDate",
+        "store",
+        "metacritic"
+      ],
+      "enumTitles": [
+        "Deal Rating",
+        "Title",
+        "Savings",
+        "Price",
+        "Release Date",
+        "Store",
+        "Metacritic"
+      ],
+      "prefill": "dealRating",
+      "title": "CheapShark deal sort order",
+      "type": "string"
+    },
+    "cheapsharkStore": {
+      "default": "all",
+      "description": "Restrict CheapShark deals to one store or keep all active stores.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "1",
+        "2",
+        "3",
+        "7",
+        "13",
+        "15",
+        "21",
+        "23",
+        "25",
+        "27",
+        "30",
+        "32",
+        "35"
+      ],
+      "enumTitles": [
+        "All stores",
+        "Steam",
+        "GamersGate",
+        "GreenManGaming",
+        "GOG",
+        "Uplay",
+        "Fanatical",
+        "WinGameStore",
+        "GameBillet",
+        "Epic Games Store",
+        "Gamesplanet",
+        "IndieGala",
+        "AllYouPlay",
+        "DreamGame"
+      ],
+      "prefill": "all",
+      "title": "CheapShark store",
+      "type": "string"
+    },
+    "cheapsharkTitle": {
+      "description": "Game title filter for mode=cheapsharkDeals or search term for mode=cheapsharkGames.",
+      "editor": "textfield",
+      "prefill": "hades",
+      "title": "CheapShark title",
+      "type": "string"
+    },
     "country": {
       "default": "us",
-      "description": "Two-letter Steam store country code, e.g. us, gb, de, ca. Controls currency and regional availability.",
+      "description": "Two-letter storefront country code (e.g. us, gb, de) for Steam and GOG pricing.",
       "editor": "textfield",
       "prefill": "us",
       "sectionCaption": "Storefront and output",
       "title": "Store country",
       "type": "string"
     },
+    "gogGenres": {
+      "default": [],
+      "description": "Keep GOG catalog results in these genres. Leave empty for all genres.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "action",
+          "adventure",
+          "racing",
+          "rpg",
+          "shooter",
+          "simulation",
+          "sports",
+          "strategy",
+          "arcade",
+          "building",
+          "card-game",
+          "combat",
+          "economic",
+          "educational",
+          "fpp",
+          "metroidvania",
+          "pointandclick",
+          "puzzle",
+          "realtime",
+          "survival",
+          "tpp",
+          "teamsport",
+          "turnbased",
+          "visual-novel",
+          "chess",
+          "comedy",
+          "detective",
+          "espionage",
+          "exploration",
+          "fantasy",
+          "fighting",
+          "hidden-object",
+          "historical",
+          "horror",
+          "jrpg",
+          "managerial",
+          "modern",
+          "mystery",
+          "narrative",
+          "naval",
+          "offroad",
+          "open-world",
+          "pinball",
+          "platformer",
+          "programming",
+          "rally",
+          "rougelike",
+          "sandbox",
+          "scifi",
+          "shoot-em-up",
+          "soccer",
+          "stealth",
+          "tactical",
+          "touring",
+          "virtuallife"
+        ],
+        "enumTitles": [
+          "Action",
+          "Adventure",
+          "Racing",
+          "Role-playing",
+          "Shooter",
+          "Simulation",
+          "Sports",
+          "Strategy",
+          "Arcade",
+          "Building",
+          "Card Game",
+          "Combat",
+          "Economic",
+          "Educational",
+          "FPP",
+          "Metroidvania",
+          "Point-and-click",
+          "Puzzle",
+          "Real-time",
+          "Survival",
+          "TPP",
+          "Team sport",
+          "Turn-based",
+          "Visual Novel",
+          "Chess",
+          "Comedy",
+          "Detective-mystery",
+          "Espionage",
+          "Exploration",
+          "Fantasy",
+          "Fighting",
+          "Hidden Object",
+          "Historical",
+          "Horror",
+          "JRPG",
+          "Managerial",
+          "Modern",
+          "Mystery",
+          "Narrative",
+          "Naval",
+          "Off-road",
+          "Open World",
+          "Pinball",
+          "Platformer",
+          "Programming",
+          "Rally",
+          "Roguelike",
+          "Sandbox",
+          "Sci-fi",
+          "Shoot 'em Up",
+          "Soccer",
+          "Stealth",
+          "Tactical",
+          "Touring",
+          "Virtual life"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "GOG genres",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "gogIncludeDetails": {
+      "default": true,
+      "description": "Fetch the GOG product detail endpoint for a plain-text description and DLC list (one extra request per GOG record).",
+      "prefill": false,
+      "title": "Include GOG details",
+      "type": "boolean"
+    },
+    "gogProductIds": {
+      "default": [],
+      "description": "Numeric GOG product IDs or GOG game URLs, one per line. Used by mode=gogById.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [
+        "1207658691"
+      ],
+      "title": "GOG product IDs or URLs",
+      "type": "array"
+    },
+    "gogProductType": {
+      "default": "game",
+      "description": "Filter GOG catalog results by product type (game, pack, dlc, extras, or all).",
+      "editor": "select",
+      "enum": [
+        "all",
+        "game",
+        "pack",
+        "dlc"
+      ],
+      "enumTitles": [
+        "All product types",
+        "Games",
+        "Packs / bundles",
+        "DLC"
+      ],
+      "prefill": "game",
+      "title": "GOG product type",
+      "type": "string"
+    },
+    "gogQuery": {
+      "description": "Game title or keyword for mode=gogSearch (legacy key searchQuery is mapped in code).",
+      "editor": "textfield",
+      "prefill": "baldur",
+      "title": "GOG search query",
+      "type": "string"
+    },
+    "gogSortBy": {
+      "default": "bestselling",
+      "description": "Order GOG search and browse results.",
+      "editor": "select",
+      "enum": [
+        "bestselling",
+        "bestsellingAllTime",
+        "price:asc",
+        "price:desc",
+        "new",
+        "added",
+        "rating"
+      ],
+      "enumTitles": [
+        "Best selling (recent)",
+        "Best selling (all time)",
+        "Price: low to high",
+        "Price: high to low",
+        "Release date (newest)",
+        "Date added to store (newest)",
+        "Rating (highest)"
+      ],
+      "prefill": "bestselling",
+      "title": "GOG sort order",
+      "type": "string"
+    },
+    "hltbGameIds": {
+      "description": "Numeric HowLongToBeat game IDs or game URLs, one per line. Used by mode=hltbById.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [
+        "10270"
+      ],
+      "title": "HowLongToBeat game IDs or URLs",
+      "type": "array"
+    },
+    "hltbQuery": {
+      "description": "Game name or keyword for mode=hltbSearch (legacy key searchQuery is mapped in code).",
+      "editor": "textfield",
+      "prefill": "zelda",
+      "title": "HowLongToBeat search query",
+      "type": "string"
+    },
+    "hltbSortBy": {
+      "default": "popular",
+      "description": "Order HowLongToBeat search results by popularity, name, players, rating, release date or backlog.",
+      "editor": "select",
+      "enum": [
+        "popular",
+        "name",
+        "playing",
+        "rating",
+        "release",
+        "backlog"
+      ],
+      "enumTitles": [
+        "Popularity",
+        "Alphabetical (name)",
+        "Most currently playing",
+        "Highest rating",
+        "Newest release date",
+        "Largest backlog"
+      ],
+      "prefill": "popular",
+      "title": "HowLongToBeat sort order",
+      "type": "string"
+    },
     "includeReviewSummary": {
       "default": true,
-      "description": "Add Steam's positive/negative review totals and review label. Adds one request per record.",
+      "description": "Add Steam positive/negative review totals and label (one extra request per Steam record).",
       "prefill": false,
-      "title": "Include review summary",
+      "title": "Include Steam review summary",
       "type": "boolean"
     },
     "includeTags": {
       "default": true,
-      "description": "Read the public store page for its community tags and DLC names. Adds one request per record.",
+      "description": "Read the public Steam product page for community tags and DLC names (one extra request per Steam record).",
       "prefill": false,
       "title": "Include Steam tags",
       "type": "boolean"
     },
     "language": {
       "default": "english",
-      "description": "Language Steam uses for app names, descriptions, and store-page text.",
+      "description": "Language Steam uses for names, descriptions and store-page text.",
       "editor": "select",
       "enum": [
         "english",
@@ -152,12 +501,12 @@
         "Spanish (Latin America)"
       ],
       "prefill": "english",
-      "title": "Store language",
+      "title": "Steam store language",
       "type": "string"
     },
     "maxItems": {
       "default": 20,
-      "description": "Stop after this many records have been saved.",
+      "description": "Stop after this many unique records have been saved (1-1000).",
       "maximum": 1000,
       "minimum": 1,
       "prefill": 1,
@@ -173,7 +522,7 @@
     },
     "minDiscount": {
       "default": 0,
-      "description": "Keep records whose discount is at least this percentage. 0 disables the filter.",
+      "description": "Keep records with a discount of at least this percentage. 0 disables the filter; applies to Steam, GOG and CheapShark.",
       "maximum": 100,
       "minimum": 0,
       "prefill": 0,
@@ -182,7 +531,7 @@
     },
     "minMetacritic": {
       "default": 0,
-      "description": "Keep records with a Metacritic score at or above this value. 0 disables the filter.",
+      "description": "Keep records with a Metacritic score at or above this value. 0 disables the filter; applies to Steam and CheapShark.",
       "maximum": 100,
       "minimum": 0,
       "prefill": 0,
@@ -191,30 +540,77 @@
     },
     "mode": {
       "default": "search",
-      "description": "Choose how to find games: keyword search, a Steam chart, specific App IDs, or pasted store URLs.",
+      "description": "Choose a lookup mode. Steam's original five modes stay unchanged; other source modes are prefixed (gog*, hltb*, oc*, cheapshark*).",
       "editor": "select",
       "enum": [
         "search",
         "browse",
         "appDetail",
         "urls",
-        "featured"
+        "featured",
+        "gogSearch",
+        "gogBrowse",
+        "gogById",
+        "hltbById",
+        "hltbSearch",
+        "hltbPopular",
+        "ocPopular",
+        "ocRecentlyReleased",
+        "ocUpcoming",
+        "ocReviewedToday",
+        "ocByUrl",
+        "cheapsharkDeals",
+        "cheapsharkGames",
+        "cheapsharkGame"
       ],
       "enumTitles": [
-        "Search by keyword",
+        "Search Steam by keyword",
         "Browse a Steam chart",
-        "Look up App IDs",
-        "Paste store URLs",
-        "Featured mix (top sellers, new, specials, coming soon)"
+        "Look up Steam App IDs",
+        "Paste Steam store URLs",
+        "Featured Steam mix (legacy)",
+        "Search GOG catalog by keyword",
+        "Browse GOG by genre, type or sort",
+        "Look up GOG product IDs or GOG URLs",
+        "Look up HowLongToBeat game IDs or URLs",
+        "Search HowLongToBeat by name",
+        "Browse trending HowLongToBeat games",
+        "OpenCritic popular games",
+        "OpenCritic recently released games",
+        "OpenCritic upcoming games",
+        "OpenCritic games reviewed today",
+        "OpenCritic game URLs or IDs",
+        "Browse CheapShark cross-store deals",
+        "Search CheapShark games by title",
+        "Look up CheapShark game details by ID or URL"
       ],
       "prefill": "search",
-      "sectionCaption": "What to scrape",
       "title": "Mode",
       "type": "string"
     },
+    "ocFetchDetail": {
+      "default": true,
+      "description": "Follow each browse-list entry to its game page for description, image and review count fields.",
+      "prefill": true,
+      "title": "OpenCritic fetch detail pages",
+      "type": "boolean"
+    },
+    "ocGameUrls": {
+      "default": [],
+      "description": "OpenCritic game URLs, paths or numeric game IDs, one per line. Used by mode=ocByUrl.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [
+        "https://opencritic.com/game/20773/rayman-legends-retold"
+      ],
+      "title": "OpenCritic game URLs or IDs",
+      "type": "array"
+    },
     "onlyDiscounted": {
       "default": false,
-      "description": "Drop records that are not currently on sale.",
+      "description": "Drop records that are not currently on sale. Applies to Steam, GOG and CheapShark deals.",
       "prefill": false,
       "title": "Only discounted games",
       "type": "boolean"
@@ -223,7 +619,7 @@
       "default": [
         "adventure"
       ],
-      "description": "One or more game names or keywords. Used when mode is Search by keyword.",
+      "description": "One or more game names or keywords for mode=search.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -231,12 +627,12 @@
       "prefill": [
         "Hades"
       ],
-      "title": "Search queries",
+      "title": "Steam search queries",
       "type": "array"
     },
     "sortBy": {
       "default": "relevance",
-      "description": "How Steam should order search and chart results before filtering.",
+      "description": "How Steam orders its search and chart results before filtering.",
       "editor": "select",
       "enum": [
         "relevance",
@@ -257,11 +653,36 @@
         "Name (A to Z)"
       ],
       "prefill": "relevance",
-      "title": "Sort order",
+      "title": "Steam sort order",
+      "type": "string"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Which catalog to read: Steam, GOG, HowLongToBeat, OpenCritic or CheapShark. 'Auto' picks the source from the mode, URLs or source-specific fields.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "steam",
+        "gog",
+        "hltb",
+        "opencritic",
+        "cheapshark"
+      ],
+      "enumTitles": [
+        "Auto-detect",
+        "Steam Store",
+        "GOG.com",
+        "HowLongToBeat",
+        "OpenCritic",
+        "CheapShark"
+      ],
+      "prefill": "auto",
+      "sectionCaption": "What to scrape",
+      "title": "Data source",
       "type": "string"
     },
     "storeUrls": {
-      "description": "Full store URLs, one per line. Used when mode is Paste store URLs.",
+      "description": "Full Steam store URLs, one per line. Used by mode=urls (Steam App IDs are extracted).",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -277,6 +698,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Steam Store Games Scraper Input",
+  "title": "Steam & GOG Game Prices, Scores and Play Length Input",
   "type": "object"
 }

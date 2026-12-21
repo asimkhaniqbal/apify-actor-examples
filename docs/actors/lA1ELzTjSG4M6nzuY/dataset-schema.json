@@ -3,7 +3,31 @@
   "fields": {
     "properties": {
       "address": {
-        "description": "Compact address",
+        "description": "Compact street address",
+        "type": "string"
+      },
+      "advertiserType": {
+        "description": "Advertiser type (business/private)",
+        "type": "string"
+      },
+      "agentEmail": {
+        "description": "Broker email address as published",
+        "type": "string"
+      },
+      "agentHomepage": {
+        "description": "Broker website as published",
+        "type": "string"
+      },
+      "agentId": {
+        "description": "Boliga agent registration ID",
+        "type": "integer"
+      },
+      "agentName": {
+        "description": "Broker or agent name as published",
+        "type": "string"
+      },
+      "agentPhone": {
+        "description": "Broker phone number as published",
         "type": "string"
       },
       "amenities": {
@@ -14,6 +38,14 @@
         "description": "Apartment type (Loft, Penthouse, Etagenwohnung, ...)",
         "type": "string"
       },
+      "area": {
+        "description": "Hemnet neighbourhood or locality",
+        "type": "string"
+      },
+      "askingPrice": {
+        "description": "Originally advertised asking price in DKK (Boliga sold listings)",
+        "type": "number"
+      },
       "availableFrom": {
         "description": "Availability date as published",
         "type": "string"
@@ -21,6 +53,10 @@
       "barrierFree": {
         "description": "Step-free or barrier-free access",
         "type": "boolean"
+      },
+      "basementSize": {
+        "description": "Basement area in square metres (Boliga)",
+        "type": "number"
       },
       "bathrooms": {
         "description": "Number of bathrooms",
@@ -30,12 +66,56 @@
         "description": "Number of bedrooms",
         "type": "number"
       },
+      "brfName": {
+        "description": "Hemnet housing-association name",
+        "type": "string"
+      },
+      "broker": {
+        "description": "Hemnet listing broker name",
+        "type": "string"
+      },
+      "brokerAgency": {
+        "description": "Hemnet broker agency name",
+        "type": "string"
+      },
+      "brokerAgencyUrl": {
+        "description": "Hemnet broker agency website",
+        "type": "string"
+      },
+      "brokerEmail": {
+        "description": "Hemnet broker email address",
+        "type": "string"
+      },
+      "brokerListingUrl": {
+        "description": "Listing page on the broker own website",
+        "type": "string"
+      },
+      "brokerPhone": {
+        "description": "Hemnet broker phone number",
+        "type": "string"
+      },
+      "brokerUrl": {
+        "description": "Hemnet broker profile URL",
+        "type": "string"
+      },
+      "buildYear": {
+        "description": "Construction year (Boliga/Hemnet legacy field)",
+        "type": "integer"
+      },
       "buildingType": {
         "description": "House / building type",
         "type": "string"
       },
+      "cadastralIncome": {
+        "description": "Cadastral income as published (Immoweb/Belgium)",
+        "type": "number"
+      },
+      "cadastralNumber": {
+        "description": "Land registry number (Boliga)",
+        "type": "string"
+      },
       "city": {
-        "description": "City",
+        "description": "City or municipality",
         "type": "string"
       },
       "commission": {
@@ -46,17 +126,61 @@
         "description": "Property condition",
         "type": "string"
       },
+      "constructionStatus": {
+        "description": "Construction status as published (ready to use, ...)",
+        "type": "string"
+      },
+      "constructionYear": {
+        "description": "Construction year (Immoweb)",
+        "type": "integer"
+      },
       "contractType": {
-        "description": "kauf (sale) or miete (rent)",
+        "description": "Source transaction classification (kauf/miete for ImmoScout24, sale/rent for other sources)",
+        "type": "string"
+      },
+      "country": {
+        "description": "Country name",
+        "type": "string"
+      },
+      "county": {
+        "description": "Hemnet county/region",
+        "type": "string"
+      },
+      "createdDate": {
+        "description": "Boliga listing creation timestamp",
+        "type": "string"
+      },
+      "dateCreated": {
+        "description": "Source listing creation timestamp",
+        "type": "string"
+      },
+      "daysForSale": {
+        "description": "Days the Boliga listing has been for sale",
+        "type": "integer"
+      },
+      "daysOnMarket": {
+        "description": "Days the listing has been live on Hemnet",
+        "type": "integer"
+      },
+      "description": {
+        "description": "Listing description as published",
         "type": "string"
       },
       "descriptionText": {
         "description": "Property description",
         "type": "string"
       },
-      "district": {
-        "description": "District or quarter",
+      "developmentTitle": {
+        "description": "Development/project name (OLX)",
         "type": "string"
+      },
+      "district": {
+        "description": "District, quarter, area or province",
+        "type": "string"
+      },
+      "downPayment": {
+        "description": "Boliga down payment in DKK",
+        "type": "number"
       },
       "energyCarriers": {
         "description": "Main energy carriers",
@@ -74,13 +198,33 @@
         "description": "Energy certificate type (Bedarfsausweis, Verbrauchsausweis, ...)",
         "type": "string"
       },
+      "energyClass": {
+        "description": "Energy label as published (Boliga/Immoweb)",
+        "type": "string"
+      },
+      "energyClassification": {
+        "description": "Hemnet energy classification label",
+        "type": "string"
+      },
       "energyDemand": {
         "description": "Energy demand or consumption value as published",
         "type": "string"
       },
+      "equipment": {
+        "description": "Equipment labels as published",
+        "type": "array"
+      },
       "errors": {
         "description": "Fetch errors for a sentinel record",
         "type": "array"
+      },
+      "estate": {
+        "description": "Source estate category (FLAT, HOUSE, ...)",
+        "type": "string"
+      },
+      "estateId": {
+        "description": "Boliga estate ID (legacy field)",
+        "type": "integer"
       },
       "features": {
         "description": "Furnishing / equipment items",
@@ -94,6 +238,14 @@
         "description": "Total number of floors in the building",
         "type": "integer"
       },
+      "floorNumber": {
+        "description": "Floor as published by OLX (GROUND, FIRST, ...)",
+        "type": "string"
+      },
+      "floorplan": {
+        "description": "Floor plan image URLs",
+        "type": "array"
+      },
       "furnishingQuality": {
         "description": "Furnishing quality (Einfach, Gehoben, Luxus, ...)",
         "type": "string"
@@ -102,8 +254,20 @@
         "description": "Furnishing description",
         "type": "string"
       },
+      "garageCount": {
+        "description": "Number of garages",
+        "type": "integer"
+      },
       "guestToilet": {
         "description": "Guest toilet present",
+        "type": "boolean"
+      },
+      "has360Tour": {
+        "description": "Whether the listing publishes a 360 tour",
+        "type": "boolean"
+      },
+      "hasAirConditioning": {
+        "description": "Air conditioning present",
         "type": "boolean"
       },
       "hasBalcony": {
@@ -122,6 +286,22 @@
         "description": "Garden present",
         "type": "boolean"
       },
+      "hasSwimmingPool": {
+        "description": "Swimming pool present",
+        "type": "boolean"
+      },
+      "hasTerrace": {
+        "description": "Terrace present",
+        "type": "boolean"
+      },
+      "hasVideo": {
+        "description": "Whether the listing page publishes a video",
+        "type": "boolean"
+      },
+      "hasVirtualTour": {
+        "description": "Whether the listing publishes a virtual tour",
+        "type": "boolean"
+      },
       "heatingIncludedInUtilities": {
         "description": "Whether heating is included in the utilities figure",
         "type": "boolean"
@@ -134,16 +314,48 @@
         "description": "Monthly heating cost when stated separately",
         "type": "number"
       },
+      "hidePrice": {
+        "description": "Whether the source hides the price",
+        "type": "boolean"
+      },
       "id": {
-        "description": "ImmoScout24 expose ID",
+        "description": "Canonical listing ID from the selected portal",
+        "type": "string"
+      },
+      "imageUrl": {
+        "description": "Primary listing photo URL",
         "type": "string"
       },
       "images": {
         "description": "Listing photo URLs",
         "type": "array"
       },
+      "isActive": {
+        "description": "Whether the listing is active (Boliga)",
+        "type": "boolean"
+      },
+      "isExclusive": {
+        "description": "Whether the listing is an exclusive offer",
+        "type": "boolean"
+      },
+      "isForeclosure": {
+        "description": "Whether the listing is a foreclosure/compulsory sale",
+        "type": "boolean"
+      },
+      "isFurnished": {
+        "description": "Whether the property is furnished",
+        "type": "boolean"
+      },
       "isNewObject": {
         "description": "New object flag",
+        "type": "boolean"
+      },
+      "isNewlyListed": {
+        "description": "Whether the source marks the listing as new (Immoweb flag)",
+        "type": "boolean"
+      },
+      "isPremiumAgent": {
+        "description": "Whether the broker is a premium agent (Boliga)",
         "type": "boolean"
       },
       "isPrivate": {
@@ -152,6 +364,14 @@
       },
       "isProject": {
         "description": "New-build project listing",
+        "type": "boolean"
+      },
+      "isPromoted": {
+        "description": "Whether the listing is promoted",
+        "type": "boolean"
+      },
+      "isSelfSale": {
+        "description": "Whether the seller is selling privately (Boliga)",
         "type": "boolean"
       },
       "kaltmiete": {
@@ -166,6 +386,26 @@
         "description": "Built-in kitchen present",
         "type": "boolean"
       },
+      "kitchenType": {
+        "description": "Kitchen type as published (Immoweb)",
+        "type": "string"
+      },
+      "landArea": {
+        "description": "Land area in square metres (Hemnet/Immoweb)",
+        "type": "number"
+      },
+      "lastModified": {
+        "description": "Last modification timestamp as published",
+        "type": "string"
+      },
+      "lastSoldDate": {
+        "description": "Most recent prior sale date (Boliga)",
+        "type": "string"
+      },
+      "lastSoldPrice": {
+        "description": "Most recent prior sale price in DKK (Boliga)",
+        "type": "number"
+      },
       "latitude": {
         "description": "Latitude",
         "type": "number"
@@ -174,13 +414,33 @@
         "description": "Whether the property is a listed building",
         "type": "boolean"
       },
+      "listingDate": {
+        "description": "Date the listing went live (Hemnet)",
+        "type": "string"
+      },
+      "listingId": {
+        "description": "Hemnet listing ID (legacy field)",
+        "type": "string"
+      },
       "listingType": {
         "description": "Source listing type",
         "type": "string"
       },
+      "listingUrl": {
+        "description": "Listing URL on the source portal",
+        "type": "string"
+      },
+      "livingArea": {
+        "description": "Living area in square metres (Immoweb legacy field)",
+        "type": "number"
+      },
       "livingSpace": {
         "description": "Living area in square metres",
         "type": "number"
+      },
+      "locality": {
+        "description": "Immoweb locality / city",
+        "type": "string"
       },
       "locationText": {
         "description": "Location description",
@@ -190,6 +450,14 @@
         "description": "Longitude",
         "type": "number"
       },
+      "lotSize": {
+        "description": "Plot area in square metres (Boliga)",
+        "type": "number"
+      },
+      "market": {
+        "description": "Market segment as published (primary/secondary)",
+        "type": "string"
+      },
       "marketValue": {
         "description": "Assessed market value for compulsory auctions",
         "type": "number"
@@ -198,9 +466,21 @@
         "description": "Sentinel explanation",
         "type": "string"
       },
+      "monthlyFee": {
+        "description": "Monthly housing-association or maintenance fee",
+        "type": "number"
+      },
+      "municipality": {
+        "description": "Boliga municipality name",
+        "type": "string"
+      },
       "nebenkosten": {
         "description": "Monthly utilities / service charge",
         "type": "number"
+      },
+      "newProduction": {
+        "description": "Whether the property is newly built (Hemnet)",
+        "type": "boolean"
       },
       "objectNumber": {
         "description": "Provider object number",
@@ -208,6 +488,10 @@
       },
       "objectType": {
         "description": "Object type as published",
+        "type": "string"
+      },
+      "openHouse": {
+        "description": "Scheduled open-house date/time text (Boliga)",
         "type": "string"
       },
       "operation": {
@@ -230,20 +514,40 @@
         "description": "Parking space type",
         "type": "string"
       },
+      "peb": {
+        "description": "Detailed EPC/PEB energy-audit values (Immoweb)",
+        "type": "object"
+      },
       "petsAllowed": {
         "description": "Whether pets are allowed",
         "type": "boolean"
+      },
+      "photoCount": {
+        "description": "Number of photos on the listing",
+        "type": "integer"
+      },
+      "photos": {
+        "description": "Boliga/Immoweb photo URLs",
+        "type": "array"
       },
       "plotArea": {
         "description": "Plot / ground area in square metres",
         "type": "number"
       },
+      "position": {
+        "description": "1-based emission order in the dataset",
+        "type": "integer"
+      },
       "postcode": {
-        "description": "Five-digit postcode",
+        "description": "Postal code",
         "type": "string"
       },
       "price": {
         "description": "Headline price: purchase price, warm rent, cold rent, monthly rent or minimum bid depending on the listing",
+        "type": "number"
+      },
+      "priceChange": {
+        "description": "Price change percentage on a sold listing (Hemnet)",
         "type": "number"
       },
       "priceChangePercent": {
@@ -254,9 +558,17 @@
         "description": "Currency code, normally EUR",
         "type": "string"
       },
+      "priceFromPerSquareMeter": {
+        "description": "Starting price per square metre for a development (OLX)",
+        "type": "number"
+      },
       "pricePerSqm": {
         "description": "Price per square metre, in EUR",
         "type": "number"
+      },
+      "pricePerSqmCurrency": {
+        "description": "Currency of the price-per-square-metre figure",
+        "type": "string"
       },
       "priceReduced": {
         "description": "Whether the listing is tagged as price-reduced",
@@ -266,9 +578,25 @@
         "description": "Which price the headline figure represents (Kaufpreis, Warmmiete, Kaltmiete, Mindestgebot, ...)",
         "type": "string"
       },
-      "propertyType": {
-        "description": "Normalised property type (apartment, house, plot, garage, room, ...)",
+      "propertySubtype": {
+        "description": "Property subtype as published (Immoweb: HOUSE, VILLA, DUPLEX, ...)",
         "type": "string"
+      },
+      "propertyType": {
+        "description": "Normalised property type shared across sources (apartment, house, villa, rowHouse, plot, garage, ...)",
+        "type": "string"
+      },
+      "propertyTypeRaw": {
+        "description": "Property type label as published by the source",
+        "type": "string"
+      },
+      "province": {
+        "description": "Province or region (Immoweb/OLX)",
+        "type": "string"
+      },
+      "publicEvaluationPrice": {
+        "description": "Boliga public property valuation in DKK",
+        "type": "number"
       },
       "publicationState": {
         "description": "Source publication state",
@@ -292,6 +620,10 @@
       },
       "realtorCompany": {
         "description": "Agency company",
+        "type": "string"
+      },
+      "realtorImageUrl": {
+        "description": "Agent or agency image URL",
         "type": "string"
       },
       "realtorName": {
@@ -322,9 +654,21 @@
         "description": "Reason for a blocked / empty sentinel record",
         "type": "string"
       },
+      "recordType": {
+        "description": "Source record type (listing, soldListing, hemnetListing, immowebListing)",
+        "type": "string"
+      },
+      "region": {
+        "description": "Region or voivodeship (OLX)",
+        "type": "string"
+      },
       "renovationYear": {
         "description": "Year of the last modernisation or renovation",
         "type": "integer"
+      },
+      "rentPrice": {
+        "description": "Monthly rent when published separately",
+        "type": "number"
       },
       "requestedUrls": {
         "description": "Input URLs for a sentinel record",
@@ -334,36 +678,108 @@
         "description": "Number of rooms",
         "type": "number"
       },
+      "roomsNumber": {
+        "description": "Room count as published by OLX (ONE, TWO, ...)",
+        "type": "string"
+      },
+      "runningCosts": {
+        "description": "Hemnet monthly running costs",
+        "type": "number"
+      },
+      "saleId": {
+        "description": "Hemnet sold-listing record ID (when separate from listingId)",
+        "type": "string"
+      },
+      "saleType": {
+        "description": "Boliga sale type (regular, family, auction)",
+        "type": "string"
+      },
+      "salesMethod": {
+        "description": "Sale method such as public sale or life annuity",
+        "type": "string"
+      },
       "scrapedAt": {
         "description": "ISO 8601 scrape timestamp",
+        "type": "string"
+      },
+      "shortDescription": {
+        "description": "Short listing description",
+        "type": "string"
+      },
+      "size": {
+        "description": "Living area in square metres (Boliga/Hemnet legacy field)",
+        "type": "number"
+      },
+      "soldDate": {
+        "description": "Sale date for a sold listing (Boliga/Hemnet)",
+        "type": "string"
+      },
+      "soldPrice": {
+        "description": "Final sale price for a sold listing (Hemnet/Boliga)",
+        "type": "number"
+      },
+      "source": {
+        "description": "Portal that produced the record: immoscout24, boliga, hemnet, immoweb, otodom or imovirtual",
+        "type": "string"
+      },
+      "sourceUrl": {
+        "description": "Canonical listing URL on the source portal",
+        "type": "string"
+      },
+      "specialOffer": {
+        "description": "Special offer label when published",
         "type": "string"
       },
       "street": {
         "description": "Street and house number when published",
         "type": "string"
       },
+      "streetName": {
+        "description": "Boliga clean street name",
+        "type": "string"
+      },
+      "supplementalArea": {
+        "description": "Supplemental area in square metres (Hemnet)",
+        "type": "number"
+      },
       "tags": {
-        "description": "Source tags such as Neubau or Preissenkung",
+        "description": "Source tags or feature labels such as Neubau, Balkong or Premium",
         "type": "array"
       },
+      "tenure": {
+        "description": "Hemnet tenure type (Bostadsrätt, Äganderätt, ...)",
+        "type": "string"
+      },
       "title": {
-        "description": "Listing headline",
+        "description": "Listing headline or address summary",
         "type": "string"
       },
       "totalFloorArea": {
         "description": "Total floor area in square metres",
         "type": "number"
       },
+      "totalPossibleImages": {
+        "description": "Total number of images on the source listing",
+        "type": "integer"
+      },
       "totalRent": {
         "description": "Total monthly rent: warm rent, package rent or monthly rent",
         "type": "number"
       },
+      "transaction": {
+        "description": "Source transaction code (SELL, RENT)",
+        "type": "string"
+      },
+      "transactionType": {
+        "description": "Transaction subtype as published (Immoweb)",
+        "type": "string"
+      },
       "type": {
-        "description": "Record type: immoscout24_listing or immoscout24_blocked",
+        "description": "Record type: <source>_listing (for example immoscout24_listing, boliga_listing, boliga_sold_listing, hemnet_listing, immoweb_listing, otodom_listing, imovirtual_listing) or <source>_blocked sentinel",
         "type": "string"
       },
       "url": {
-        "description": "Canonical expose URL",
+        "description": "Canonical listing URL",
         "type": "string"
       },
       "usableArea": {
@@ -374,6 +790,10 @@
         "description": "Listing video URLs",
         "type": "array"
       },
+      "views": {
+        "description": "View count published by the portal",
+        "type": "integer"
+      },
       "warmmiete": {
         "description": "Warm rent including utilities, when the listing states it",
         "type": "number"
@@ -381,11 +801,19 @@
       "yearBuilt": {
         "description": "Construction year",
         "type": "integer"
+      },
+      "yearlyLeaseholdFee": {
+        "description": "Hemnet yearly leasehold fee",
+        "type": "number"
+      },
+      "zipCode": {
+        "description": "Boliga Danish postal code",
+        "type": "integer"
       }
     },
     "type": "object"
   },
-  "title": "ImmoScout24 Property Listings",
+  "title": "Multi-Source Property Listings",
   "views": {
     "detailed": {
       "display": {
@@ -423,6 +851,10 @@
             "format": "number",
             "label": "Rooms"
           },
+          "source": {
+            "format": "text",
+            "label": "Source"
+          },
           "url": {
             "format": "link",
             "label": "URL"
@@ -436,8 +868,9 @@
       "title": "Detailed results",
       "transformation": {
         "fields": [
+          "source",
           "id",
-          "realEstateType",
+          "propertyType",
           "address",
           "livingSpace",
           "rooms",
@@ -463,15 +896,23 @@
           },
           "price": {
             "format": "number",
-            "label": "Price (EUR)"
+            "label": "Price"
           },
-          "priceType": {
+          "priceCurrency": {
             "format": "text",
-            "label": "Price type"
+            "label": "Currency"
+          },
+          "propertyType": {
+            "format": "text",
+            "label": "Property type"
           },
           "rooms": {
             "format": "number",
             "label": "Rooms"
+          },
+          "source": {
+            "format": "text",
+            "label": "Source"
           },
           "title": {
             "format": "text",
@@ -486,9 +927,11 @@
       "title": "Overview",
       "transformation": {
         "fields": [
+          "source",
           "title",
           "price",
-          "priceType",
+          "priceCurrency",
+          "propertyType",
           "livingSpace",
           "rooms",
           "city",
@@ -532,6 +975,10 @@
             "format": "number",
             "label": "EUR / m²"
           },
+          "source": {
+            "format": "text",
+            "label": "Source"
+          },
           "title": {
             "format": "text",
             "label": "Title"
@@ -549,9 +996,11 @@
       "title": "Price breakdown",
       "transformation": {
         "fields": [
+          "source",
           "id",
           "title",
           "price",
+          "priceCurrency",
           "kaltmiete",
           "warmmiete",
           "nebenkosten",
@@ -559,6 +1008,63 @@
           "kaution",
           "pricePerSqm",
           "city",
+          "url"
+        ]
+      }
+    },
+    "soldPrices": {
+      "display": {
+        "component": "table",
+        "properties": {
+          "address": {
+            "format": "text",
+            "label": "Address"
+          },
+          "askingPrice": {
+            "format": "number",
+            "label": "Asking price"
+          },
+          "city": {
+            "format": "text",
+            "label": "City"
+          },
+          "priceChange": {
+            "format": "number",
+            "label": "Change %"
+          },
+          "soldDate": {
+            "format": "text",
+            "label": "Sold date"
+          },
+          "soldPrice": {
+            "format": "number",
+            "label": "Sold price"
+          },
+          "source": {
+            "format": "text",
+            "label": "Source"
+          },
+          "title": {
+            "format": "text",
+            "label": "Title"
+          },
+          "url": {
+            "format": "link",
+            "label": "URL"
+          }
+        }
+      },
+      "title": "Sold prices",
+      "transformation": {
+        "fields": [
+          "source",
+          "title",
+          "address",
+          "city",
+          "askingPrice",
+          "soldPrice",
+          "priceChange",
+          "soldDate",
           "url"
         ]
       }

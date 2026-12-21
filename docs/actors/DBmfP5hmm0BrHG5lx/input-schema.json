@@ -14,18 +14,64 @@
     },
     "autoProxyFallback": {
       "default": true,
-      "description": "When a direct datacenter-IP fetch is blocked (0 candidates or 0 extracted articles), retry the same requests once through Apify residential proxy. Sites that work directly never trigger it. Turn off to guarantee zero proxy spend.",
+      "description": "When a direct datacenter-IP fetch fails (0 candidates or 0 extracted articles), retry the same requests once through Apify residential proxy. Sites that work directly never trigger it. Turn off to guarantee zero proxy spend.",
       "prefill": true,
       "title": "Auto-retry via proxy when the direct fetch fails",
       "type": "boolean"
     },
+    "category": {
+      "description": "Filter Dezeen posts to a category. Required for mode=byCategory; narrows latest and search too.",
+      "editor": "select",
+      "enum": [
+        "architecture",
+        "interiors",
+        "design",
+        "technology",
+        "furniture",
+        "products",
+        "lighting",
+        "installations",
+        "news",
+        "highlights",
+        "videos"
+      ],
+      "enumTitles": [
+        "Architecture",
+        "Interiors",
+        "Design",
+        "Technology",
+        "Furniture",
+        "Products",
+        "Lighting",
+        "Installations",
+        "News",
+        "Highlights",
+        "Videos"
+      ],
+      "title": "Dezeen category",
+      "type": "string"
+    },
     "concurrency": {
       "default": 5,
-      "description": "Number of articles fetched in parallel. Higher is faster but more likely to trigger rate limits on small sites.",
+      "description": "Number of article fetches or detail requests run in parallel. Higher is faster but more likely to trigger rate limits on small sites.",
       "maximum": 20,
       "minimum": 1,
       "title": "Concurrency",
       "type": "integer"
+    },
+    "dateFrom": {
+      "description": "Only include articles published on or after this date. Works across all sources; an inverted range (dateFrom after dateTo) returns a clear diagnostic instead of data.",
+      "editor": "textfield",
+      "example": "2026-01-01",
+      "title": "Published after (YYYY-MM-DD)",
+      "type": "string"
+    },
+    "dateTo": {
+      "description": "Only include articles published on or before this date. Works across all sources.",
+      "editor": "textfield",
+      "example": "2026-12-31",
+      "title": "Published before (YYYY-MM-DD)",
+      "type": "string"
     },
     "extractKeywords": {
       "default": true,
@@ -36,13 +82,39 @@
     },
     "extractSummary": {
       "default": true,
-      "description": "Emit the first three sentences of each article as a summary, with a meta-description fallback.",
+      "description": "Emit the first three sentences of each article as a summary, with a meta-description or source-summary fallback.",
       "prefill": true,
       "title": "Extract summary",
       "type": "boolean"
     },
+    "featuredOnly": {
+      "default": false,
+      "description": "Return only editor-featured Spaceflight News items.",
+      "prefill": false,
+      "title": "Featured Spaceflight stories only",
+      "type": "boolean"
+    },
+    "feedUrls": {
+      "description": "One or more public RSS 2.0 or Atom feed URLs. Each feed entry is resolved to its article page and extracted with the full-article cascade. Automatically selects the RSS source unless another source is chosen explicitly.",
+      "editor": "stringList",
+      "example": [
+        "https://feeds.bbci.co.uk/news/rss.xml"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "title": "RSS / Atom feed URLs",
+      "type": "array"
+    },
+    "fetchFullText": {
+      "default": true,
+      "description": "For presets that need a second request (Spaceflight linked pages, Dev.to detail bodies, RSS entries), fetch the article page to fill full body text and page metadata. Turn off for fast metadata-only bulk runs; pair it with minWordCount=0 when you need every row.",
+      "prefill": true,
+      "title": "Fetch full article text",
+      "type": "boolean"
+    },
     "keywordFilter": {
-      "description": "Boolean expression applied to each article's title and body. Supports AND, OR, NOT and parentheses, case-insensitive. Examples: `AI AND NOT crypto`, `(startup OR funding) AND SaaS`. Leave blank to keep every article.",
+      "description": "Boolean expression applied to each article's title and body across every source. Supports AND, OR, NOT and parentheses, case-insensitive. Examples: `AI AND NOT crypto`, `(startup OR funding) AND SaaS`. Leave blank to keep every article.",
       "editor": "textfield",
       "example": "AI AND startup",
       "title": "Keyword filter",
@@ -50,7 +122,7 @@
     },
     "language": {
       "default": "auto",
-      "description": "Language hint for the articles. Use `auto` to detect from site metadata. An explicit language also filters out articles that declare a different one.",
+      "description": "Language hint for the articles. Use `auto` to detect from site metadata or leave the hint unset. An explicit language also filters out articles that declare a different one.",
       "editor": "select",
       "enum": [
         "auto",
@@ -141,8 +213,8 @@
     },
     "maxArticles": {
       "default": 20,
-      "description": "Hard cap on the number of articles returned across all input URLs.",
-      "maximum": 500,
+      "description": "Hard cap on the number of articles returned across all sources.",
+      "maximum": 1000,
       "minimum": 1,
       "prefill": 1,
       "title": "Maximum articles",
@@ -150,14 +222,145 @@
     },
     "minWordCount": {
       "default": 100,
-      "description": "Drop articles whose extracted body text is shorter than this.",
+      "description": "Drop articles whose article text is shorter than this. Applies to every source; sources with summary-only fallback records may need a lower value or fetchFullText=true.",
       "maximum": 10000,
       "minimum": 0,
       "title": "Minimum article word count",
       "type": "integer"
     },
+    "mode": {
+      "default": "auto",
+      "description": "What to fetch. Auto infers from the source and provided URLs. Discover and Direct are the two generic any-site paths. Latest Articles, Search and By Category work with their compatible sources; Articles, Blogs and Reports select Spaceflight News content types.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "discover",
+        "direct",
+        "latestArticles",
+        "search",
+        "byCategory",
+        "articles",
+        "blogs",
+        "reports"
+      ],
+      "enumTitles": [
+        "Auto — infer from source and inputs",
+        "Discover articles from a website or sitemap (generic)",
+        "Extract these article URLs (generic)",
+        "Latest articles / stories",
+        "Search by keyword",
+        "Browse a category (Dezeen)",
+        "Spaceflight news articles",
+        "Spaceflight blog posts",
+        "Spaceflight official reports"
+      ],
+      "prefill": "auto",
+      "title": "Mode",
+      "type": "string"
+    },
+    "newsSite": {
+      "description": "Filter Spaceflight News results to a publication name such as NASA, SpaceNews, or NASASpaceFlight. Leave blank for all publications.",
+      "editor": "textfield",
+      "example": "NASA",
+      "title": "Spaceflight news site",
+      "type": "string"
+    },
+    "searchQuery": {
+      "description": "Keyword or phrase for Search mode: Dezeen search, Spaceflight News full-text search, Dev.to search, Slashdot list search, or RSS entry search. Required for Dezeen and Dev.to when mode is search. Also accepted as a legacy query alias in code.",
+      "editor": "textfield",
+      "example": "architecture",
+      "title": "Search query",
+      "type": "string"
+    },
+    "sections": {
+      "default": [],
+      "description": "Filter Slashdot stories to one or more live section subdomains. Leave empty for the main firehose (all sections). Use only lowercase section names from the dropdown.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "tech",
+          "science",
+          "apple",
+          "linux",
+          "developers",
+          "games",
+          "hardware",
+          "it",
+          "mobile",
+          "politics",
+          "yro",
+          "entertainment",
+          "news",
+          "devices",
+          "build",
+          "technology"
+        ],
+        "type": "string"
+      },
+      "title": "Slashdot sections",
+      "type": "array"
+    },
+    "sortBy": {
+      "default": "newest",
+      "description": "Result ordering. Newest, oldest, relevance, popular, most_commented, updated and title are honoured by every source that exposes the signal; where a source lacks a signal the closest native ordering is used and documented in the README.",
+      "editor": "select",
+      "enum": [
+        "newest",
+        "oldest",
+        "relevance",
+        "popular",
+        "most_commented",
+        "updated",
+        "title"
+      ],
+      "enumTitles": [
+        "Newest first",
+        "Oldest first",
+        "Relevance (search)",
+        "Most popular",
+        "Most commented",
+        "Recently updated",
+        "Title A-Z"
+      ],
+      "prefill": "newest",
+      "title": "Sort by",
+      "type": "string"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Which source to use. Auto detects known preset website hosts/feeds and otherwise runs generic any-site extraction; articleUrls use the generic extractor. Generic uses articleUrls and/or websiteUrl. Dezeen, Slashdot, Spaceflight News, Dev.to and RSS run their own preset pipelines.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "generic",
+        "dezeen",
+        "slashdot",
+        "spaceflight",
+        "devto",
+        "rss"
+      ],
+      "enumTitles": [
+        "Auto-detect from URLs, feeds and mode",
+        "Generic — any news site via URLs or website discovery",
+        "Dezeen — architecture and design news",
+        "Slashdot — technology news stories and sections",
+        "Spaceflight News — articles, blogs, reports and launch links",
+        "Dev.to — developer articles and full bodies",
+        "RSS / Atom — any public publisher feed"
+      ],
+      "prefill": "auto",
+      "title": "Source",
+      "type": "string"
+    },
+    "tag": {
+      "description": "Tag filter. On Dezeen this is a tag slug such as sustainability, housing, or concrete (resolved to a WordPress tag). On Dev.to it is a single tag such as javascript or webdev. Leave blank for all tags.",
+      "editor": "textfield",
+      "example": "sustainability",
+      "title": "Tag",
+      "type": "string"
+    },
     "websiteUrl": {
-      "description": "Homepage, section page, or newsroom URL to discover articles from. The actor reads the site's sitemaps first (including robots.txt entries and gzipped sitemaps) and falls back to article-shaped links on the page itself. Leave blank when using Article URLs.",
+      "description": "Homepage, section page, newsroom URL, or feed URL to discover articles from. Known preset hosts (dezeen.com, slashdot.org, dev.to) and RSS/Atom feed URLs are auto-detected when source is Auto. Generic discovery reads current story links and sitemaps (including robots.txt entries and gzipped sitemaps). Leave blank when using Article URLs or a preset source.",
       "editor": "textfield",
       "example": "https://techcrunch.com",
       "prefill": "https://techcrunch.com",

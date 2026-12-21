@@ -1,16 +1,132 @@
 {
-  "description": "Choose how to find rentals, then narrow the search with rent, bed, bath, property-type, pet and sort filters. No login, cookies or proxy setup required.",
+  "description": "Choose a rental source and search mode, then narrow results with shared rent, bedroom, bathroom, property-type, pet, amenity, ZIP, neighborhood and keyword filters. Legacy Zumper, Apartment List, PadMapper, RentHop and RentCafe inputs are mapped automatically. No login, cookies or API key required.",
   "properties": {
+    "amenities": {
+      "default": [],
+      "description": "Amenities, pet rules and building features that the returned listings should have. RentHop and RentCafe apply their own server filters; the actor checks parsed amenities from the other sources.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "catsAllowed",
+          "dogsAllowed",
+          "sublet",
+          "shortTermAllowed",
+          "furnished",
+          "laundryInUnit",
+          "privateOutdoorSpace",
+          "homeOffice",
+          "parkingSpace",
+          "dishwasher",
+          "doorman",
+          "elevator",
+          "fitnessCenter",
+          "laundryInBuilding",
+          "commonOutdoorSpace",
+          "storageFacility",
+          "exclusive",
+          "byOwner",
+          "noFee",
+          "airConditioner",
+          "extraStorage",
+          "fireplace",
+          "gasRange",
+          "hardwoodFloors",
+          "largeClosets",
+          "patioBalcony",
+          "washerDryer",
+          "washerDryerHookup",
+          "wheelchairAccess",
+          "controlledAccess",
+          "coveredParking",
+          "garage",
+          "highSpeedInternet",
+          "laundryFacilities",
+          "shortTermLease",
+          "pool",
+          "publicTransportation"
+        ],
+        "enumTitles": [
+          "Cats Allowed",
+          "Dogs Allowed",
+          "Sublet / Lease-Break",
+          "Short Term Allowed",
+          "Furnished",
+          "Laundry In Unit",
+          "Private Outdoor Space",
+          "Home Office",
+          "Parking Space",
+          "Dishwasher",
+          "Doorman",
+          "Elevator",
+          "Fitness Center",
+          "Laundry In Building",
+          "Common Outdoor Space",
+          "Storage Facility",
+          "Exclusive Listing",
+          "By Owner",
+          "No Broker Fee",
+          "Air Conditioner",
+          "Extra Storage",
+          "Fireplace",
+          "Gas Range",
+          "Hardwood Floors",
+          "Large Closets",
+          "Patio / Balcony",
+          "Washer / Dryer",
+          "Washer / Dryer Hookup",
+          "Wheelchair Access",
+          "Controlled Access",
+          "Covered Parking",
+          "Garage",
+          "High Speed Internet",
+          "Laundry Facilities",
+          "Short Term Lease",
+          "Pool",
+          "Public Transportation"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Amenities",
+      "type": "array"
+    },
     "bathrooms": {
       "description": "Minimum bathroom count (1-5).",
       "editor": "number",
       "maximum": 5,
       "minimum": 1,
-      "title": "Bathrooms",
+      "title": "Minimum bathrooms",
       "type": "integer"
     },
+    "bedroomCounts": {
+      "default": [],
+      "description": "One or more exact bedroom counts to include (studio through 5+). Leave empty for any size.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
+        "enumTitles": [
+          "Studio",
+          "1 Bedroom",
+          "2 Bedrooms",
+          "3 Bedrooms",
+          "4 Bedrooms",
+          "5+ Bedrooms"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Bedroom counts",
+      "type": "array"
+    },
     "bedrooms": {
-      "description": "Exact bedroom count filter, 0 for studio. Kept for existing tasks; use the range fields below for a range.",
+      "description": "Exact bedroom count filter, 0 for studio. Kept for existing Zumper and RentHop tasks; use bedroomCounts or the bedroom range fields for multiple counts or ranges.",
       "editor": "number",
       "maximum": 5,
       "minimum": 0,
@@ -19,7 +135,7 @@
     },
     "city": {
       "default": "San Francisco",
-      "description": "City name (San Francisco), slug (san-francisco-ca) or a Zumper city URL. Used by the city search modes and to narrow ZIP searches.",
+      "description": "City name, slug, or a search URL for the chosen source, e.g. San Francisco, san-francisco-ca, Austin, TX or a Zumper/PadMapper/Apartment List/RentCafe/Kijiji/ApartmentFinder URL.",
       "editor": "textfield",
       "prefill": "San Francisco",
       "title": "City",
@@ -27,22 +143,51 @@
     },
     "includeDetails": {
       "default": false,
-      "description": "Makes one extra request per result to add full descriptions, square footage, price history, active-unit counts and building facts. Slower and more expensive.",
+      "description": "Makes one extra request per Zumper result to add descriptions, square footage, price history, active-unit counts and building facts. Slower and more expensive.",
       "prefill": false,
-      "title": "Add detail-page data to search results",
+      "sectionCaption": "Output & enrichment",
+      "title": "Add detail-page data to Zumper search results",
       "type": "boolean"
     },
     "includeMarketStats": {
       "default": true,
-      "description": "When a search finds no individual listings, return the city's average rent and rent-trend summary instead of an empty dataset.",
+      "description": "When a Zumper city search finds no individual listings, return the city's rent-research summary instead of an empty dataset.",
       "prefill": true,
-      "title": "Fall back to city market statistics",
+      "title": "Zumper market-stat fallback",
       "type": "boolean"
+    },
+    "keyword": {
+      "description": "Free-text keyword filter matched against name, address, description, neighborhood and amenity text (and sent as the RentHop search keyword).",
+      "editor": "textfield",
+      "sectionCaption": "Amenities & quality",
+      "title": "Keyword",
+      "type": "string"
+    },
+    "leaseTerm": {
+      "default": "any",
+      "description": "Restrict to long-term or short-term/sublet listings where the source publishes a lease term.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "longTerm",
+        "shortTerm"
+      ],
+      "enumTitles": [
+        "Any lease term",
+        "Long-term only",
+        "Short-term / sublet only"
+      ],
+      "prefill": "any",
+      "title": "Lease term",
+      "type": "string"
     },
     "listingUrls": {
       "default": [],
-      "description": "Zumper listing URLs, apartment-building URLs or numeric listing IDs. Used only by the details mode.",
+      "description": "Listing, building or ad URLs (or numeric IDs for Zumper) used by the listingDetails and buildingDetails modes. The source is detected from each URL when source is auto.",
       "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
       "prefill": [],
       "title": "Listing or building URLs",
       "type": "array"
@@ -57,7 +202,7 @@
     },
     "maxItems": {
       "default": 20,
-      "description": "Upper limit on records returned. The actor stops early when Zumper has fewer matches.",
+      "description": "Upper limit on records returned. The actor stops early when the source has fewer matches or its own ceiling is reached.",
       "editor": "number",
       "maximum": 1000,
       "minimum": 1,
@@ -66,15 +211,31 @@
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Highest monthly rent to include, in the listing's local currency.",
+      "description": "Highest monthly rent to include, in the source's local currency.",
       "editor": "number",
       "maximum": 100000,
       "minimum": 0,
       "title": "Maximum monthly rent",
       "type": "integer"
     },
+    "maxPricePerBedroom": {
+      "description": "Only include listings whose rent per bedroom is at or below this amount.",
+      "editor": "number",
+      "maximum": 50000,
+      "minimum": 0,
+      "title": "Maximum rent per bedroom",
+      "type": "integer"
+    },
+    "maxSquareFeet": {
+      "description": "Only include listings with a unit at or below this size.",
+      "editor": "number",
+      "maximum": 20000,
+      "minimum": 0,
+      "title": "Maximum square feet",
+      "type": "integer"
+    },
     "minBedrooms": {
-      "description": "Lowest bedroom count to include. Overrides the single bedroom count when set.",
+      "description": "Lowest bedroom count to include. Combined with maxBedrooms into a range when bedroomCounts is empty.",
       "editor": "number",
       "maximum": 5,
       "minimum": 0,
@@ -82,32 +243,102 @@
       "type": "integer"
     },
     "minPrice": {
-      "description": "Lowest monthly rent to include, in the listing's local currency.",
+      "description": "Lowest monthly rent to include, in the source's local currency. Records with a rent range are matched when any unit falls inside the range.",
       "editor": "number",
       "maximum": 100000,
       "minimum": 0,
+      "sectionCaption": "Rent & unit filters",
       "title": "Minimum monthly rent",
       "type": "integer"
     },
+    "minPricePerBedroom": {
+      "description": "Only include listings whose rent per bedroom is at or above this amount. PadMapper applies this server-side; other sources filter computed floor-plan ratios.",
+      "editor": "number",
+      "maximum": 50000,
+      "minimum": 0,
+      "title": "Minimum rent per bedroom",
+      "type": "integer"
+    },
+    "minRating": {
+      "description": "Drop listings rated below this score (0-5). RentCafe sends whole numbers 3-5 to its own rating filter.",
+      "editor": "number",
+      "maximum": 5,
+      "minimum": 0,
+      "title": "Minimum rating",
+      "type": "integer"
+    },
+    "minSquareFeet": {
+      "description": "Only include listings with a unit at or above this size. PadMapper applies this server-side; other sources filter where size data is available.",
+      "editor": "number",
+      "maximum": 20000,
+      "minimum": 0,
+      "title": "Minimum square feet",
+      "type": "integer"
+    },
     "mode": {
-      "default": "searchRentals",
-      "description": "Search a city by name or Zumper URL, search a ZIP code, or fetch details for specific Zumper listing/building URLs.",
+      "default": "search",
+      "description": "How to find rentals. Search works on all sources; ZIP mode works on Zumper and filters postal codes elsewhere; listing details work for Zumper, Apartment List, RentCafe, Kijiji and ApartmentFinder URLs; building details work for Zumper, PadMapper, RentCafe and ApartmentFinder building URLs. Legacy mode names searchRentals, searchByCity and byUrl are mapped automatically.",
       "editor": "select",
       "enum": [
+        "search",
+        "searchByZip",
+        "listingDetails",
+        "buildingDetails",
         "searchRentals",
         "searchByCity",
-        "searchByZip",
-        "listingDetails"
+        "byUrl",
+        "byBuildingUrl",
+        "city",
+        "urls"
       ],
       "enumTitles": [
-        "Search a city by name & state/province",
-        "Search using a city name, slug or Zumper URL",
-        "Search a US ZIP or Canadian postal code",
-        "Fetch details for specific listing or building URLs"
+        "Search by city or area",
+        "Search by ZIP or postal code",
+        "Fetch listing details by URL or ID",
+        "Fetch building details by URL",
+        "Legacy Zumper city search (same as Search)",
+        "Legacy Zumper city/URL search (same as Search)",
+        "Legacy Apartment List URL lookup (same as Listing details)",
+        "Legacy PadMapper building lookup (same as Building details)",
+        "Legacy RentCafe city search (same as Search)",
+        "Legacy RentCafe search-URL mode (same as Search with searchUrls)"
       ],
-      "prefill": "searchRentals",
-      "title": "How should rentals be found?",
+      "prefill": "search",
+      "title": "Mode",
       "type": "string"
+    },
+    "moveInDate": {
+      "description": "Optional YYYY-MM-DD move-in date. RentCafe uses its own availability filter; other sources drop listings whose published available date is later.",
+      "editor": "textfield",
+      "title": "Move-in date",
+      "type": "string"
+    },
+    "neighborhood": {
+      "description": "Optional case-insensitive substring filter on neighborhood or area names across all sources.",
+      "editor": "textfield",
+      "title": "Neighborhood",
+      "type": "string"
+    },
+    "petTypes": {
+      "default": [],
+      "description": "Specific pet types a listing must allow. PadMapper filters these server-side; other sources match parsed pet policies.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "cats",
+          "smallDogs",
+          "largeDogs"
+        ],
+        "enumTitles": [
+          "Cats",
+          "Small dogs",
+          "Large dogs"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Pet types",
+      "type": "array"
     },
     "pets": {
       "default": "any",
@@ -153,9 +384,76 @@
       "title": "Property type",
       "type": "string"
     },
+    "propertyTypes": {
+      "default": [],
+      "description": "One or more property types to include. PadMapper uses its full taxonomy; other sources map the nearest category and filter returned records.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "apartment",
+          "condo",
+          "townhouse",
+          "coop",
+          "loft",
+          "tic",
+          "mobileManufactured",
+          "farmRanch",
+          "multiFamily",
+          "incomeInvestment",
+          "houseboat",
+          "lotLand",
+          "singleFamilyHome",
+          "apartmentCondoTownhouse",
+          "floorPlan",
+          "room",
+          "sharedRoom"
+        ],
+        "enumTitles": [
+          "Apartment",
+          "Condo",
+          "Townhouse",
+          "Co-op",
+          "Loft",
+          "TIC",
+          "Mobile / Manufactured",
+          "Farm / Ranch",
+          "Multi-family",
+          "Income / Investment",
+          "Houseboat",
+          "Lot / Land",
+          "Single-family home",
+          "Apartment/Condo/Townhouse",
+          "Floor plan",
+          "Room",
+          "Shared room"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Property types",
+      "type": "array"
+    },
+    "rentSpecialsOnly": {
+      "default": false,
+      "description": "Only include listings advertising a rent special or move-in offer where the source exposes one.",
+      "prefill": false,
+      "title": "Rent specials only",
+      "type": "boolean"
+    },
+    "searchUrls": {
+      "default": [],
+      "description": "One or more search-result URLs for the chosen source (RentCafe city search URLs honor their own path and query filters; other sources accept a search URL through city).",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Search URLs",
+      "type": "array"
+    },
     "sort": {
       "default": "relevance",
-      "description": "Order of the results.",
+      "description": "Order of the results. Sources with their own sort parameter apply it first; the actor orders the returned set for the rest.",
       "editor": "select",
       "enum": [
         "relevance",
@@ -177,9 +475,39 @@
       "title": "Sort order",
       "type": "string"
     },
+    "source": {
+      "default": "auto",
+      "description": "Which rental site to query. Auto detects the site from pasted URLs and otherwise uses Zumper, so existing Zumper tasks keep working.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "zumper",
+        "padmapper",
+        "apartmentlist",
+        "renthop",
+        "rentcafe",
+        "kijiji",
+        "apartmentfinder"
+      ],
+      "enumTitles": [
+        "Auto-detect from URLs (defaults to Zumper)",
+        "Zumper",
+        "PadMapper",
+        "Apartment List",
+        "RentHop NYC",
+        "RentCafe",
+        "Kijiji Canada",
+        "ApartmentFinder"
+      ],
+      "prefill": "auto",
+      "sectionCaption": "Source & mode",
+      "sectionDescription": "Pick a rental site and mode, or paste URLs and let the actor detect the site. Zumper stays the default.",
+      "title": "Data source",
+      "type": "string"
+    },
     "state": {
       "default": "CA",
-      "description": "US state or Canadian province code. Used to disambiguate cities with the same name.",
+      "description": "US state or Canadian province code used to disambiguate cities and build source URLs.",
       "editor": "select",
       "enum": [
         "AL",
@@ -318,16 +646,27 @@
       "type": "string"
     },
     "zipCode": {
-      "description": "US ZIP (94105) or Canadian postal code (M5V 2T6). Required for the ZIP search mode; also narrows a city search when provided.",
+      "description": "A US ZIP code or Canadian postal code. Used as the lookup in ZIP search mode and as a location filter on the other sources.",
       "editor": "textfield",
       "title": "ZIP or postal code",
       "type": "string"
+    },
+    "zipCodes": {
+      "default": [],
+      "description": "One or more ZIP/postal codes to filter by. PadMapper applies them server-side; the actor filters matching records from the other sources.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "ZIP or postal codes",
+      "type": "array"
     }
   },
   "required": [
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Zumper Rental Listings Finder input",
+  "title": "Zumper, PadMapper, RentCafe & Kijiji Rental Listings Finder input",
   "type": "object"
 }
