@@ -1,14 +1,14 @@
 {
-  "description": "Forward geocoding (address -> coordinates), reverse geocoding (coordinates -> address) and Place ID resolution with Google Maps. No API key, browser or login.",
+  "description": "Geocode addresses, places and Place IDs with Google Maps, look up postal codes with Zippopotam, map US coordinates to FCC census block FIPS, and use optional US Census, Open-Meteo and UK Postcodes.io lookups. No API key, browser or login.",
   "properties": {
     "address": {
-      "description": "One address, landmark, business name or postal code for forward geocoding. Example: 1600 Amphitheatre Parkway, Mountain View, CA.",
+      "description": "One address, landmark, business name or place name for forward geocoding. Works with Google Maps, US Census (addresses), Open-Meteo (place names) and ArcGIS. Example: 1600 Amphitheatre Parkway, Mountain View, CA.",
       "editor": "textfield",
       "title": "Address or place name (single)",
       "type": "string"
     },
     "addresses": {
-      "description": "One address, place name or postal code per line. Add a country bias for ambiguous postal codes. A lat,lng line is treated as reverse geocoding.",
+      "description": "One address or place name per line for forward geocoding. Works with Google Maps, US Census (US addresses), Open-Meteo (place names) and ArcGIS. A lat,lng line is treated as reverse geocoding by Google Maps.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -19,9 +19,15 @@
       "title": "Addresses or place names (batch)",
       "type": "array"
     },
+    "city": {
+      "description": "City or place name to resolve into postal codes (e.g. Beverly Hills). Used by mode=placeToPostalCode.",
+      "editor": "textfield",
+      "title": "City / place name",
+      "type": "string"
+    },
     "country": {
       "default": "",
-      "description": "Optional ISO 3166-1 alpha-2 country code. The country name is appended to forward queries so an ambiguous address is resolved in that country first. Leave empty for no bias.",
+      "description": "Optional ISO 3166-1 alpha-2 country code. For Google Maps the country name is appended to forward queries as a region bias; for Zippopotam it selects the country for postal lookups (defaults to US when empty). Leave empty for no Google bias.",
       "editor": "select",
       "enum": [
         "",
@@ -527,12 +533,18 @@
         "Zambia (ZM)",
         "Zimbabwe (ZW)"
       ],
-      "title": "Region bias (optional)",
+      "title": "Country / region (optional)",
+      "type": "string"
+    },
+    "label": {
+      "description": "Optional name attached to a single FCC census block result (e.g. HQ, New York City). Included as-is in the output record.",
+      "editor": "textfield",
+      "title": "Coordinate label (optional)",
       "type": "string"
     },
     "language": {
       "default": "en",
-      "description": "Language of the returned names, formatted address and country names. Google Maps translates the result; it does not translate the input.",
+      "description": "Language of returned place names, formatted addresses and country names. Google Maps translates the result; Open-Meteo and ArcGIS use the base language code. It does not translate the input.",
       "editor": "select",
       "enum": [
         "en",
@@ -614,41 +626,76 @@
       "title": "Language",
       "type": "string"
     },
+    "latitude": {
+      "description": "Latitude in decimal degrees for a single census block or US Census coordinate lookup (e.g. 40.7128). Used together with longitude; location/locations also work.",
+      "editor": "number",
+      "maximum": 90,
+      "minimum": -90,
+      "title": "Latitude (single coordinate)",
+      "type": "number"
+    },
     "location": {
-      "description": "One reverse-geocoding point as {\"lat\": 40.7484, \"lng\": -73.9857}. Decimal degrees, WGS84.",
+      "description": "One coordinate pair as {\"lat\": 40.7484, \"lng\": -73.9857} (or {\"latitude\": ..., \"longitude\": ...}). Reverse geocoding, FCC census block, US Census reverse and ArcGIS reverse lookups read it. Decimal degrees, WGS84.",
       "editor": "json",
-      "sectionCaption": "Reverse geocoding",
-      "sectionDescription": "Paste decimal coordinates. Google returns the nearest address or named place, plus the distance from your point.",
+      "sectionCaption": "Reverse geocoding & census blocks",
+      "sectionDescription": "Paste decimal coordinates for reverse geocoding, FCC census block FIPS or US Census geography. Locations also accept optional label metadata (e.g. HQ) for FCC records.",
       "title": "Coordinates (single)",
       "type": "object"
     },
     "locations": {
-      "description": "A list of reverse-geocoding points. Each item is {\"lat\": 40.7484, \"lng\": -73.9857} or a \"lat,lng\" string.",
+      "description": "A list of coordinate objects. Each item is {\"lat\": 40.7484, \"lng\": -73.9857}, {\"latitude\": ..., \"longitude\": ..., \"label\": \"HQ\"} or a \"lat,lng\" string.",
       "editor": "json",
-      "items": {
-        "type": "object"
-      },
       "title": "Coordinates (batch)",
       "type": "array"
     },
+    "longitude": {
+      "description": "Longitude in decimal degrees for a single census block or US Census coordinate lookup (e.g. -74.0060). Used together with latitude; location/locations also work.",
+      "editor": "number",
+      "maximum": 180,
+      "minimum": -180,
+      "title": "Longitude (single coordinate)",
+      "type": "number"
+    },
+    "maxItems": {
+      "default": 5000,
+      "description": "Global cap on records pushed to the dataset. The smallest daily-test prefill needs only one record; raise it for large batches.",
+      "editor": "number",
+      "maximum": 10000,
+      "minimum": 1,
+      "prefill": 5,
+      "title": "Max records",
+      "type": "integer"
+    },
     "mode": {
-      "description": "Forward turns an address, place name or postal code into coordinates. Reverse turns a coordinate pair into the nearest address. Place ID resolves a Google Place ID or Maps URL. Mixed processes every list in one run.",
+      "description": "What to look up: forward geocoding (address/place to coordinates), reverse geocoding (coordinates to address/geography), Place ID resolution, mixed Google batch, postal-code lookup, place-to-postal-code lookup, or US census block FIPS. Legacy Zippopotam/FCC mode values are also accepted and map to the canonical modes.",
       "editor": "select",
       "enum": [
         "forward",
         "reverse",
         "placeId",
-        "mixed"
+        "mixed",
+        "postalCode",
+        "placeToPostalCode",
+        "censusBlock",
+        "byPostalCode",
+        "byPlace",
+        "lookupCoordinate",
+        "batchLookup"
       ],
       "enumTitles": [
-        "Forward: address/place -> coordinates",
-        "Reverse: coordinates -> address",
-        "Place ID or Google Maps URL -> address",
-        "Mixed batch: all three lists in one run"
+        "Forward — address/place -> coordinates",
+        "Reverse — coordinates -> address or census geography",
+        "Place ID — Google Place ID or Maps URL -> address",
+        "Mixed — Google forward, reverse and Place IDs in one run",
+        "Postal code — postal/ZIP code -> places and coordinates",
+        "Place to postal code — city/state/region -> postal codes",
+        "Census block — US coordinate -> block, tract, county and state FIPS",
+        "Legacy Zippopotam — postal code -> places (alias of postalCode)",
+        "Legacy Zippopotam — place -> postal codes (alias of placeToPostalCode)",
+        "Legacy FCC — single coordinate (alias of censusBlock)",
+        "Legacy FCC — coordinate batch (alias of censusBlock)"
       ],
       "prefill": "forward",
-      "sectionCaption": "What to geocode",
-      "sectionDescription": "Pick the lookup direction, then fill the matching list. Addresses, coordinates and Place IDs can also be mixed in one run when mode is omitted.",
       "title": "Mode",
       "type": "string"
     },
@@ -668,9 +715,54 @@
       },
       "title": "Place IDs or Google Maps URLs (batch)",
       "type": "array"
+    },
+    "postalCodes": {
+      "description": "One or more postal or ZIP codes for postalCode mode. Zippopotam supports about 70 countries and spaces/hyphens (e.g. Czech 100 00, Brazil 01000-000); source=postcodesio resolves full UK postcodes with detailed admin areas. Add a country for ambiguous codes.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "title": "Postal / ZIP codes (batch)",
+      "type": "array"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Which lookup service to use. Auto picks Google Maps for address, reverse and Place ID modes, Zippopotam for postal-code modes, and FCC for censusBlock mode. Choose another source to use US Census, Open-Meteo place search, UK Postcodes.io or ArcGIS.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "google",
+        "zippopotam",
+        "fcc",
+        "census",
+        "openmeteo",
+        "postcodesio",
+        "arcgis"
+      ],
+      "enumTitles": [
+        "Auto — pick the matching source",
+        "Google Maps — addresses, reverse and Place IDs",
+        "Zippopotam — postal codes in ~70 countries",
+        "FCC — US census block FIPS for coordinates",
+        "US Census — US address/coordinate census geography",
+        "Open-Meteo — global place names, elevation and timezone",
+        "Postcodes.io — full UK postcode details",
+        "ArcGIS — global address and coordinate geocoding"
+      ],
+      "prefill": "auto",
+      "sectionCaption": "Source & lookup mode",
+      "sectionDescription": "Auto chooses the matching service from the mode and lists. You can also force a source. Google Maps handles addresses, reverse geocoding and Place IDs; Zippopotam handles postal codes in about 70 countries; FCC maps US coordinates to census block FIPS; optional sources add US Census geographies, Open-Meteo place search, UK postcode details and ArcGIS geocoding.",
+      "title": "Data source",
+      "type": "string"
+    },
+    "state": {
+      "description": "State or region abbreviation as Zippopotam indexes it (e.g. CA for California, BE for Berlin). Used by mode=placeToPostalCode.",
+      "editor": "textfield",
+      "title": "State / region abbreviation",
+      "type": "string"
     }
   },
   "schemaVersion": 1,
-  "title": "Google Maps Geocoding Scraper",
+  "title": "Google Maps Geocoding & Postal/Census Lookup",
   "type": "object"
 }
