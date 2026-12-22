@@ -1,9 +1,9 @@
 {
-  "description": "Search olx.pl used-car listings in Poland by make, model, fuel, gearbox, body, year, price, mileage and region — or read specific listing URLs. No login needed.",
+  "description": "Search used cars on OLX.pl, Otomoto, Standvirtual and Autovit, or browse OLX classifieds across live OLX markets. Pick a source or leave it on auto. No account or credentials are needed.",
   "properties": {
     "bodyType": {
       "default": "",
-      "description": "Car body style.",
+      "description": "Car body style (source=olx-pl-cars).",
       "editor": "select",
       "enum": [
         "",
@@ -35,9 +35,57 @@
       "title": "Body type",
       "type": "string"
     },
+    "city": {
+      "default": "",
+      "description": "OLX classifieds (source=olx-global) mode=byCity: city slug as used in OLX URLs (e.g. warszawa, kyiv, bucuresti, lisboa).",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "City slug",
+      "type": "string"
+    },
+    "classifiedCategory": {
+      "default": "",
+      "description": "Top-level OLX classifieds category slug (source=olx-global). Country-local variants are mapped automatically.",
+      "editor": "select",
+      "enum": [
+        "",
+        "motoryzacja",
+        "nieruchomosci",
+        "praca",
+        "elektronika",
+        "moda",
+        "dom-ogrod",
+        "dla-dzieci",
+        "sport-hobby",
+        "muzyka-edukacja",
+        "zwierzeta",
+        "uslugi",
+        "rolnictwo",
+        "oddam-za-darmo"
+      ],
+      "enumTitles": [
+        "(any)",
+        "Vehicles",
+        "Real estate",
+        "Jobs",
+        "Electronics",
+        "Fashion",
+        "Home & garden",
+        "Kids",
+        "Sport & hobby",
+        "Music & education",
+        "Animals",
+        "Services",
+        "Agriculture",
+        "Free / Giveaway"
+      ],
+      "prefill": "",
+      "title": "OLX classifieds category",
+      "type": "string"
+    },
     "color": {
       "default": "",
-      "description": "Exterior colour.",
+      "description": "Exterior colour (source=olx-pl-cars).",
       "editor": "select",
       "enum": [
         "",
@@ -71,7 +119,7 @@
     },
     "condition": {
       "default": "",
-      "description": "OLX technical condition: not damaged or damaged.",
+      "description": "Condition filter: OLX.pl cars uses not damaged/damaged; OLX classifieds uses new/used. Legacy used/new map to not damaged on OLX.pl cars.",
       "editor": "select",
       "enum": [
         "",
@@ -91,9 +139,33 @@
       "title": "Condition",
       "type": "string"
     },
+    "country": {
+      "default": "pl",
+      "description": "OLX classifieds (source=olx-global) market. Only live public OLX sites are selectable.",
+      "editor": "select",
+      "enum": [
+        "pl",
+        "ua",
+        "ro",
+        "bg",
+        "kz",
+        "pt"
+      ],
+      "enumTitles": [
+        "Poland (www.olx.pl)",
+        "Ukraine (www.olx.ua)",
+        "Romania (www.olx.ro)",
+        "Bulgaria (www.olx.bg)",
+        "Kazakhstan (www.olx.kz)",
+        "Portugal (www.olx.pt)"
+      ],
+      "prefill": "pl",
+      "title": "OLX market",
+      "type": "string"
+    },
     "countryOrigin": {
       "default": "",
-      "description": "Country the car was imported from, as declared by the seller.",
+      "description": "Declared import country (source=olx-pl-cars).",
       "editor": "select",
       "enum": [
         "",
@@ -183,7 +255,7 @@
     },
     "drive": {
       "default": "",
-      "description": "Driven wheels / 4x4 type.",
+      "description": "Driven wheels / 4x4 type (source=olx-pl-cars).",
       "editor": "select",
       "enum": [
         "",
@@ -205,9 +277,17 @@
       "title": "Drive",
       "type": "string"
     },
+    "fetchListingDetails": {
+      "default": false,
+      "description": "OLX classifieds (source=olx-global): fetch each listing detail page for description, photos, seller, coordinates and attributes. Adds one request per row.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Fetch listing details",
+      "type": "boolean"
+    },
     "fuelType": {
       "default": "",
-      "description": "Fuel or powertrain type.",
+      "description": "Fuel or powertrain filter. Values are mapped to each site’s native codes.",
       "editor": "select",
       "enum": [
         "",
@@ -217,7 +297,11 @@
         "cng",
         "electric",
         "plugin-hybrid",
-        "hybrid"
+        "hybrid",
+        "petrol-lpg",
+        "petrol-cng",
+        "ethanol",
+        "hydrogen"
       ],
       "enumTitles": [
         "Any fuel type",
@@ -227,7 +311,11 @@
         "CNG & hybrid",
         "Electric",
         "Plug-in hybrid",
-        "Hybrid (legacy -> CNG & hybrid)"
+        "Hybrid (legacy -> CNG & hybrid)",
+        "Petrol + LPG",
+        "Petrol + CNG",
+        "Ethanol",
+        "Hydrogen"
       ],
       "prefill": "",
       "title": "Fuel type",
@@ -235,13 +323,15 @@
     },
     "includePromoted": {
       "default": true,
-      "description": "Include paid/promoted OLX listings alongside organic results.",
+      "description": "Include paid/promoted listings alongside organic results (OLX.pl cars and vehicle markets).",
+      "editor": "checkbox",
       "prefill": true,
       "title": "Include promoted listings",
       "type": "boolean"
     },
     "listingUrls": {
-      "description": "Detail/URL mode only. Paste olx.pl car listing links, or numeric OLX listing IDs. One per line.",
+      "default": [],
+      "description": "Listing/URL modes: paste listing links or numeric OLX IDs. Works for olx.pl offers (cars or classifieds), Otomoto, Standvirtual and Autovit listing URLs.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -252,7 +342,7 @@
     },
     "make": {
       "default": "",
-      "description": "Car manufacturer. Leave empty for all makes.",
+      "description": "Vehicle manufacturer (OLX.pl cars and Otomoto/Standvirtual/Autovit). Leave empty for all makes.",
       "editor": "select",
       "enum": [
         "",
@@ -487,7 +577,7 @@
         "Haval"
       ],
       "prefill": "",
-      "sectionCaption": "Car filters",
+      "sectionCaption": "Vehicle filters (OLX.pl cars & vehicle markets)",
       "title": "Make",
       "type": "string"
     },
@@ -495,7 +585,6 @@
       "description": "Maximum engine power in horsepower.",
       "maximum": 2000,
       "minimum": 0,
-      "sectionCaption": "Sorting & output",
       "title": "Max engine power (hp)",
       "type": "integer"
     },
@@ -508,7 +597,7 @@
     },
     "maxItems": {
       "default": 20,
-      "description": "Maximum number of unique listings to return. OLX exposes up to 1,000 per query; larger limits are split across year/price slices automatically.",
+      "description": "Maximum number of unique listings to return. OLX.pl cars supports up to 5,000 via automatic year/price partitioning; other sources cap lower.",
       "maximum": 5000,
       "minimum": 1,
       "prefill": 3,
@@ -516,56 +605,65 @@
       "type": "integer"
     },
     "maxMileage": {
-      "description": "Maximum odometer reading in kilometres.",
+      "description": "Maximum odometer reading in kilometres (OLX.pl cars and vehicle markets).",
       "maximum": 2000000,
       "minimum": 0,
       "title": "Max mileage (km)",
       "type": "integer"
     },
+    "maxPages": {
+      "default": 3,
+      "description": "OLX classifieds (source=olx-global): maximum result pages crawled per seed URL (about 52 cards per page).",
+      "maximum": 50,
+      "minimum": 1,
+      "prefill": 3,
+      "title": "Max listing pages",
+      "type": "integer"
+    },
     "maxPrice": {
-      "description": "Maximum listing price in Polish zloty.",
+      "description": "Maximum price in the selected market’s local currency.",
       "maximum": 100000000,
       "minimum": 0,
-      "title": "Max price (PLN)",
+      "title": "Max price",
       "type": "integer"
     },
     "maxYear": {
-      "description": "Newest model year to include.",
+      "description": "Newest model/production year to include.",
       "maximum": 2030,
       "minimum": 1900,
       "title": "Max model year",
       "type": "integer"
     },
     "minEnginePower": {
-      "description": "Minimum engine power in horsepower.",
+      "description": "Minimum engine power in horsepower (OLX.pl cars and vehicle markets).",
       "maximum": 2000,
       "minimum": 0,
       "title": "Min engine power (hp)",
       "type": "integer"
     },
     "minEngineSize": {
-      "description": "Minimum engine displacement in cubic centimetres.",
+      "description": "Minimum engine displacement in cubic centimetres (OLX.pl cars and vehicle markets).",
       "maximum": 10000,
       "minimum": 0,
       "title": "Min engine size (cc)",
       "type": "integer"
     },
     "minMileage": {
-      "description": "Minimum odometer reading in kilometres.",
+      "description": "Minimum odometer reading in kilometres (OLX.pl cars and vehicle markets).",
       "maximum": 2000000,
       "minimum": 0,
       "title": "Min mileage (km)",
       "type": "integer"
     },
     "minPrice": {
-      "description": "Minimum listing price in Polish zloty.",
+      "description": "Minimum price: PLN for OLX.pl cars and Otomoto, EUR/RON on Autovit, EUR on Standvirtual, local currency for OLX classifieds.",
       "maximum": 100000000,
       "minimum": 0,
-      "title": "Min price (PLN)",
+      "title": "Min price",
       "type": "integer"
     },
     "minYear": {
-      "description": "Oldest model year to include.",
+      "description": "Oldest model/production year to include.",
       "maximum": 2030,
       "minimum": 1900,
       "sectionCaption": "Year, price & mileage",
@@ -574,30 +672,47 @@
     },
     "mode": {
       "default": "search",
-      "description": "Search listings by filters, or read individual listing pages from URLs / IDs.",
+      "description": "What to do: search listings by filters, read listing URLs, browse a category/city/make, or crawl seller/mixed URLs. Legacy mode names are accepted and mapped.",
       "editor": "select",
       "enum": [
         "search",
-        "details"
+        "details",
+        "byCategory",
+        "byCity",
+        "byMake",
+        "bySeller",
+        "byUrl",
+        "searchListings",
+        "browse",
+        "byListing"
       ],
       "enumTitles": [
         "Search listings",
-        "Read listing URLs"
+        "Read listing URLs",
+        "Browse a category",
+        "Browse a city",
+        "Browse by make",
+        "List a seller's listings",
+        "Fetch OLX URLs",
+        "Search listings (legacy)",
+        "Browse vehicles (legacy)",
+        "Read listing URLs (legacy)"
       ],
       "prefill": "search",
-      "sectionCaption": "What to scrape",
       "title": "Mode",
       "type": "string"
     },
     "model": {
-      "description": "Model name inside the selected make (e.g. Corolla, Octavia, C Klasa). Leave empty for all models.",
+      "default": "",
+      "description": "Model name. OLX.pl cars matches OLX model keys; vehicle markets use the model URL path when available.",
       "editor": "textfield",
+      "prefill": "",
       "title": "Model",
       "type": "string"
     },
     "ownerType": {
       "default": "",
-      "description": "Private seller or business/dealer.",
+      "description": "Private seller or business/dealer (source=olx-pl-cars).",
       "editor": "select",
       "enum": [
         "",
@@ -614,7 +729,7 @@
       "type": "string"
     },
     "query": {
-      "description": "Free-text keywords (e.g. 'Toyota Corolla', 'BMW 3'). Leave empty to browse all cars.",
+      "description": "Free-text keywords. Used by OLX.pl car search and OLX classifieds search (search/byCity/byCategory). Leave empty to browse all cars.",
       "editor": "textfield",
       "prefill": "Toyota",
       "title": "Search query",
@@ -622,7 +737,7 @@
     },
     "region": {
       "default": "",
-      "description": "Polish voivodeship to search in. Leave empty for all of Poland.",
+      "description": "Polish voivodeship to search in (source=olx-pl-cars). Leave empty for all of Poland.",
       "editor": "select",
       "enum": [
         "",
@@ -667,9 +782,17 @@
       "title": "Region",
       "type": "string"
     },
+    "sellerUrl": {
+      "default": "",
+      "description": "OLX classifieds (source=olx-global) bySeller mode: seller/user profile URL on a live OLX market.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Seller profile URL",
+      "type": "string"
+    },
     "sortBy": {
       "default": "created_at:desc",
-      "description": "Order of the returned listings.",
+      "description": "Order of returned listings (OLX.pl cars, Otomoto/Standvirtual/Autovit and OLX classifieds where supported).",
       "editor": "select",
       "enum": [
         "relevance:desc",
@@ -684,12 +807,38 @@
         "Most expensive first"
       ],
       "prefill": "created_at:desc",
+      "sectionCaption": "Sorting & output",
       "title": "Sort order",
+      "type": "string"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Which marketplace to scrape. Auto detects the site from pasted URLs and legacy inputs and defaults to OLX.pl cars.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "olx-pl-cars",
+        "otomoto",
+        "olx-global",
+        "standvirtual",
+        "autovit"
+      ],
+      "enumTitles": [
+        "Auto-detect from URLs and inputs",
+        "OLX.pl used cars",
+        "Otomoto (Poland) vehicles",
+        "OLX classifieds (live markets)",
+        "Standvirtual (Portugal) cars",
+        "Autovit (Romania) cars"
+      ],
+      "prefill": "auto",
+      "sectionCaption": "What to scrape",
+      "title": "Data source",
       "type": "string"
     },
     "steeringSide": {
       "default": "",
-      "description": "Left- or right-hand drive.",
+      "description": "Left- or right-hand drive (source=olx-pl-cars).",
       "editor": "select",
       "enum": [
         "",
@@ -707,7 +856,7 @@
     },
     "transmission": {
       "default": "",
-      "description": "Transmission type.",
+      "description": "Transmission type (OLX.pl cars and vehicle markets). Legacy gearbox values (including cvt/semi-auto) are mapped in code.",
       "editor": "select",
       "enum": [
         "",
@@ -722,10 +871,47 @@
       "prefill": "",
       "title": "Gearbox",
       "type": "string"
+    },
+    "urls": {
+      "default": [],
+      "description": "OLX classifieds (source=olx-global) byUrl mode: any mix of search, category, city, seller or listing URLs across live OLX markets.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Mixed OLX URLs",
+      "type": "array"
+    },
+    "vehicleCategory": {
+      "default": "cars",
+      "description": "Vehicle market (source=otomoto/standvirtual/autovit) category. Otomoto and Autovit support all live categories; Standvirtual supports cars, vans, motorcycles and trucks. Legacy rvs maps to vans.",
+      "editor": "select",
+      "enum": [
+        "cars",
+        "motorcycles",
+        "vans",
+        "trucks",
+        "trailers",
+        "agricultural",
+        "construction"
+      ],
+      "enumTitles": [
+        "Passenger cars",
+        "Motorcycles & quads",
+        "Vans & delivery",
+        "Trucks & lorries",
+        "Trailers & semi-trailers",
+        "Agricultural machinery",
+        "Construction machinery"
+      ],
+      "prefill": "cars",
+      "title": "Vehicle category",
+      "type": "string"
     }
   },
   "required": [],
   "schemaVersion": 1,
-  "title": "OLX.pl Used Car Listings Scraper Input",
+  "title": "OLX.pl, Otomoto & OLX Classifieds Multi-Source Scraper Input",
   "type": "object"
 }

@@ -1,16 +1,66 @@
 {
-  "description": "Search Naver Shopping by keyword and collect product prices, ratings, reviews, sellers, delivery and variants.",
+  "description": "Search Korean shopping sites and compare KRW prices across Naver Shopping, Danawa, Gmarket, Coupang and Enuri.",
   "properties": {
+    "category": {
+      "default": "electronics",
+      "description": "Coupang best100 category (source=coupang, mode=bestSellers/categoryBrowse). `all` walks all 15 top-level categories.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "fashion",
+        "beauty",
+        "baby",
+        "food",
+        "kitchen",
+        "household",
+        "home",
+        "electronics",
+        "sports",
+        "automotive",
+        "books",
+        "toys",
+        "office",
+        "pets",
+        "health"
+      ],
+      "enumTitles": [
+        "All categories",
+        "Fashion",
+        "Beauty",
+        "Baby & kids",
+        "Food",
+        "Kitchen",
+        "Household",
+        "Home & interior",
+        "Electronics & digital",
+        "Sports & leisure",
+        "Automotive",
+        "Books & media",
+        "Toys & hobbies",
+        "Stationery & office",
+        "Pet supplies",
+        "Health & supplements"
+      ],
+      "prefill": "electronics",
+      "title": "Coupang category",
+      "type": "string"
+    },
+    "categoryCode": {
+      "description": "Danawa or Enuri category code/URL (mode=categoryBrowse), or a Gmarket best-seller category code filter. For Coupang you can also paste a best100 category ID.",
+      "editor": "textfield",
+      "title": "Category code or URL",
+      "type": "string"
+    },
     "includeAds": {
       "default": true,
-      "description": "Keep sponsored product cards in the results. Ads take a large share of the up to 90 cards, so ads-off runs return the organic subset. Every record carries `isAd`.",
+      "description": "Keep sponsored Naver Shopping cards in the results (source=naver). Ads take a large share of the up to 90 cards; every record carries `isAd`.",
       "prefill": false,
-      "title": "Include paid ads",
+      "title": "Include Naver paid ads",
       "type": "boolean"
     },
     "maxItems": {
       "default": 100,
-      "description": "Total products to save across all keywords, after ad and price filtering (1–1000). The source still caps each keyword at 90 cards.",
+      "description": "Total products to save across all keywords/categories after filtering (1–1000).",
       "maximum": 1000,
       "minimum": 1,
       "prefill": 2,
@@ -18,22 +68,54 @@
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Drop fetched products more expensive than this price in Korean Won. Applied after collection, to the products this run fetched.",
+      "description": "Drop fetched products more expensive than this price in Korean Won.",
       "maximum": 100000000,
       "minimum": 0,
       "title": "Maximum price (KRW)",
       "type": "integer"
     },
     "minPrice": {
-      "description": "Drop fetched products cheaper than this price in Korean Won. Applied after collection, to the products this run fetched.",
+      "description": "Drop fetched products cheaper than this price in Korean Won.",
       "maximum": 100000000,
       "minimum": 0,
       "title": "Minimum price (KRW)",
       "type": "integer"
     },
+    "mode": {
+      "default": "search",
+      "description": "What to fetch. `search` needs searchQueries; `priceComparison` needs productIds; `categoryBrowse` needs categoryCode (or category for Coupang); `bestSellers` reads Gmarket or Coupang rankings. Legacy `productDetails` and `trending` values are mapped for old tasks.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "priceComparison",
+        "categoryBrowse",
+        "bestSellers",
+        "productDetails",
+        "trending"
+      ],
+      "enumTitles": [
+        "Search products by keyword",
+        "Compare prices / product details by ID or URL",
+        "Browse a category",
+        "Best sellers",
+        "Product details (legacy alias)",
+        "Trending (legacy Naver keyword search)"
+      ],
+      "prefill": "search",
+      "title": "Mode",
+      "type": "string"
+    },
+    "productIds": {
+      "default": [],
+      "description": "Danawa pcodes/URLs or Enuri catalog SKUs/URLs (mode=priceComparison). Pasted URLs auto-select the source.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Product IDs or URLs",
+      "type": "array"
+    },
     "searchQueries": {
       "default": [],
-      "description": "One Naver Shopping search per keyword, in Korean or English. Each keyword returns up to 90 product cards, including ads. Leave empty only when an old task supplies a single `keyword`.",
+      "description": "One product search per keyword, in Korean or English (mode=search). Each keyword returns up to 90 Naver cards, or paginated Danawa/Enuri results. Leave empty only when an old task supplies `keyword`.",
       "editor": "stringList",
       "prefill": [
         "스마트폰"
@@ -43,7 +125,7 @@
     },
     "sort": {
       "default": "relevance",
-      "description": "Order the products this run fetched. Naver's mobile page does not accept a server-side sort, so this is a local sort, not a re-query.",
+      "description": "Order the products this run fetched. Sorting is local to the fetched set for every source.",
       "editor": "select",
       "enum": [
         "relevance",
@@ -52,7 +134,7 @@
         "reviews"
       ],
       "enumTitles": [
-        "Relevance (Naver's order)",
+        "Relevance (source order)",
         "Price: low to high",
         "Price: high to low",
         "Most reviews"
@@ -60,9 +142,33 @@
       "prefill": "relevance",
       "title": "Sort products",
       "type": "string"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Which Korean site to read. `auto` uses Naver Shopping for keyword search, Danawa for price comparison/category browse, Gmarket for best sellers, and detects pasted URLs.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "naver",
+        "danawa",
+        "enuri",
+        "coupang",
+        "gmarket"
+      ],
+      "enumTitles": [
+        "Auto-detect from mode and URLs",
+        "Naver Shopping",
+        "Danawa",
+        "Enuri",
+        "Coupang (best sellers)",
+        "Gmarket (best sellers)"
+      ],
+      "prefill": "naver",
+      "title": "Shopping source",
+      "type": "string"
     }
   },
   "schemaVersion": 1,
-  "title": "Naver Shopping Scraper Input",
+  "title": "Korean Price Comparison Scraper Input",
   "type": "object"
 }

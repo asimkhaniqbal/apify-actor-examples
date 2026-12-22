@@ -1,4 +1,5 @@
 {
+  "description": "Search property listings on Idealista (ES/IT/PT), Etuovi (FI), Realestate.gr (GR), Imovirtual (PT) and Vuokraovi (FI rentals) by location, filters or URLs.",
   "properties": {
     "bathrooms": {
       "default": "any",
@@ -18,6 +19,24 @@
       ],
       "prefill": "any",
       "title": "Bathrooms",
+      "type": "string"
+    },
+    "bidType": {
+      "default": "ALL",
+      "description": "Filter by whether the listing uses open bidding (tarjouskauppa). (source=etuovi)",
+      "editor": "select",
+      "enum": [
+        "ALL",
+        "OPEN_BID",
+        "NO_OPEN_BID"
+      ],
+      "enumTitles": [
+        "All listings",
+        "Only open-bidding listings",
+        "Exclude open-bidding listings"
+      ],
+      "prefill": "ALL",
+      "title": "Bidding type (Etuovi)",
       "type": "string"
     },
     "condition": {
@@ -42,20 +61,46 @@
     },
     "country": {
       "default": "es",
-      "description": "Idealista market: Spain, Portugal, or Italy. Auto-detected when you use URLs.",
+      "description": "Market: Spain, Portugal, Italy, Finland or Greece. Auto-detected when you use URLs; choosing fi or gr selects Etuovi / Realestate.gr automatically unless source is set.",
       "editor": "select",
       "enum": [
         "es",
         "pt",
-        "it"
+        "it",
+        "fi",
+        "gr"
       ],
       "enumTitles": [
         "Spain (idealista.com)",
         "Portugal (idealista.pt)",
-        "Italy (idealista.it)"
+        "Italy (idealista.it)",
+        "Finland (etuovi.com)",
+        "Greece (realestate.gr)"
       ],
       "prefill": "it",
       "title": "Country",
+      "type": "string"
+    },
+    "etuoviPropertyType": {
+      "default": "RESIDENTIAL",
+      "description": "Which Etuovi.com property category to search. (source=etuovi)",
+      "editor": "select",
+      "enum": [
+        "RESIDENTIAL",
+        "PLOT",
+        "LEISURE",
+        "ESTATE",
+        "OTHER"
+      ],
+      "enumTitles": [
+        "Apartments & houses",
+        "Plots & building sites",
+        "Holiday homes & cottages",
+        "Farms & forest estates",
+        "Garages & other properties"
+      ],
+      "prefill": "RESIDENTIAL",
+      "title": "Etuovi property category",
       "type": "string"
     },
     "fetchDetails": {
@@ -64,6 +109,36 @@
       "prefill": false,
       "title": "Fetch Details",
       "type": "boolean"
+    },
+    "floorPositionInHighrise": {
+      "default": [],
+      "description": "Restrict to units on the bottom, middle or top floor of the building. Leave empty for any floor position.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "ON_BOTTOM_FLOOR",
+          "ON_MIDDLE_FLOOR",
+          "ON_TOP_FLOOR",
+          "NOT_KNOWN"
+        ],
+        "enumTitles": [
+          "Bottom floor",
+          "Middle floor",
+          "Top floor",
+          "Not known"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Floor position in building (Etuovi apartments & houses)",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "freeTextSearch": {
+      "description": "Free-text keyword search (e.g. sauna, pool, fireplace). Sent to the Etuovi API; applied client-side on Realestate.gr, Imovirtual and Vuokraovi titles/locations/descriptions.",
+      "editor": "textfield",
+      "title": "Keyword search",
+      "type": "string"
     },
     "hasAirConditioning": {
       "default": false,
@@ -77,6 +152,13 @@
       "description": "Only listings with a balcony.",
       "prefill": false,
       "title": "Has Balcony",
+      "type": "boolean"
+    },
+    "hasElevator": {
+      "default": false,
+      "description": "Only include Etuovi listings in buildings with an elevator. (source=etuovi)",
+      "prefill": false,
+      "title": "Elevator only (Etuovi apartments & houses)",
       "type": "boolean"
     },
     "hasGarage": {
@@ -107,11 +189,39 @@
       "title": "Has Pool",
       "type": "boolean"
     },
+    "hasPremiereShowing": {
+      "default": false,
+      "description": "Only include Etuovi listings whose next open-house showing is the listing's first-ever showing.",
+      "prefill": false,
+      "title": "Has a premiere showing (Etuovi)",
+      "type": "boolean"
+    },
     "hasSeaViews": {
       "default": false,
       "description": "Only listings advertised with sea views.",
       "prefill": false,
       "title": "Sea Views",
+      "type": "boolean"
+    },
+    "hasShore": {
+      "default": false,
+      "description": "Only include Etuovi listings with direct shore/waterfront access. (source=etuovi)",
+      "prefill": false,
+      "title": "Waterfront only (Etuovi)",
+      "type": "boolean"
+    },
+    "hasShowingToday": {
+      "default": false,
+      "description": "Only include Etuovi listings with an open-house showing scheduled today.",
+      "prefill": false,
+      "title": "Has an open-house showing today (Etuovi)",
+      "type": "boolean"
+    },
+    "hasShowingTomorrow": {
+      "default": false,
+      "description": "Only include Etuovi listings with an open-house showing scheduled tomorrow.",
+      "prefill": false,
+      "title": "Has an open-house showing tomorrow (Etuovi)",
       "type": "boolean"
     },
     "hasStorageRoom": {
@@ -127,6 +237,58 @@
       "prefill": false,
       "title": "Has Terrace",
       "type": "boolean"
+    },
+    "hasUpcomingShowing": {
+      "default": false,
+      "description": "Only include Etuovi listings with at least one open-house showing scheduled in the future.",
+      "prefill": false,
+      "title": "Has an upcoming open-house showing (Etuovi)",
+      "type": "boolean"
+    },
+    "hasVideo": {
+      "default": false,
+      "description": "Only include Etuovi listings that have a video tour. (source=etuovi)",
+      "prefill": false,
+      "title": "Has video only (Etuovi)",
+      "type": "boolean"
+    },
+    "heatingSystems": {
+      "default": [],
+      "description": "Restrict to specific heating systems when Etuovi property category is Apartments & houses. Leave empty for any heating system.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "DISTRICT_HEATING",
+          "ELECTRIC",
+          "GEOTHERMAL_HEATING",
+          "OIL",
+          "GAS",
+          "WOOD",
+          "HEAT_PUMP",
+          "AIR_WATER_HEATING_PUMP",
+          "EXHAUST_AIR_HEAT_PUMP",
+          "SOLAR_HEATING",
+          "NOT_KNOWN"
+        ],
+        "enumTitles": [
+          "District heating (kaukolämpö)",
+          "Electric heating (sähkölämmitys)",
+          "Geothermal heating (maalämpö)",
+          "Oil heating (öljylämmitys)",
+          "Natural gas (maa­kaasu)",
+          "Wood heating (puulämmitys)",
+          "Heat pump (lämpöpumppu)",
+          "Air-to-water heat pump (ilmavesilämpöpumppu)",
+          "Exhaust-air heat pump (poistoilmalämpöpumppu)",
+          "Solar heating (aurinkolämpö)",
+          "Not known"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Heating system (Etuovi apartments & houses)",
+      "type": "array",
+      "uniqueItems": true
     },
     "isAccessible": {
       "default": false,
@@ -165,11 +327,35 @@
     },
     "location": {
       "default": "madrid-madrid",
-      "description": "City or area slug from an Idealista URL (e.g. madrid-madrid, barcelona-barcelona, lisboa, roma-roma). You can also paste a full Idealista search URL. Used in Search by location mode.",
+      "description": "City or area slug from an Idealista URL (e.g. madrid-madrid, barcelona-barcelona, lisboa, roma-roma) or a full Idealista/Imovirtual search URL. Also used as a client-side location filter for Realestate.gr / Vuokraovi and as a fallback location term for Etuovi. Used in Search by location mode.",
       "editor": "textfield",
       "prefill": "roma-roma",
       "title": "Location",
       "type": "string"
+    },
+    "locations": {
+      "default": [],
+      "description": "City, region, neighborhood, postal code or street address in Finland (e.g. Helsinki, Uusimaa, 00100). Multiple values are combined with OR; leave empty to search all of Finland. (source=etuovi)",
+      "editor": "stringList",
+      "prefill": [
+        "Helsinki"
+      ],
+      "title": "Etuovi locations",
+      "type": "array"
+    },
+    "maintenanceChargeMax": {
+      "description": "Drop Etuovi listings with a housing-company maintenance charge (vastike) above this monthly EUR amount.",
+      "maximum": 20000,
+      "minimum": 0,
+      "title": "Max monthly maintenance charge (EUR, Etuovi)",
+      "type": "integer"
+    },
+    "maintenanceChargeMin": {
+      "description": "Drop Etuovi listings with a housing-company maintenance charge (vastike) below this monthly EUR amount.",
+      "maximum": 20000,
+      "minimum": 0,
+      "title": "Min monthly maintenance charge (EUR, Etuovi)",
+      "type": "integer"
     },
     "maxDetails": {
       "default": 100,
@@ -198,7 +384,7 @@
       "type": "integer"
     },
     "mode": {
-      "description": "What to scrape: a location search, your own search URLs, or individual property URLs/IDs. Inferred from the supplied URLs when omitted.",
+      "description": "What to scrape: a location search, your own search URLs, or individual property URLs/IDs (Idealista). Etuovi, Realestate.gr and Vuokraovi use the location and filter fields in Search by location mode; Imovirtual also accepts search URLs. Inferred from the supplied URLs when omitted.",
       "editor": "select",
       "enum": [
         "search",
@@ -211,8 +397,25 @@
         "Property URLs / IDs"
       ],
       "prefill": "search",
-      "sectionCaption": "Mode",
       "title": "Mode",
+      "type": "string"
+    },
+    "newBuildingSearchCriteria": {
+      "default": "ALL_PROPERTIES",
+      "description": "Filter by new-construction status. (source=etuovi)",
+      "editor": "select",
+      "enum": [
+        "ALL_PROPERTIES",
+        "ONLY_NEW_BUILDINGS",
+        "NO_NEW_BUILDINGS"
+      ],
+      "enumTitles": [
+        "All properties",
+        "Only new buildings",
+        "Exclude new buildings"
+      ],
+      "prefill": "ALL_PROPERTIES",
+      "title": "New buildings (Etuovi)",
       "type": "string"
     },
     "onlyPriceDrops": {
@@ -245,12 +448,98 @@
       "title": "Operation",
       "type": "string"
     },
+    "overallConditions": {
+      "default": [],
+      "description": "Restrict to listings with this seller-reported overall condition. Leave empty for any condition.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "GOOD",
+          "SATISFACTORY",
+          "TOLERABLE",
+          "UNCLASSIFIED"
+        ],
+        "enumTitles": [
+          "Good",
+          "Satisfactory",
+          "Tolerable",
+          "Unclassified"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Overall condition (Etuovi apartments & houses)",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "ownershipTypes": {
+      "default": [],
+      "description": "Restrict to specific forms of ownership. Leave empty for any ownership type.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "OWN",
+          "LIVING_RIGHT",
+          "PARTIAL_OWNERSHIP",
+          "OTHER",
+          "NOT_KNOWN"
+        ],
+        "enumTitles": [
+          "Freehold ownership (omistusasunto)",
+          "Right-of-occupancy (asumisoikeusasunto)",
+          "Partial ownership (osaomistusasunto)",
+          "Other",
+          "Not known"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Ownership type (Etuovi apartments & houses)",
+      "type": "array",
+      "uniqueItems": true
+    },
     "partitionLargeSearches": {
       "default": true,
       "description": "When a search has more than 1,800 results and you ask for more, split it by price buckets so the 1,800-per-search cap is bypassed.",
       "prefill": false,
       "title": "Partition Large Searches",
       "type": "boolean"
+    },
+    "plotAreaMax": {
+      "description": "Drop Etuovi listings with a plot area above this size in m² (applies to Apartments & houses, Plots and Holiday homes).",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Max plot area (m², Etuovi)",
+      "type": "integer"
+    },
+    "plotAreaMin": {
+      "description": "Drop Etuovi listings with a plot area below this size in m² (applies to Apartments & houses, Plots and Holiday homes).",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Min plot area (m², Etuovi)",
+      "type": "integer"
+    },
+    "plotHoldingTypes": {
+      "default": [],
+      "description": "Restrict by whether the plot the building stands on is owned or leased. Leave empty for any plot ownership.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "OWN",
+          "RENT",
+          "OPTIONAL_RENTAL"
+        ],
+        "enumTitles": [
+          "Own plot",
+          "Leased plot",
+          "Optionally redeemable leased plot"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Plot ownership (Etuovi apartments & houses)",
+      "type": "array",
+      "uniqueItems": true
     },
     "priceMax": {
       "description": "Drop listings more expensive than this price. Rounded to Idealista's nearest price bucket.",
@@ -264,6 +553,20 @@
       "maximum": 100000000,
       "minimum": 0,
       "title": "Minimum Price (EUR)",
+      "type": "integer"
+    },
+    "pricePerSqmMax": {
+      "description": "Drop listings priced above this EUR-per-square-meter rate. (Etuovi API; client-side elsewhere when price and size are known.)",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Max price per m² (EUR)",
+      "type": "integer"
+    },
+    "pricePerSqmMin": {
+      "description": "Drop listings priced below this EUR-per-square-meter rate. (Etuovi API; client-side elsewhere when price and size are known.)",
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Min price per m² (EUR)",
       "type": "integer"
     },
     "propertySubtype": {
@@ -353,6 +656,112 @@
       "title": "Property URLs or IDs",
       "type": "array"
     },
+    "publishingTimeSearchCriteria": {
+      "default": "ANY_DAY",
+      "description": "Restrict to listings first published within a recent time window. (source=etuovi)",
+      "editor": "select",
+      "enum": [
+        "ANY_DAY",
+        "WITHIN_ONE_DAY",
+        "WITHIN_TWO_DAYS",
+        "WITHIN_SEVEN_DAYS",
+        "WITHIN_TWO_WEEKS"
+      ],
+      "enumTitles": [
+        "Any time",
+        "Last 24 hours",
+        "Last 48 hours",
+        "Last 7 days",
+        "Last 2 weeks"
+      ],
+      "prefill": "ANY_DAY",
+      "title": "Published within (Etuovi)",
+      "type": "string"
+    },
+    "residentialFloorCountTypes": {
+      "default": [],
+      "description": "Restrict to units with this many internal storeys. Leave empty for any layout.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "SINGLE_STOREY",
+          "TWO_STOREY",
+          "MULTI_STOREY",
+          "ONE_AND_HALF_STOREY",
+          "NOT_KNOWN"
+        ],
+        "enumTitles": [
+          "Single-storey",
+          "Two-storey",
+          "Multi-storey",
+          "One-and-a-half-storey",
+          "Not known"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Unit storey layout (Etuovi apartments & houses)",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "residentialPropertyTypes": {
+      "default": [],
+      "description": "Restrict to specific building types when Etuovi property category is Apartments & houses. Leave empty for all building types.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "APARTMENT_HOUSE",
+          "ROW_HOUSE",
+          "SEMI_DETACHED_HOUSE",
+          "DETACHED_HOUSE",
+          "SEPARATE_HOUSE",
+          "BALCONY_ACCESS_BLOCK",
+          "WOODEN_HOUSE_APARTMENT"
+        ],
+        "enumTitles": [
+          "Apartment block (kerrostalo)",
+          "Terraced house (rivitalo)",
+          "Semi-detached house (paritalo)",
+          "Detached house (omakotitalo)",
+          "Separate house (erillistalo)",
+          "Access-balcony block (luhtitalo)",
+          "Wooden house apartment (puutalo-osake)"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Building type (Etuovi apartments & houses)",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "roomCounts": {
+      "default": [],
+      "description": "Restrict to specific room counts. Leave empty for any room count. (source=etuovi)",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "ONE_ROOM",
+          "TWO_ROOMS",
+          "THREE_ROOMS",
+          "FOUR_ROOMS",
+          "FIVE_ROOMS",
+          "MORE_THAN_FIVE_ROOMS"
+        ],
+        "enumTitles": [
+          "1 room",
+          "2 rooms",
+          "3 rooms",
+          "4 rooms",
+          "5 rooms",
+          "More than 5 rooms"
+        ],
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Room count (Etuovi)",
+      "type": "array",
+      "uniqueItems": true
+    },
     "rooms": {
       "default": "any",
       "description": "Number of rooms.",
@@ -377,6 +786,44 @@
       "title": "Rooms",
       "type": "string"
     },
+    "saunaType": {
+      "default": "ANY",
+      "description": "Filter by sauna availability when Etuovi property category is Apartments & houses. (source=etuovi)",
+      "editor": "select",
+      "enum": [
+        "ANY",
+        "OWN_SAUNA",
+        "HOUSING_COMPANY_SAUNA",
+        "NO_SAUNA"
+      ],
+      "enumTitles": [
+        "Any",
+        "Apartment has its own sauna",
+        "Housing company has a shared sauna",
+        "No sauna in the apartment"
+      ],
+      "prefill": "ANY",
+      "title": "Sauna (Etuovi apartments & houses)",
+      "type": "string"
+    },
+    "sellerType": {
+      "default": "ALL",
+      "description": "Filter by who is selling. (source=etuovi)",
+      "editor": "select",
+      "enum": [
+        "ALL",
+        "OFFICE",
+        "USER"
+      ],
+      "enumTitles": [
+        "Agencies & private sellers",
+        "Real estate agencies only",
+        "Private sellers only"
+      ],
+      "prefill": "ALL",
+      "title": "Seller type (Etuovi)",
+      "type": "string"
+    },
     "sizeMax": {
       "description": "Drop listings larger than this size. Rounded to Idealista's nearest size bucket.",
       "maximum": 100000,
@@ -393,7 +840,7 @@
     },
     "sortBy": {
       "default": "relevance",
-      "description": "Result order.",
+      "description": "Result order. Shared values map to each source's own sort; unsupported values fall back to the source default.",
       "editor": "select",
       "enum": [
         "relevance",
@@ -402,7 +849,15 @@
         "areaAsc",
         "areaDesc",
         "pricePerSqmAsc",
-        "pricePerSqmDesc"
+        "pricePerSqmDesc",
+        "newest",
+        "oldest",
+        "priceLowToHigh",
+        "priceHighToLow",
+        "sizeSmallToLarge",
+        "sizeLargeToSmall",
+        "yearOldToNew",
+        "yearNewToOld"
       ],
       "enumTitles": [
         "Relevance",
@@ -411,23 +866,121 @@
         "Size: small to large",
         "Size: large to small",
         "Price per m²: low to high",
-        "Price per m²: high to low"
+        "Price per m²: high to low",
+        "Newest first",
+        "Oldest first",
+        "Price: low to high",
+        "Price: high to low",
+        "Size: small to large",
+        "Size: large to small",
+        "Construction year: old to new",
+        "Construction year: new to old"
       ],
       "prefill": "relevance",
       "sectionCaption": "Output",
       "title": "Sort By",
       "type": "string"
     },
+    "source": {
+      "default": "auto",
+      "description": "Which property portal to scrape: Idealista (Spain, Italy, Portugal), Etuovi.com (Finland), Realestate.gr (Greece), Fotocasa (Spain), Imovirtual (Portugal) or Vuokraovi (Finland rentals). Auto-detect reads the URLs, locations and country, defaulting to Idealista.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "idealista",
+        "etuovi",
+        "realestateGr",
+        "fotocasa",
+        "imovirtual",
+        "vuokraovi"
+      ],
+      "enumTitles": [
+        "Auto-detect",
+        "Idealista (ES, IT, PT)",
+        "Etuovi.com (Finland)",
+        "Realestate.gr (Greece)",
+        "Fotocasa (Spain)",
+        "Imovirtual (Portugal)",
+        "Vuokraovi (Finland rentals)"
+      ],
+      "prefill": "auto",
+      "sectionCaption": "Source & mode",
+      "title": "Data Source",
+      "type": "string"
+    },
     "startUrls": {
-      "description": "Idealista search-result URLs to scrape (filters and map-area URLs are kept as-is). Used in Search URLs mode.",
+      "description": "Idealista or Imovirtual search-result URLs to scrape (filters and map-area URLs are kept as-is). Used in Search URLs mode.",
       "editor": "requestListSources",
       "sectionCaption": "URLs",
       "title": "Search URLs",
       "type": "array"
+    },
+    "travelTimeLat": {
+      "description": "Latitude of the point to measure commute time from. Must be paired with Commute-search longitude. Leave both empty to disable. (source=etuovi)",
+      "maximum": 90,
+      "minimum": -90,
+      "title": "Commute-search latitude (Etuovi)",
+      "type": "number"
+    },
+    "travelTimeLocationName": {
+      "description": "Optional display label for the commute-search point (cosmetic only). (source=etuovi)",
+      "editor": "textfield",
+      "title": "Commute-search point label (Etuovi)",
+      "type": "string"
+    },
+    "travelTimeLon": {
+      "description": "Longitude of the point to measure commute time from. Must be paired with Commute-search latitude. Leave both empty to disable. (source=etuovi)",
+      "maximum": 180,
+      "minimum": -180,
+      "title": "Commute-search longitude (Etuovi)",
+      "type": "number"
+    },
+    "travelTimeMinutes": {
+      "default": 30,
+      "description": "Only include Etuovi listings reachable from the commute point within this many minutes. (source=etuovi)",
+      "maximum": 240,
+      "minimum": 5,
+      "prefill": 30,
+      "title": "Max commute time (minutes, Etuovi)",
+      "type": "integer"
+    },
+    "travelTimeTransportMethod": {
+      "default": "WALKING",
+      "description": "How to measure the commute time from the commute-search point. (source=etuovi)",
+      "editor": "select",
+      "enum": [
+        "WALKING",
+        "CYCLING",
+        "DRIVING",
+        "PUBLIC_TRANSPORT"
+      ],
+      "enumTitles": [
+        "Walking",
+        "Cycling",
+        "Driving",
+        "Public transport"
+      ],
+      "prefill": "WALKING",
+      "title": "Commute transport method (Etuovi)",
+      "type": "string"
+    },
+    "yearMax": {
+      "description": "Drop listings built after this year. (Etuovi; client-side on Realestate.gr when stated.)",
+      "maximum": 2100,
+      "minimum": 1700,
+      "title": "Max construction year",
+      "type": "integer"
+    },
+    "yearMin": {
+      "description": "Drop listings built before this year. (Etuovi; client-side on Realestate.gr when stated.)",
+      "maximum": 2100,
+      "minimum": 1700,
+      "title": "Min construction year",
+      "type": "integer"
     }
   },
   "required": [],
   "schemaVersion": 1,
-  "title": "Idealista Search Listings Input",
+  "title": "European Property Listings Input",
   "type": "object"
 }
