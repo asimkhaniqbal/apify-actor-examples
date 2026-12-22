@@ -36,6 +36,14 @@
       "title": "Click Elements (CSS selector)",
       "type": "string"
     },
+    "containsKeyword": {
+      "default": "",
+      "description": "Only store pages whose title contains this text (case-insensitive). Leave empty to keep every title.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Contains Keyword in Title",
+      "type": "string"
+    },
     "crawlOnlyPagesChangedSince": {
       "default": "",
       "description": "Optional date (YYYY-MM-DD or full ISO date-time). Crawls only pages that may have changed since then and outputs a delta. Leave empty to crawl everything.",
@@ -88,6 +96,20 @@
       "prefill": [],
       "title": "Exclude URL Patterns (regex)",
       "type": "array"
+    },
+    "extractMedia": {
+      "default": true,
+      "description": "Emit the images (url + alt), videos, imageCount and videoCount fields. imageUrls is filled regardless.",
+      "prefill": true,
+      "title": "Extract Media Details",
+      "type": "boolean"
+    },
+    "extractTechStack": {
+      "default": true,
+      "description": "Run the lightweight technology fingerprint (CMS, frameworks, analytics, CDNs, server) and emit techStack.",
+      "prefill": true,
+      "title": "Detect Tech Stack",
+      "type": "boolean"
     },
     "htmlTransformer": {
       "default": "auto",
@@ -176,6 +198,13 @@
       "title": "Max Pages",
       "type": "integer"
     },
+    "minWordCount": {
+      "description": "Only store pages whose word count is at least this value. Records without a word count are kept.",
+      "maximum": 100000,
+      "minimum": 1,
+      "title": "Minimum Word Count",
+      "type": "integer"
+    },
     "outputFormat": {
       "default": "markdown",
       "description": "How page content is returned. Markdown keeps headings, lists, tables, and links — best for LLMs and RAG.",
@@ -220,7 +249,7 @@
     },
     "startUrls": {
       "description": "One or more URLs to start crawling from. The crawler follows links found on these pages and stays on the domain of the first start URL.",
-      "editor": "requestListSources",
+      "editor": "json",
       "prefill": [
         {
           "url": "https://docs.apify.com"
@@ -243,6 +272,13 @@
       "title": "Take Page Screenshots",
       "type": "boolean"
     },
+    "useFeeds": {
+      "default": false,
+      "description": "Discover RSS and Atom feeds (from page meta links and common feed paths) and enqueue their entries as pages. Feed URLs passed as start URLs are parsed too.",
+      "prefill": false,
+      "title": "Use RSS/Atom Feeds",
+      "type": "boolean"
+    },
     "useLlmsTxt": {
       "default": false,
       "description": "Look for /llms.txt at the start URL domains and enqueue the files listed there (common on documentation sites).",
@@ -258,11 +294,23 @@
       "sectionDescription": "How the crawler finds pages and which URLs it keeps.",
       "title": "Use Sitemaps",
       "type": "boolean"
+    },
+    "useWaybackFallback": {
+      "default": false,
+      "description": "If a page cannot be fetched or is blocked or returns an error, try the Internet Archive Wayback Machine snapshot and store it with source wayback.",
+      "prefill": false,
+      "title": "Use Wayback Machine Fallback",
+      "type": "boolean"
+    },
+    "useWordPressApi": {
+      "default": false,
+      "description": "When the site exposes a public WordPress REST API (/wp-json/wp/v2), fetch recent posts and pages with their full rendered content, authors, dates and featured images as records.",
+      "prefill": false,
+      "title": "Use WordPress REST API",
+      "type": "boolean"
     }
   },
-  "required": [
-    "startUrls"
-  ],
+  "required": [],
   "schemaVersion": 1,
   "title": "Domain-Scoped Site Crawler Input",
   "type": "object"
