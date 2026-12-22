@@ -1,5 +1,5 @@
 {
-  "description": "Search the web with a query, fetch specific URLs, or crawl a site — and get clean, RAG-ready content (Markdown, text, links, and optional chunks) with citation metadata.",
+  "description": "Search the web with a query, fetch a list of URLs, or crawl a site — and get clean, RAG-ready Markdown, text, HTML, links and citation metadata, plus optional chunks. Switch mode to instantAnswers to look up definitions, abstracts and infobox facts from DuckDuckGo, Wikipedia or a dictionary API.",
   "properties": {
     "chunkMarkdown": {
       "default": false,
@@ -57,6 +57,22 @@
       "title": "Extra selectors to remove",
       "type": "array"
     },
+    "headingStyle": {
+      "default": "ATX",
+      "description": "ATX renders headings as `# Heading`; SETEXT underlines h1/h2 with `===`/`---` and uses ATX for deeper headings.",
+      "editor": "select",
+      "enum": [
+        "ATX",
+        "SETEXT"
+      ],
+      "enumTitles": [
+        "ATX (# Heading)",
+        "SETEXT (underlined h1/h2)"
+      ],
+      "prefill": "ATX",
+      "title": "Markdown heading style",
+      "type": "string"
+    },
     "htmlTransformer": {
       "default": "readable-text",
       "description": "`Readable content` finds the article body and drops navigation and boilerplate. `None` keeps the full cleaned page.",
@@ -79,6 +95,33 @@
       "prefill": true,
       "title": "Include page metadata",
       "type": "boolean"
+    },
+    "includeRelatedTopics": {
+      "default": false,
+      "description": "Include DuckDuckGo's related-topics list on instant-answer records when it is available.",
+      "prefill": false,
+      "title": "Include related topics (mode=instantAnswers)",
+      "type": "boolean"
+    },
+    "instantAnswerSource": {
+      "default": "auto",
+      "description": "Where to look up instant answers. `Automatic` tries DuckDuckGo first, then Wikipedia and the Dictionary API when no quick fact is found.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "duckduckgo",
+        "wikipedia",
+        "dictionaryapi"
+      ],
+      "enumTitles": [
+        "Automatic (DuckDuckGo, then Wikipedia, then Dictionary API)",
+        "DuckDuckGo Instant Answer API",
+        "Wikipedia",
+        "Dictionary API (dictionaryapi.dev)"
+      ],
+      "prefill": "auto",
+      "title": "Instant answer source (mode=instantAnswers)",
+      "type": "string"
     },
     "keepElementsCssSelector": {
       "default": [],
@@ -147,6 +190,22 @@
       "minimum": 0,
       "title": "Minimum text length",
       "type": "integer"
+    },
+    "mode": {
+      "default": "auto",
+      "description": "`Web pages` searches, reads URLs and crawls. `Instant answers` (mode=instantAnswers) looks up each query as a quick fact sheet instead of fetching web pages.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "instantAnswers"
+      ],
+      "enumTitles": [
+        "Web search, fetch & crawl (auto)",
+        "Instant answers & definitions"
+      ],
+      "prefill": "auto",
+      "title": "Mode",
+      "type": "string"
     },
     "outputFormats": {
       "default": [
@@ -809,6 +868,13 @@
       "title": "Search language",
       "type": "string"
     },
+    "skipNoResult": {
+      "default": true,
+      "description": "When true, emit a record only for queries that actually returned an abstract, answer, definition or infobox; when false, every query gets a record.",
+      "prefill": true,
+      "title": "Skip queries with no instant answer (mode=instantAnswers)",
+      "type": "boolean"
+    },
     "startUrls": {
       "default": [],
       "description": "Pages to read directly. With `maxCrawlDepth` above 0, the actor walks links found on these pages within the same website instead.",
@@ -816,6 +882,40 @@
       "prefill": [],
       "title": "Start URLs",
       "type": "array"
+    },
+    "stripTags": {
+      "default": [
+        "script",
+        "style",
+        "noscript",
+        "iframe",
+        "svg",
+        "form",
+        "button"
+      ],
+      "description": "HTML tags removed completely before conversion (for example `script`, `style`, `nav`, `p`). Elements removed by the CSS selector inputs are removed as well.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [
+        "script",
+        "style",
+        "noscript",
+        "iframe",
+        "svg",
+        "form",
+        "button"
+      ],
+      "title": "HTML tags to strip",
+      "type": "array"
+    },
+    "useJavaScript": {
+      "default": false,
+      "description": "Force each page through a headless browser before conversion (slower, for JavaScript apps). When false, pages still render automatically only when their response needs JavaScript.",
+      "prefill": false,
+      "title": "Render JavaScript in a browser first",
+      "type": "boolean"
     }
   },
   "required": [],

@@ -1,41 +1,41 @@
 {
-  "description": "Collect public Shopee shop profiles, item details, category trees and mall shops across eight markets.",
+  "description": "Collect public Shopee shop profiles, items, global keyword search results and category trees, plus Tiki.vn and AliExpress product catalogs.",
   "properties": {
     "categoryId": {
-      "description": "Numeric category ID from categoryTree mode, or a category name. Leave blank for the whole tree (mode=categoryTree).",
+      "description": "Shopee category ID or name for categoryTree (blank = whole tree); Tiki category ID for browseCategory (blank = list categories).",
       "editor": "textfield",
       "title": "Category ID or name",
       "type": "string"
     },
     "includeChildren": {
       "default": true,
-      "description": "Include child categories (mode=categoryTree). When categoryId is blank, false returns only top-level categories.",
+      "description": "Include child categories (Shopee mode=categoryTree). When categoryId is blank, false returns only top-level categories.",
       "prefill": false,
       "title": "Include child categories",
       "type": "boolean"
     },
     "includeFeaturedItem": {
       "default": true,
-      "description": "Add the featured product card published on the shop page; on itemByUrl, merge it when the item matches.",
+      "description": "Add the featured product card published on the Shopee shop page; on itemByUrl, merge it when the item matches. Also enables the shop-page mirror that supplies cancellationRate and showOfficialShopLabel.",
       "prefill": false,
       "title": "Include featured product",
       "type": "boolean"
     },
     "includeShopCategories": {
       "default": false,
-      "description": "Add the shop's own category list to the shop record (mode=shopProfile).",
+      "description": "Add the shop's own category list to the shop record (Shopee mode=shopProfile).",
       "prefill": false,
       "title": "Include shop categories",
       "type": "boolean"
     },
     "itemUrl": {
-      "description": "Full item URL, -i.<shopid>.<itemid>, shopid.itemid, or /product/<shopid>/<itemid> (mode=itemByUrl).",
+      "description": "Full Shopee item URL, -i.<shopid>.<itemid>, shopid.itemid, or /product/<shopid>/<itemid> (Shopee mode=itemByUrl); a Tiki.vn product URL is also accepted for Tiki mode=itemByUrl.",
       "editor": "textfield",
       "title": "Item URL",
       "type": "string"
     },
     "market": {
-      "description": "Shopee market. Used for categoryTree, mallShops and bare IDs; a full URL keeps its own market.",
+      "description": "Shopee market for shopProfile, categoryTree and mallShops; a full Shopee URL keeps its own market. Global Shopee search, Tiki.vn and AliExpress do not use this field.",
       "editor": "select",
       "enum": [
         "MY",
@@ -45,7 +45,8 @@
         "VN",
         "ID",
         "BR",
-        "TW"
+        "TW",
+        "MX"
       ],
       "enumTitles": [
         "Malaysia (shopee.com.my)",
@@ -55,40 +56,130 @@
         "Vietnam (shopee.vn)",
         "Indonesia (shopee.co.id)",
         "Brazil (shopee.com.br)",
-        "Taiwan (shopee.tw)"
+        "Taiwan (shopee.tw)",
+        "Mexico (shopee.com.mx)"
       ],
       "prefill": "MY",
-      "title": "Market",
+      "title": "Shopee market",
       "type": "string"
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records. Use 500 for a complete category tree.",
-      "maximum": 500,
+      "description": "Hard cap on emitted records across all modes and sources. Use 500 for a complete Shopee category tree.",
+      "maximum": 1000,
       "minimum": 1,
       "prefill": 1,
       "title": "Max records",
       "type": "integer"
     },
+    "maxPages": {
+      "default": 10,
+      "description": "Hard cap on result pages read per keyword, shop or category.",
+      "maximum": 50,
+      "minimum": 1,
+      "title": "Max pages per input",
+      "type": "integer"
+    },
+    "maxPrice": {
+      "description": "Drop results priced above this amount. Shopee global search and AliExpress use USD; Tiki uses VND; Shopee shopProfile/itemByUrl featured-card filters use the market currency.",
+      "maximum": 1000000000000,
+      "minimum": 0,
+      "title": "Maximum price",
+      "type": "number"
+    },
+    "minPrice": {
+      "description": "Drop results priced below this amount. Shopee global search and AliExpress use USD; Tiki uses VND; Shopee shopProfile/itemByUrl featured-card filters use the market currency.",
+      "maximum": 1000000000000,
+      "minimum": 0,
+      "title": "Minimum price",
+      "type": "number"
+    },
+    "minRating": {
+      "default": 0,
+      "description": "Keep only results rated at least this many stars where the source exposes ratings (Tiki.vn, AliExpress, Shopee global search, featured products). Items without a rating are dropped when set above 0. 0 = any.",
+      "editor": "number",
+      "maximum": 5,
+      "minimum": 0,
+      "title": "Minimum rating",
+      "type": "number"
+    },
     "mode": {
       "default": "shopProfile",
-      "description": "What to collect.",
+      "description": "What to collect. Shopee: shopProfile, itemByUrl, categoryTree, mallShops, search. Tiki.vn: search, itemByUrl, browseCategory. AliExpress: search. Legacy mode names are mapped automatically.",
       "editor": "select",
       "enumSuggestedValues": [
         "shopProfile",
         "itemByUrl",
         "categoryTree",
-        "mallShops"
+        "mallShops",
+        "search",
+        "browseCategory"
       ],
       "prefill": "shopProfile",
       "title": "Mode",
       "type": "string"
     },
+    "productId": {
+      "description": "Tiki.vn product ID or product URL (Tiki mode=itemByUrl).",
+      "editor": "textfield",
+      "title": "Product ID or URL",
+      "type": "string"
+    },
+    "searchQueries": {
+      "default": [],
+      "description": "One keyword per line. Used by Shopee global search (mode=search), Tiki search (mode=search) and AliExpress search (mode=search).",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "title": "Search keywords",
+      "type": "array"
+    },
     "shopUrl": {
-      "description": "Shop username, numeric shop ID, /shop/<id> path, or full Shopee shop URL (mode=shopProfile).",
+      "description": "Shop username, numeric shop ID, /shop/<id> path, or full Shopee shop URL (Shopee mode=shopProfile).",
       "editor": "textfield",
       "prefill": "watsons.my",
       "title": "Shop URL or username",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "default",
+      "description": "How to sort Tiki.vn search and category results; ignored by Shopee and AliExpress modes.",
+      "editor": "select",
+      "enum": [
+        "default",
+        "top_seller",
+        "newest",
+        "price_asc",
+        "price_desc"
+      ],
+      "enumTitles": [
+        "Default (relevance)",
+        "Top seller (most sold)",
+        "Newest first",
+        "Price: low to high",
+        "Price: high to low"
+      ],
+      "title": "Sort by",
+      "type": "string"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Marketplace to query. Auto detects the source from pasted URLs and otherwise uses Shopee, so existing tasks keep working.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "shopee",
+        "tiki",
+        "aliexpress"
+      ],
+      "enumTitles": [
+        "Auto-detect (defaults to Shopee)",
+        "Shopee",
+        "Tiki.vn",
+        "AliExpress"
+      ],
+      "title": "Source",
       "type": "string"
     }
   },
@@ -96,6 +187,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Shopee Scraper Input",
+  "title": "Shopee, Tiki.vn & AliExpress Scraper Input",
   "type": "object"
 }
