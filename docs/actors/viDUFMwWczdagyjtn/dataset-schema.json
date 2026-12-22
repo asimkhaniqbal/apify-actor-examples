@@ -1,6 +1,6 @@
 {
   "actorSpecification": 1,
-  "title": "eBay Listings, Items and Sellers",
+  "title": "Marketplace Listings, Products and Sellers",
   "views": {
     "itemDetails": {
       "display": {
@@ -86,6 +86,10 @@
             "format": "text",
             "label": "Ships To"
           },
+          "source": {
+            "format": "text",
+            "label": "Source"
+          },
           "timeLeft": {
             "format": "text",
             "label": "Time Left"
@@ -111,6 +115,7 @@
       "title": "Item Details",
       "transformation": {
         "fields": [
+          "source",
           "title",
           "price",
           "wasPrice",
@@ -151,6 +156,10 @@
             "format": "text",
             "label": "Condition"
           },
+          "grade": {
+            "format": "text",
+            "label": "Grade"
+          },
           "itemLocation": {
             "format": "text",
             "label": "Location"
@@ -167,17 +176,29 @@
             "format": "text",
             "label": "Currency"
           },
+          "priceFormatted": {
+            "format": "text",
+            "label": "Price Formatted"
+          },
           "priceValue": {
             "format": "number",
             "label": "Price Value"
           },
-          "productRating": {
+          "productUrl": {
+            "format": "link",
+            "label": "Product URL"
+          },
+          "rating": {
             "format": "text",
             "label": "Rating"
           },
           "recordType": {
             "format": "text",
             "label": "Type"
+          },
+          "reviewCount": {
+            "format": "number",
+            "label": "Reviews"
           },
           "seller": {
             "format": "text",
@@ -194,6 +215,10 @@
           "soldCount": {
             "format": "number",
             "label": "Sold"
+          },
+          "source": {
+            "format": "text",
+            "label": "Source"
           },
           "title": {
             "format": "text",
@@ -212,22 +237,139 @@
       "title": "Listings",
       "transformation": {
         "fields": [
+          "source",
           "recordType",
           "title",
           "price",
           "priceValue",
+          "priceFormatted",
           "priceCurrency",
           "condition",
+          "grade",
           "brand",
           "seller",
           "sellerFeedbackPercent",
-          "productRating",
+          "rating",
+          "reviewCount",
           "watchCount",
           "soldCount",
           "shippingCost",
           "itemLocation",
           "listingType",
-          "url"
+          "url",
+          "productUrl"
+        ]
+      }
+    },
+    "products": {
+      "display": {
+        "component": "table",
+        "properties": {
+          "availability": {
+            "format": "text",
+            "label": "Availability"
+          },
+          "brand": {
+            "format": "text",
+            "label": "Brand"
+          },
+          "category": {
+            "format": "text",
+            "label": "Category"
+          },
+          "condition": {
+            "format": "text",
+            "label": "Condition"
+          },
+          "grade": {
+            "format": "text",
+            "label": "Grade"
+          },
+          "imageUrl": {
+            "format": "text",
+            "label": "Image"
+          },
+          "listingId": {
+            "format": "text",
+            "label": "Listing ID"
+          },
+          "model": {
+            "format": "text",
+            "label": "Model"
+          },
+          "price": {
+            "format": "text",
+            "label": "Price"
+          },
+          "priceCurrency": {
+            "format": "text",
+            "label": "Currency"
+          },
+          "priceFormatted": {
+            "format": "text",
+            "label": "Price Formatted"
+          },
+          "productId": {
+            "format": "text",
+            "label": "Product ID"
+          },
+          "productSku": {
+            "format": "text",
+            "label": "Product SKU"
+          },
+          "productUrl": {
+            "format": "link",
+            "label": "Product URL"
+          },
+          "rating": {
+            "format": "text",
+            "label": "Rating"
+          },
+          "reviewCount": {
+            "format": "number",
+            "label": "Reviews"
+          },
+          "seller": {
+            "format": "text",
+            "label": "Seller"
+          },
+          "skuId": {
+            "format": "text",
+            "label": "SKU ID"
+          },
+          "source": {
+            "format": "text",
+            "label": "Source"
+          },
+          "title": {
+            "format": "text",
+            "label": "Title"
+          }
+        }
+      },
+      "title": "Products",
+      "transformation": {
+        "fields": [
+          "source",
+          "productId",
+          "skuId",
+          "listingId",
+          "productSku",
+          "title",
+          "price",
+          "priceFormatted",
+          "priceCurrency",
+          "brand",
+          "model",
+          "condition",
+          "grade",
+          "seller",
+          "availability",
+          "category",
+          "rating",
+          "reviewCount",
+          "imageUrl",
+          "productUrl"
         ]
       }
     },
@@ -275,6 +417,10 @@
             "format": "text",
             "label": "Seller"
           },
+          "source": {
+            "format": "text",
+            "label": "Source"
+          },
           "storeName": {
             "format": "text",
             "label": "Store"
@@ -284,6 +430,7 @@
       "title": "Seller Profiles",
       "transformation": {
         "fields": [
+          "source",
           "recordType",
           "sellerUsername",
           "sellerFeedbackScore",

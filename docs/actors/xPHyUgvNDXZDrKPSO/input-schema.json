@@ -1,17 +1,17 @@
 {
-  "description": "Search Europages for European manufacturers, wholesalers and service providers, or fetch specific company profiles.",
+  "description": "Search European manufacturers and suppliers on Europages, or design products and manufacturers on Stylepark and Archiproducts, by keyword, category, brand or URL.",
   "properties": {
     "category": {
       "default": "",
-      "description": "A Europages product/service category name or slug to browse, e.g. `packaging`, `industrial valves`, `food-processing-equipment`. Used when `searchQueries` is empty.",
+      "description": "Category name or slug. For Europages `mode=category`, e.g. `packaging` or `industrial valves` (used when `searchQueries` is empty). For design sources `mode=byCategory`, use a Stylepark slug such as `home-furniture`, `interior-lighting`, `garden-furnishings` or an Archiproducts category such as `sofas`, `chairs`, `lighting`, `kitchen`, `doors-and-windows`.",
       "editor": "textfield",
       "prefill": "",
-      "title": "Category (mode=category)",
+      "title": "Category",
       "type": "string"
     },
     "companyUrls": {
       "default": [],
-      "description": "Europages company profile URLs or bare slugs, e.g. `https://www.europages.co.uk/en/company/weber-food-technology-se-co-kg-508813` or `weber-food-technology-se-co-kg-508813`.",
+      "description": "Europages company profile URLs or bare slugs for `mode=company`, e.g. `https://www.europages.co.uk/en/company/weber-food-technology-se-co-kg-508813`.",
       "editor": "stringList",
       "prefill": [],
       "title": "Company profile URLs (mode=company)",
@@ -19,7 +19,7 @@
     },
     "countries": {
       "default": [],
-      "description": "Only return suppliers located in these countries. Leave empty for all Europages countries.",
+      "description": "Only return suppliers located in these countries. Leave empty for all Europages countries (Europages source).",
       "editor": "select",
       "items": {
         "enum": [
@@ -119,7 +119,7 @@
     },
     "employeeCounts": {
       "default": [],
-      "description": "Only return suppliers in these employee-count bands. Leave empty for every company size.",
+      "description": "Only return suppliers in these employee-count bands. Leave empty for every company size (Europages source).",
       "editor": "select",
       "items": {
         "enum": [
@@ -153,38 +153,49 @@
     },
     "includeDetails": {
       "default": false,
-      "description": "Adds VAT ID, certificates, named contacts, product portfolio and categories by opening each company's profile page. Adds one request per company.",
+      "description": "For Europages: open each company profile for VAT, certificates, contacts and products (one request per company). For Stylepark/Archiproducts listing modes: open each product page for full description, designer, category path, materials, styles, specifications and gallery images (one request per product). Product URL lookups (`getBySlug`) always read the detail page.",
       "prefill": false,
-      "title": "Open each company profile",
+      "title": "Include full details",
       "type": "boolean"
+    },
+    "manufacturer": {
+      "default": "",
+      "description": "For Stylepark/Archiproducts search, byCategory and getBySlug: keep only records whose manufacturer contains this text (case-insensitive). For Archiproducts `mode=byBrand`: brand name or slug to browse, e.g. `flos` or `BD Barcelona`. For Europages: keep only companies whose company name contains this text.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Manufacturer / brand",
+      "type": "string"
     },
     "maxItems": {
       "default": 20,
-      "description": "Maximum number of company records to return across all keywords and countries.",
-      "maximum": 5000,
+      "description": "Maximum number of records to return across all queries, countries or pages.",
+      "maximum": 10000,
       "minimum": 1,
       "prefill": 3,
-      "title": "Max suppliers",
+      "title": "Max items",
       "type": "integer"
     },
     "maxPages": {
       "default": 100,
-      "description": "Europages returns 30 companies per page and caps a single search at 100 pages (about 3,000 companies).",
-      "maximum": 100,
+      "description": "Maximum result pages per query/category/brand. Europages returns 30 companies per page and caps a search at 100 pages; design listings return 60 products per page.",
+      "maximum": 300,
       "minimum": 1,
       "prefill": 1,
-      "title": "Max result pages per keyword",
+      "title": "Max pages",
       "type": "integer"
     },
     "mode": {
       "default": "search",
-      "description": "Search by keyword, browse a product category, browse a country, or fetch specific company profile URLs. Legacy mode names are accepted for saved tasks.",
+      "description": "What to fetch. `search` finds companies or products by keyword; `category`/`byCategory` browse a supplier or design category; `country` browses Europages by country; `company` fetches Europages profiles from URLs; `getBySlug` fetches design products from product URLs/slugs; `byBrand` browses an Archiproducts brand. Legacy Europages mode names are accepted in code for saved tasks.",
       "editor": "select",
       "enum": [
         "search",
         "category",
         "country",
         "company",
+        "byCategory",
+        "getBySlug",
+        "byBrand",
         "searchCompanies",
         "searchByCategory",
         "searchByCountry",
@@ -192,13 +203,16 @@
       ],
       "enumTitles": [
         "Search by keyword",
-        "Browse a product category",
-        "Browse a country",
-        "Fetch company profiles",
-        "Search companies (legacy)",
-        "Browse by category (legacy)",
-        "Browse by country (legacy)",
-        "Fetch company details (legacy)"
+        "Browse a category",
+        "Browse a country (Europages)",
+        "Fetch company profiles (Europages)",
+        "Browse design category (Stylepark/Archiproducts)",
+        "Fetch products by URL/slug (Stylepark/Archiproducts)",
+        "Browse an Archiproducts brand",
+        "Search companies (legacy alias)",
+        "Browse by category (legacy alias)",
+        "Browse by country (legacy alias)",
+        "Fetch company details (legacy alias)"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -206,7 +220,7 @@
     },
     "partitionByCountry": {
       "default": true,
-      "description": "When more than 3,000 suppliers are requested without a country filter, search each Europages country separately and deduplicate the results.",
+      "description": "Europages only. When more than 3,000 suppliers are requested without a country filter, search each Europages country separately and deduplicate the results.",
       "prefill": false,
       "title": "Split large searches by country",
       "type": "boolean"
@@ -215,7 +229,7 @@
       "default": [
         "food processing equipment"
       ],
-      "description": "Product, service or industry keywords to search on Europages, e.g. `food processing equipment`, `packaging machinery`, `cnc machining`. Required for search, category and country modes. One search per keyword.",
+      "description": "Keywords to search, one search each, e.g. `food processing equipment`, `packaging machinery`, `chair`, `concrete facade`. Required for `search` mode on every source. Legacy `query` is mapped here in code.",
       "editor": "stringList",
       "prefill": [
         "food processing equipment"
@@ -223,9 +237,17 @@
       "title": "Search keywords",
       "type": "array"
     },
+    "slugs": {
+      "default": [],
+      "description": "Design product URLs or slug paths for `mode=getBySlug`. Stylepark example: `pedrali/libre-595` or `https://www.stylepark.com/en/pedrali/libre-595`. Archiproducts example: `bd-barcelona/aluminium-candle-holder-silhouettes_816396` or the full product URL.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Product URLs or slugs (mode=getBySlug)",
+      "type": "array"
+    },
     "sortBy": {
       "default": "relevance",
-      "description": "Relevance keeps Europages' own ranking; Distance sorts by distance from the proxy location.",
+      "description": "Europages sort order. Relevance keeps Europages ranking; Distance sorts by distance from the proxy location.",
       "editor": "select",
       "enum": [
         "relevance",
@@ -239,9 +261,27 @@
       "title": "Sort order",
       "type": "string"
     },
+    "source": {
+      "default": "europages",
+      "description": "Which directory to query. `europages` searches European suppliers and company profiles; `stylepark` and `archiproducts` search architecture and design products with manufacturers, designers, categories, materials and images. Existing saved tasks without `source` keep using Europages; design-only modes/URLs infer their source.",
+      "editor": "select",
+      "enum": [
+        "europages",
+        "stylepark",
+        "archiproducts"
+      ],
+      "enumTitles": [
+        "Europages (European suppliers & company profiles)",
+        "Stylepark (design products & manufacturers)",
+        "Archiproducts (design products, brands & designers)"
+      ],
+      "prefill": "europages",
+      "title": "Data source",
+      "type": "string"
+    },
     "supplierTypes": {
       "default": [],
-      "description": "Only return suppliers with at least one of these business roles. Leave empty for every type.",
+      "description": "Only return suppliers with at least one of these business roles. Leave empty for every type (Europages source).",
       "editor": "select",
       "items": {
         "enum": [
@@ -267,7 +307,7 @@
     },
     "verifiedOnly": {
       "default": false,
-      "description": "Only return companies whose Europages profile is verified.",
+      "description": "Only return Europages companies whose profile is verified.",
       "prefill": false,
       "title": "Verified companies only",
       "type": "boolean"
@@ -277,6 +317,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Europages European Supplier Finder Input",
+  "title": "European B2B Suppliers & Design Products Input",
   "type": "object"
 }

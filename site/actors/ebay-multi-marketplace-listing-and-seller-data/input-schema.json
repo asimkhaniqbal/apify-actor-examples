@@ -1,14 +1,16 @@
 {
+  "description": "Search listings and products across eBay, Fruugo, Swappa and Back Market. Choose a source and what to scrape, or paste any marketplace URLs and the actor routes them to the right source.",
   "properties": {
-    "browseKeyword": {
-      "description": "Optional keyword to narrow category browsing. Leave blank to browse the whole category.",
+    "brand": {
+      "default": "",
+      "description": "Brand filter (Fruugo, Swappa, Back Market, and eBay listing brand when shown). In the Fruugo brand mode this is the brand whose catalog to browse.",
       "editor": "textfield",
-      "title": "Keyword inside category",
+      "title": "Brand",
       "type": "string"
     },
     "buyingFormat": {
       "default": "",
-      "description": "Show only Buy It Now listings, only auctions, or both.",
+      "description": "Show only Buy It Now listings, only auctions, or both on eBay.",
       "editor": "select",
       "enum": [
         "",
@@ -20,19 +22,19 @@
         "Buy It Now only",
         "Auctions only"
       ],
-      "title": "Buying format",
+      "title": "Buying format (eBay)",
       "type": "string"
     },
     "categories": {
       "default": [],
-      "description": "Category IDs (for example 177) or eBay /b/ category URLs. Used in Browse mode.",
+      "description": "Category IDs, names or URLs for browse mode: eBay category IDs or /b/ URLs, Fruugo department IDs or /warehouse/a-<id> URLs, Swappa category names, or Back Market category names/IDs/URLs.",
       "editor": "stringList",
-      "title": "Category IDs or URLs",
+      "title": "Categories, departments or URLs",
       "type": "array"
     },
     "condition": {
       "default": "",
-      "description": "Filter listings by condition. Leave on All conditions for every condition.",
+      "description": "Filter eBay listings by condition. Leave on All conditions for every condition; other sources do not expose a cookieless condition filter.",
       "editor": "select",
       "enum": [
         "",
@@ -52,40 +54,54 @@
         "Used",
         "For parts or not working"
       ],
-      "title": "Item condition",
+      "title": "Item condition (eBay)",
       "type": "string"
     },
     "freeShipping": {
       "default": false,
-      "description": "Keep only listings that advertise free shipping/delivery.",
+      "description": "Keep only listings with free shipping/delivery on eBay, or products with free shipping on Fruugo.",
       "prefill": false,
       "title": "Free shipping only",
       "type": "boolean"
     },
+    "inStockOnly": {
+      "default": false,
+      "description": "Keep only Fruugo products currently reported as in stock.",
+      "prefill": false,
+      "title": "In stock only (Fruugo)",
+      "type": "boolean"
+    },
+    "includeCarrierPricing": {
+      "default": false,
+      "description": "Fetch each Swappa phone's product page for a lowest-price-per-carrier breakdown. Adds one product-page request per result.",
+      "prefill": false,
+      "title": "Include per-carrier pricing (Swappa Cell Phones)",
+      "type": "boolean"
+    },
     "includeItemSpecifics": {
       "default": true,
-      "description": "Add the full item-specifics table (brand, model, MPN, dimensions, features and other aspects) to item records.",
+      "description": "Add the full item-specifics table to eBay item records.",
       "prefill": true,
-      "title": "Include item specifics (Item details mode)",
+      "title": "Include item specifics (eBay item details)",
       "type": "boolean"
     },
     "includeRecentFeedback": {
       "default": true,
-      "description": "Add up to 25 recent feedback entries with buyer, rating, price and date to seller records.",
+      "description": "Add recent feedback entries to eBay seller records.",
       "prefill": true,
-      "title": "Include recent feedback (Seller profile mode)",
+      "title": "Include recent feedback (eBay seller profiles)",
       "type": "boolean"
     },
     "itemIds": {
       "default": [],
-      "description": "eBay item IDs (for example 257633093777) or full /itm/ URLs. Used in Item details mode.",
+      "description": "Item IDs or /itm/ URLs (eBay), product URLs (Fruugo), listing slugs or /buy/ URLs (Swappa), or product URLs/UUIDs (Back Market). Used in item details mode.",
       "editor": "stringList",
-      "title": "Item IDs or URLs",
+      "title": "Item, product or listing IDs or URLs",
       "type": "array"
     },
     "itemLocation": {
       "default": "",
-      "description": "Prefer items located in the marketplace country or show worldwide results.",
+      "description": "Prefer eBay items located in the marketplace country or show worldwide results.",
       "editor": "select",
       "enum": [
         "",
@@ -97,12 +113,79 @@
         "Domestic only",
         "Worldwide"
       ],
-      "title": "Item location",
+      "title": "Item location (eBay)",
+      "type": "string"
+    },
+    "keywordFilter": {
+      "default": "",
+      "description": "After scraping, keep only records whose title contains this text (case-insensitive).",
+      "editor": "textfield",
+      "title": "Title contains",
+      "type": "string"
+    },
+    "market": {
+      "default": "us",
+      "description": "Country storefront for Fruugo searches, categories, brands and product URLs. Prices and availability are localized per market.",
+      "editor": "select",
+      "enum": [
+        "us",
+        "uk",
+        "de",
+        "au",
+        "ca",
+        "fr",
+        "nl",
+        "es",
+        "se",
+        "it",
+        "at",
+        "ch",
+        "be",
+        "dk",
+        "fi",
+        "no",
+        "pl",
+        "pt",
+        "ie",
+        "nz",
+        "za",
+        "jp",
+        "in",
+        "il"
+      ],
+      "enumTitles": [
+        "USA (fruugo.us)",
+        "United Kingdom (fruugo.co.uk)",
+        "Germany (fruugo.de)",
+        "Australia (fruugoaustralia.com)",
+        "Canada (fruugo.ca)",
+        "France (fruugo.fr)",
+        "Netherlands (fruugo.nl)",
+        "Spain (fruugo.es)",
+        "Sweden (fruugo.se)",
+        "Italy (fruugo.it)",
+        "Austria (fruugo.at)",
+        "Switzerland (fruugoschweiz.com)",
+        "Belgium (fruugo.be)",
+        "Denmark (fruugo.dk)",
+        "Finland (fruugo.fi)",
+        "Norway (fruugonorge.com)",
+        "Poland (fruugo.pl)",
+        "Portugal (fruugo.pt)",
+        "Ireland (fruugo.ie)",
+        "New Zealand (fruugo.co.nz)",
+        "South Africa (fruugo.co.za)",
+        "Japan (fruugo.jp)",
+        "India (fruugoindia.com)",
+        "Israel (fruugo.co.il)"
+      ],
+      "prefill": "us",
+      "title": "Fruugo country market",
       "type": "string"
     },
     "marketplace": {
       "default": "US",
-      "description": "Country site used for searches and for inputs that are not already a URL.",
+      "description": "Country site used for eBay searches and for eBay inputs that are not already a URL.",
       "editor": "select",
       "enum": [
         "US",
@@ -125,13 +208,13 @@
         "Australia (ebay.com.au)"
       ],
       "prefill": "US",
-      "sectionCaption": "Marketplace & filters",
-      "title": "Marketplace",
+      "sectionCaption": "Market & filters",
+      "title": "eBay marketplace",
       "type": "string"
     },
     "maxItems": {
       "default": 50,
-      "description": "Upper limit on item rows (or seller/store records) across all sources.",
+      "description": "Upper limit on records across all sources and modes.",
       "maximum": 10000,
       "minimum": 1,
       "prefill": 2,
@@ -141,7 +224,7 @@
     },
     "maxPages": {
       "default": 10,
-      "description": "Stop after this many result pages per search, category or store. Each page holds up to 240 listings.",
+      "description": "Stop after this many result pages per search, category, brand or store. Swappa returns one page per search/category.",
       "maximum": 200,
       "minimum": 1,
       "prefill": 1,
@@ -149,7 +232,7 @@
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Maximum item price in the marketplace's local currency.",
+      "description": "Maximum price in the source's local currency. Applies to every source.",
       "editor": "number",
       "maximum": 1000000000,
       "minimum": 0,
@@ -157,7 +240,7 @@
       "type": "number"
     },
     "minPrice": {
-      "description": "Minimum item price in the marketplace's local currency.",
+      "description": "Minimum price in the source's local currency. Applies to every source.",
       "editor": "number",
       "maximum": 1000000000,
       "minimum": 0,
@@ -166,37 +249,55 @@
     },
     "mode": {
       "default": "search",
-      "description": "Choose a data surface: keyword search, category browse, item details, seller feedback or a store's active listings.",
+      "description": "Choose the data surface. Search and browse work for every source; item details accept IDs or URLs; seller, store and brand modes are source-specific. Legacy aliases category, byCategory, byBrand, byUrls and listing are accepted and mapped.",
       "editor": "select",
       "enum": [
         "search",
         "browse",
         "item",
         "seller",
-        "stores"
+        "stores",
+        "brand",
+        "category",
+        "byCategory",
+        "byBrand",
+        "byUrls",
+        "listing"
       ],
       "enumTitles": [
         "Keyword search — listings matching your terms",
-        "Browse a category — listings inside a category",
-        "Item details — open specific item pages",
-        "Seller profile — feedback score, ratings and recent feedback",
-        "Store listings — active items from a store or seller"
+        "Browse a category or department",
+        "Item or product details — IDs or URLs",
+        "Seller profile — feedback score and ratings (eBay)",
+        "Store listings — active items from a store (eBay)",
+        "Brand catalog — all products of a brand (Fruugo)",
+        "Legacy alias: category browse",
+        "Legacy alias: browse category",
+        "Legacy alias: browse brand",
+        "Legacy alias: fetch product URLs",
+        "Legacy alias: single listing"
       ],
       "prefill": "search",
-      "sectionCaption": "Mode",
       "title": "What to scrape",
       "type": "string"
     },
+    "rehostImages": {
+      "default": true,
+      "description": "Copy Fruugo product images into Apify Key-Value Store for permanent public URLs; the original link stays as imageUrlOriginal. Disable for faster, lighter runs.",
+      "prefill": true,
+      "title": "Rehost Fruugo images",
+      "type": "boolean"
+    },
     "returnsAccepted": {
       "default": false,
-      "description": "Keep only listings that accept returns.",
+      "description": "Keep only eBay listings that accept returns.",
       "prefill": false,
-      "title": "Returns accepted only",
+      "title": "Returns accepted only (eBay)",
       "type": "boolean"
     },
     "searchQueries": {
       "default": [],
-      "description": "Keywords to search on the selected marketplace. One search per entry. Use quotes for exact phrases.",
+      "description": "Keywords to search on the selected source. One search per entry; quotes keep exact phrases.",
       "editor": "stringList",
       "prefill": [
         "laptop"
@@ -206,48 +307,77 @@
     },
     "sellerUsernames": {
       "default": [],
-      "description": "eBay seller usernames (for example discountcomputerdepot) or /usr/ profile URLs. Used in Seller profile mode.",
+      "description": "eBay seller usernames (for example discountcomputerdepot) or /usr/ profile URLs. Used in seller profile mode for eBay.",
       "editor": "stringList",
       "title": "Seller usernames or profile URLs",
       "type": "array"
     },
     "sortBy": {
       "default": "bestMatch",
-      "description": "How to order search results.",
+      "description": "How to order results. Every source supports relevance and price sorts; some source-specific sorts (ending soonest, best selling, name or brand A-Z) apply where the marketplace offers them.",
       "editor": "select",
       "enum": [
         "bestMatch",
         "priceLowest",
         "priceHighest",
         "endingSoonest",
-        "newlyListed"
+        "newlyListed",
+        "bestselling",
+        "nameAsc",
+        "brandAsc"
       ],
       "enumTitles": [
-        "Best match",
+        "Best match / relevance",
         "Price: lowest first",
         "Price: highest first",
-        "Ending soonest",
-        "Newly listed"
+        "Ending soonest (eBay)",
+        "Newest listings",
+        "Best selling (Fruugo)",
+        "Product name A-Z (Fruugo)",
+        "Brand A-Z (Fruugo)"
       ],
       "title": "Sort order",
       "type": "string"
     },
+    "source": {
+      "default": "ebay",
+      "description": "Which marketplace to scrape. Choose Auto to let pasted URLs pick the marketplace automatically.",
+      "editor": "select",
+      "enum": [
+        "ebay",
+        "fruugo",
+        "swappa",
+        "backmarket",
+        "auto"
+      ],
+      "enumTitles": [
+        "eBay (8 marketplaces)",
+        "Fruugo (24 country markets)",
+        "Swappa (used electronics, US)",
+        "Back Market (refurbished electronics, US)",
+        "Auto — detect from pasted URLs"
+      ],
+      "prefill": "ebay",
+      "sectionCaption": "Marketplace & mode",
+      "title": "Marketplace source",
+      "type": "string"
+    },
     "startUrls": {
       "default": [],
-      "description": "Legacy-friendly shortcut: paste search, category, item, seller or store URLs and each is routed to the right mode automatically. Ignored when the arrays above already cover that source.",
+      "description": "Paste search, category, item, seller, store, brand or product URLs from eBay, Fruugo, Swappa or Back Market. Each URL is routed to its source and mode automatically, including mixed lists.",
       "editor": "requestListSources",
-      "title": "Paste any eBay URLs (optional shortcut)",
+      "title": "Paste any marketplace URLs (optional shortcut)",
       "type": "array"
     },
     "storeNames": {
       "default": [],
-      "description": "eBay store names or /str/ store URLs. Used in Store listings mode.",
+      "description": "eBay store names or /str/ store URLs. Used in store listings mode for eBay.",
       "editor": "stringList",
       "title": "Store names or URLs",
       "type": "array"
     }
   },
   "schemaVersion": 1,
-  "title": "eBay Multi-Marketplace Scraper Input",
+  "title": "Multi-Marketplace Listings & Sellers Input",
   "type": "object"
 }
