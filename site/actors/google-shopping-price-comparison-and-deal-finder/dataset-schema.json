@@ -18,6 +18,10 @@
         "description": "Real Google Shopping catalog ID from data-cid; used to build viewer URLs.",
         "type": "string"
       },
+      "category": {
+        "description": "Product category or department.",
+        "type": "string"
+      },
       "condition": {
         "description": "Condition when Google shows one.",
         "type": "string"
@@ -68,6 +72,13 @@
         },
         "type": "array"
       },
+      "gtins": {
+        "description": "Product GTIN/EAN identifiers when the source exposes them.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
       "hasMoreOffers": {
         "description": "True when Google reports more seller offers than the five on the viewer page.",
         "type": "boolean"
@@ -80,8 +91,19 @@
         "description": "Primary product image URL.",
         "type": "string"
       },
+      "imageUrlOriginal": {
+        "description": "Original upstream image URL when the image was rehosted into the key-value store.",
+        "type": "string"
+      },
       "imageUrls": {
         "description": "Product image URLs from the viewer.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "imageUrlsOriginal": {
+        "description": "Original upstream image URLs when images were rehosted into the key-value store.",
         "items": {
           "type": "string"
         },
@@ -102,6 +124,10 @@
       "merchantUrl": {
         "description": "Direct seller URL when available; otherwise the Google /goto redirect. Never guessed.",
         "type": "string"
+      },
+      "metascore": {
+        "description": "Average expert test-review score when the source exposes it (Geizhals).",
+        "type": "integer"
       },
       "offerCount": {
         "description": "Total offer count reported by Google; only the first five offers are available over HTTP.",
@@ -262,6 +288,10 @@
         "description": "Product rating as displayed on the search card.",
         "type": "string"
       },
+      "ratingPercent": {
+        "description": "Normalized rating percentage when the source exposes one (Geizhals).",
+        "type": "number"
+      },
       "ratingValue": {
         "description": "Numeric product rating.",
         "type": "number"
@@ -286,6 +316,10 @@
         "description": "ISO 8601 collection timestamp.",
         "type": "string"
       },
+      "searchKeyword": {
+        "description": "Keyword that surfaced the record (search and category modes).",
+        "type": "string"
+      },
       "searchUrl": {
         "description": "URL that produced the record.",
         "type": "string"
@@ -301,6 +335,10 @@
       "shippingValue": {
         "description": "Numeric shipping cost when known.",
         "type": "number"
+      },
+      "source": {
+        "description": "Source that produced the record: googleShopping, priceRunner, priceSpy, geizhals or kakaku.",
+        "type": "string"
       },
       "specifications": {
         "description": "Product specifications from the viewer.",
@@ -369,7 +407,7 @@
     },
     "type": "object"
   },
-  "title": "Google Shopping Products, Offers and Price History",
+  "title": "Multi-Source Price Comparison Products, Offers and Price History",
   "views": {
     "offers": {
       "display": {
@@ -459,6 +497,10 @@
             "format": "text",
             "label": "Reviews"
           },
+          "source": {
+            "format": "text",
+            "label": "Source"
+          },
           "title": {
             "format": "text",
             "label": "Product"
@@ -468,6 +510,7 @@
       "title": "Products Overview",
       "transformation": {
         "fields": [
+          "source",
           "query",
           "position",
           "title",

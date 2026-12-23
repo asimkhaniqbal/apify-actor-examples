@@ -1,5 +1,5 @@
 {
-  "description": "Search Himalayas remote jobs by keyword, browse the newest feed, pull a company's openings, or resolve specific job URLs. Salary, pay period, seniority and optional skills/company tech stack are returned for each role.",
+  "description": "Search remote jobs across Himalayas, Arc.dev, Remote OK, We Work Remotely, Remotive, Jobicy and Working Nomads. Filter by keyword, company, country, seniority, employment type, technology, salary or recency and get pay ranges, annualised pay, skills, tech tags and apply links.",
   "properties": {
     "categories": {
       "default": [],
@@ -536,6 +536,7 @@
         "full-time",
         "part-time",
         "contract",
+        "freelance",
         "temporary",
         "internship",
         "volunteer",
@@ -546,6 +547,7 @@
         "Full-time",
         "Part-time",
         "Contract",
+        "Freelance",
         "Temporary",
         "Internship",
         "Volunteer",
@@ -554,6 +556,14 @@
       "prefill": "",
       "title": "Employment type",
       "type": "string"
+    },
+    "excludeKeywords": {
+      "default": [],
+      "description": "Drop jobs whose title or company contains any of these words, e.g. senior, manager, commission.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Exclude keywords",
+      "type": "array"
     },
     "excludeWorldwide": {
       "default": false,
@@ -567,6 +577,13 @@
       "description": "Fetch the employer's company-level tech stack once per company. Many companies do not publish one, so this field is often absent. Shares the same anonymous lookup limit.",
       "prefill": false,
       "title": "Include company tech stack",
+      "type": "boolean"
+    },
+    "includeDetails": {
+      "default": true,
+      "description": "Fetch each job's detail page for full descriptions and extra fields on Arc.dev, Remotive, Remote OK and We Work Remotely. Disable for faster metadata-only runs. Himalayas API records already include descriptions.",
+      "prefill": true,
+      "title": "Fetch detail pages",
       "type": "boolean"
     },
     "includeSkills": {
@@ -583,6 +600,50 @@
       "prefill": [],
       "title": "Job URLs (mode=byJobUrls)",
       "type": "array"
+    },
+    "language": {
+      "default": "",
+      "description": "Keep listings written in one language. Applies to Remotive; ignored with a log warning on other boards.",
+      "editor": "select",
+      "enum": [
+        "",
+        "en",
+        "de",
+        "fr",
+        "es",
+        "pt",
+        "it",
+        "nl",
+        "pl",
+        "ja",
+        "ko",
+        "zh-cn",
+        "uk",
+        "sv",
+        "ru",
+        "tr"
+      ],
+      "enumTitles": [
+        "Any language",
+        "English",
+        "German",
+        "French",
+        "Spanish",
+        "Portuguese",
+        "Italian",
+        "Dutch",
+        "Polish",
+        "Japanese",
+        "Korean",
+        "Chinese (Simplified)",
+        "Ukrainian",
+        "Swedish",
+        "Russian",
+        "Turkish"
+      ],
+      "prefill": "",
+      "title": "Listing language",
+      "type": "string"
     },
     "maxItems": {
       "default": 20,
@@ -609,23 +670,36 @@
     },
     "mode": {
       "default": "searchJobs",
-      "description": "What to scrape. `searchJobs` runs a keyword search with filters. `browseAll` walks the newest-updated feed. `byCompany` returns a company's open roles. `byJobUrls` checks specific job URLs.",
+      "description": "What to scrape. `searchJobs` runs a keyword search with filters. `browseAll` walks the newest-updated feed. `byCompany` returns a company's open roles. `byJobUrls` resolves specific job URLs or IDs. `searchByTech` fetches Arc.dev's category feed for `tech` (other sources filter by tech). `featuredJobs` returns Arc.dev's exclusive jobs (other sources browse the newest feed).",
       "editor": "select",
       "enum": [
         "searchJobs",
         "browseAll",
         "byCompany",
-        "byJobUrls"
+        "byJobUrls",
+        "searchByTech",
+        "featuredJobs"
       ],
       "enumTitles": [
         "Search jobs (keyword + filters)",
         "Browse newest jobs (full feed)",
         "All jobs for company slug(s)",
-        "Resolve specific job URLs"
+        "Resolve specific job URLs",
+        "Search by technology (Arc.dev category / tech filter)",
+        "Featured Arc.dev jobs"
       ],
       "prefill": "searchJobs",
       "title": "Mode",
       "type": "string"
+    },
+    "postedWithinDays": {
+      "default": 0,
+      "description": "Keep jobs posted within this many days. 0 disables the filter.",
+      "maximum": 365,
+      "minimum": 0,
+      "prefill": 0,
+      "title": "Posted within (days)",
+      "type": "integer"
     },
     "salaryCurrency": {
       "default": "",
@@ -699,6 +773,13 @@
       "title": "Salary currency",
       "type": "string"
     },
+    "salaryDisclosedOnly": {
+      "default": false,
+      "description": "Keep only listings that disclose a salary range or pay text.",
+      "prefill": false,
+      "title": "Only jobs with a published salary",
+      "type": "boolean"
+    },
     "searchQuery": {
       "description": "Free-text keyword search (mode=searchJobs). Leave blank to page through the newest searchable listings. Himalayas caps keyword searches at 5,000 results.",
       "editor": "textfield",
@@ -708,7 +789,7 @@
     },
     "seniority": {
       "default": [],
-      "description": "Keep jobs at any of these seniority levels. Leave empty for all levels.",
+      "description": "Keep jobs at any of these seniority levels: Entry-level, Junior, Mid-level, Senior, Lead, Intern, Student, Manager, Director, Executive. Leave empty for all levels.",
       "editor": "stringList",
       "prefill": [],
       "title": "Seniority",
@@ -738,6 +819,88 @@
       ],
       "prefill": "recent",
       "title": "Sort order",
+      "type": "string"
+    },
+    "source": {
+      "default": "himalayas",
+      "description": "Which job board to read. Himalayas is the default and keeps the original behavior. Arc.dev adds remote developer roles; Remote OK, We Work Remotely, Remotive, Jobicy and Working Nomads add more remote boards. Choose Auto to detect the board from pasted job URLs.",
+      "editor": "select",
+      "enum": [
+        "himalayas",
+        "arcdev",
+        "remoteok",
+        "weworkremotely",
+        "remotive",
+        "jobicy",
+        "workingnomads",
+        "auto"
+      ],
+      "enumTitles": [
+        "Himalayas",
+        "Arc.dev",
+        "Remote OK",
+        "We Work Remotely",
+        "Remotive",
+        "Jobicy",
+        "Working Nomads",
+        "Auto-detect from URLs"
+      ],
+      "prefill": "himalayas",
+      "title": "Job board",
+      "type": "string"
+    },
+    "tech": {
+      "default": "",
+      "description": "Technology filter (mode=searchByTech or as a shared tech-stack filter). Arc.dev maps each value to its technology category; other boards match the tech tags, categories or skills returned for each job.",
+      "editor": "select",
+      "enum": [
+        "",
+        "react",
+        "python",
+        "javascript",
+        "typescript",
+        "node",
+        "java",
+        "go",
+        "ruby",
+        "php",
+        "ios",
+        "android",
+        "devops",
+        "data-science",
+        "machine-learning",
+        "blockchain",
+        "vue",
+        "angular",
+        "rust",
+        "kotlin",
+        "swift"
+      ],
+      "enumTitles": [
+        "Any technology",
+        "React",
+        "Python",
+        "JavaScript",
+        "TypeScript",
+        "Node.js",
+        "Java",
+        "Go",
+        "Ruby",
+        "PHP",
+        "iOS",
+        "Android",
+        "DevOps",
+        "Data Science",
+        "Machine Learning",
+        "Blockchain",
+        "Vue.js",
+        "Angular",
+        "Rust",
+        "Kotlin",
+        "Swift"
+      ],
+      "prefill": "",
+      "title": "Technology",
       "type": "string"
     },
     "timezone": {

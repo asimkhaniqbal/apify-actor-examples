@@ -1,13 +1,35 @@
 {
-  "description": "Search HelloWork.com by keyword, browse by region/city or sector/function, or paste search and job URLs. Optional full-detail enrichment adds descriptions, skills, salary and exact dates.",
+  "description": "Search French job listings across HelloWork, France Travail, Cadremploi, Welcome to the Jungle, Meteojob and Talent.com by keyword, location, sector, contract type, experience or remote option, or resolve job and company URLs.",
   "properties": {
     "city": {
       "default": "",
-      "description": "French city or commune (e.g. `Lyon`, `Bordeaux`). Takes priority over `region`; also usable as a filter on other modes.",
+      "description": "French city, commune, postcode or department (mode=byLocation; optional filter elsewhere). Takes priority over `region`. Postcode and department inputs are resolved by France Travail and Cadremploi.",
       "editor": "textfield",
       "prefill": "",
       "title": "City (mode=byLocation)",
       "type": "string"
+    },
+    "companyIds": {
+      "default": [],
+      "description": "Board-specific company IDs (mode=company), optionally prefixed with the board (for example `cadremploi:150118838685281843`).",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Company IDs (mode=company)",
+      "type": "array"
+    },
+    "companyNames": {
+      "default": [],
+      "description": "Company names whose open jobs should be listed (mode=company).",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Company names (mode=company)",
+      "type": "array"
     },
     "companyTypes": {
       "default": [],
@@ -35,9 +57,20 @@
       "type": "array",
       "uniqueItems": true
     },
+    "companyUrls": {
+      "default": [],
+      "description": "Company page URLs (mode=company). Cadremploi, France Travail, Welcome to the Jungle and Meteojob company links are accepted.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Company URLs (mode=company)",
+      "type": "array"
+    },
     "contractTypes": {
       "default": [],
-      "description": "Filter by one or more contract types (optional, all modes).",
+      "description": "Filter by one or more contract types (optional, all boards). Legacy values INTERIM, STAGE, ALTERNANCE and FREELANCE are recognised in code.",
       "editor": "select",
       "items": {
         "enum": [
@@ -51,7 +84,11 @@
           "Associe",
           "Fonctionnaire",
           "Freelance",
-          "Stage_de_lycee"
+          "Stage_de_lycee",
+          "INTERIM",
+          "STAGE",
+          "ALTERNANCE",
+          "FREELANCE"
         ],
         "enumTitles": [
           "CDI (permanent contract)",
@@ -64,7 +101,11 @@
           "Associé (partner)",
           "Fonctionnaire (civil servant)",
           "Freelance",
-          "Stage de lycée (high-school internship)"
+          "Stage de lycée (high-school internship)",
+          "Intérim (alias INTERIM)",
+          "Stage (alias STAGE)",
+          "Alternance (alias ALTERNANCE)",
+          "Freelance (alias FREELANCE)"
         ],
         "type": "string"
       },
@@ -109,9 +150,16 @@
       "type": "array",
       "uniqueItems": true
     },
+    "dedupe": {
+      "default": true,
+      "description": "Merge the same job appearing on multiple selected boards into one record, listing the other boards in `alsoOnSources` and their IDs in `alsoOnOfferIds`.",
+      "prefill": true,
+      "title": "De-duplicate across boards",
+      "type": "boolean"
+    },
     "employmentType": {
       "default": [],
-      "description": "Filter by employment schedule -- full-time vs part-time (optional, all modes).",
+      "description": "Filter by employment schedule -- full-time vs part-time (optional, all boards).",
       "editor": "select",
       "items": {
         "enum": [
@@ -133,14 +181,14 @@
     },
     "exactMatchesOnly": {
       "default": false,
-      "description": "Drop HelloWork similar-result cards (\"LO-Moteur-Approchant\"). Useful for narrow technical queries.",
+      "description": "Drop HelloWork similar-result cards (optional, HelloWork records only).",
       "prefill": false,
       "title": "Only exact keyword matches",
       "type": "boolean"
     },
     "experienceLevels": {
       "default": [],
-      "description": "Filter by the years of experience the employer asks for (optional, all modes).",
+      "description": "Filter by years of experience required (optional, all boards where published).",
       "editor": "select",
       "items": {
         "enum": [
@@ -170,21 +218,21 @@
     },
     "includeCompanyProfile": {
       "default": false,
-      "description": "Add headquarters, founding year, employee range, revenue and telework policy when the employer page exposes them. Requires includeDetails. Adds one request per unique company.",
+      "description": "Add HelloWork company profile facts when available (requires includeDetails and HelloWork source).",
       "prefill": false,
       "title": "Include company profile",
       "type": "boolean"
     },
     "includeDetails": {
       "default": true,
-      "description": "Open each job page for description, skills, structured salary, exact dates and location. Adds one request per job.",
+      "description": "Fetch full job details for each result (description, skills, structured salary and dates). Adds one detail request per job where the board supports detail pages.",
       "prefill": false,
       "title": "Fetch full job details",
       "type": "boolean"
     },
     "incrementalMode": {
       "default": false,
-      "description": "Keep state per `stateKey` and emit only new, updated or reappeared jobs. Unchanged jobs are updated in state and skipped.",
+      "description": "Keep state per `stateKey` and emit only new, updated or reappeared jobs across all selected boards.",
       "prefill": false,
       "title": "Incremental runs (only new or changed jobs)",
       "type": "boolean"
@@ -273,6 +321,28 @@
       "type": "array",
       "uniqueItems": true
     },
+    "jobIds": {
+      "default": [],
+      "description": "Job IDs to resolve exactly (mode=details). Prefix with the board name (for example `meteojob:54772407`) when the same ID format exists on more than one board.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Job IDs (mode=details)",
+      "type": "array"
+    },
+    "jobUrls": {
+      "default": [],
+      "description": "Job detail URLs to resolve exactly (mode=details). HelloWork, France Travail, Cadremploi, Welcome to the Jungle and Meteojob links are accepted.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "prefill": [],
+      "title": "Job URLs (mode=details)",
+      "type": "array"
+    },
     "maxItems": {
       "default": 50,
       "description": "Hard cap on emitted job listings (1–10,000).",
@@ -284,7 +354,7 @@
     },
     "minSalary": {
       "default": 0,
-      "description": "Only include jobs whose disclosed salary meets this yearly gross EUR floor (optional, all modes). Matches HelloWork's own \"Salaire minimum\" slider (0-100,000, steps of 1,000).",
+      "description": "Only include jobs whose disclosed salary meets this yearly gross EUR floor (optional, all boards). Monthly, daily and hourly pay is converted to a yearly amount for comparison.",
       "maximum": 100000,
       "minimum": 0,
       "prefill": 0,
@@ -293,19 +363,23 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch.",
+      "description": "What to run.",
       "editor": "select",
       "enum": [
         "search",
         "byLocation",
         "bySector",
-        "byUrls"
+        "byUrls",
+        "details",
+        "company"
       ],
       "enumTitles": [
         "Search jobs by keyword",
         "Browse jobs by region / city",
         "Browse jobs by sector / function",
-        "Scrape pasted HelloWork URLs"
+        "Scrape pasted job-board URLs",
+        "Resolve exact job details by URL or ID",
+        "List a company's open jobs"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -313,7 +387,7 @@
     },
     "postedWithin": {
       "default": "all",
-      "description": "Only include jobs posted within this time window (optional, all modes).",
+      "description": "Only include jobs posted within this time window (optional, all boards).",
       "editor": "select",
       "enum": [
         "all",
@@ -333,31 +407,9 @@
       "title": "Posted within",
       "type": "string"
     },
-    "radiusKm": {
-      "default": "20",
-      "description": "Widen or narrow the search radius around `city` (ignored when only `region` is set -- HelloWork's radius filter only applies to a specific city/commune).",
-      "editor": "select",
-      "enum": [
-        "0",
-        "5",
-        "10",
-        "20",
-        "50"
-      ],
-      "enumTitles": [
-        "0 km (exact city only)",
-        "5 km",
-        "10 km",
-        "20 km (default)",
-        "50 km"
-      ],
-      "prefill": "20",
-      "title": "Search radius in km (mode=byLocation with city)",
-      "type": "string"
-    },
     "region": {
       "default": "",
-      "description": "French administrative region. Required for mode=byLocation unless `city` is set; also usable as a filter on other modes.",
+      "description": "French administrative region (HelloWork byLocation). Other boards receive this as their location filter.",
       "editor": "select",
       "enum": [
         "",
@@ -407,7 +459,7 @@
     },
     "remoteWork": {
       "default": [],
-      "description": "Filter by disclosed remote-work (télétravail) frequency (optional, all modes).",
+      "description": "Filter by disclosed remote-work (télétravail) frequency (optional, all boards where available).",
       "editor": "select",
       "items": {
         "enum": [
@@ -431,14 +483,14 @@
     },
     "salaryOnly": {
       "default": false,
-      "description": "Only include job listings that disclose a salary range (optional, all modes).",
+      "description": "Only include job listings that disclose a salary range (optional, all boards).",
       "prefill": false,
       "title": "Only offers with disclosed salary",
       "type": "boolean"
     },
     "searchQueries": {
       "default": [],
-      "description": "One or more free-text keyword searches (mode=search). Each query runs with the same filters; duplicate jobs are removed.",
+      "description": "One or more free-text keyword searches (mode=search). Each query runs with the same filters; duplicate jobs are removed across queries and boards.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -448,6 +500,32 @@
       ],
       "title": "Search queries",
       "type": "array"
+    },
+    "searchRadiusKm": {
+      "default": "20",
+      "description": "Search radius around the chosen city (optional). HelloWork supports 0/5/10/20/50 km; France Travail and Cadremploi support 0-100 km. The legacy key `radiusKm` is accepted in code (string or number).",
+      "editor": "select",
+      "enum": [
+        "0",
+        "5",
+        "10",
+        "20",
+        "30",
+        "50",
+        "100"
+      ],
+      "enumTitles": [
+        "0 km (exact city only)",
+        "5 km",
+        "10 km",
+        "20 km (default)",
+        "30 km",
+        "50 km",
+        "100 km"
+      ],
+      "prefill": "20",
+      "title": "Search radius in km",
+      "type": "string"
     },
     "sectors": {
       "default": [],
@@ -533,14 +611,46 @@
       "title": "Sort by",
       "type": "string"
     },
+    "sources": {
+      "default": [
+        "hellowork"
+      ],
+      "description": "Job boards to query. Keep HelloWork only for the legacy default, or select any combination of the supported boards. Cross-board duplicates are merged when `dedupe` is on.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "hellowork",
+          "francetravail",
+          "cadremploi",
+          "welcometothejungle",
+          "meteojob",
+          "talentcom"
+        ],
+        "enumTitles": [
+          "HelloWork",
+          "France Travail",
+          "Cadremploi",
+          "Welcome to the Jungle",
+          "Meteojob",
+          "Talent.com"
+        ],
+        "type": "string"
+      },
+      "prefill": [
+        "hellowork"
+      ],
+      "title": "Job boards",
+      "type": "array",
+      "uniqueItems": true
+    },
     "startUrls": {
       "default": [],
-      "description": "HelloWork search-result URLs and/or job detail URLs. Mixed lists are allowed; duplicates are removed. Enter one URL per row in the Console (the request-list editor wraps it as `{\"url\": \"...\"}`); via the API, send `{\"url\": \"...\"}` objects.",
+      "description": "Job-board search-result, job detail or company URLs (mode=byUrls). Mixed lists across supported boards are allowed; duplicates are removed. Enter one URL per row in the Console; via the API send `{\"url\": \"...\"}` objects.",
       "editor": "requestListSources",
       "items": {
         "properties": {
           "url": {
-            "description": "HelloWork search-result or job detail URL.",
+            "description": "Supported job-board search, company or job detail URL.",
             "title": "URL",
             "type": "string"
           }
@@ -564,7 +674,7 @@
     },
     "superRecruiterOnly": {
       "default": false,
-      "description": "Only include job listings from HelloWork-verified \"super recruiter\" companies (optional, all modes).",
+      "description": "Only include HelloWork-verified \"super recruiter\" employers (optional, HelloWork records only).",
       "prefill": false,
       "title": "Only \"super recruiter\" offers",
       "type": "boolean"
@@ -574,6 +684,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "HelloWork Jobs Scraper Input",
+  "title": "French Job Search Input",
   "type": "object"
 }

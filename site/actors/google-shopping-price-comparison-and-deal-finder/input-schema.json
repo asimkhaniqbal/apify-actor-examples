@@ -1,8 +1,8 @@
 {
-  "description": "Search Google Shopping, look up products by ID, or browse deals and categories. Returns real product IDs, viewer URLs, seller offers with shipping and totals, price ranges and 12-month price history where Google exposes it.",
+  "description": "Compare product prices across Google Shopping, PriceRunner, PriceSpy, Geizhals and Kakaku. Search by keyword, look up products by ID or URL, browse categories and deals, and collect seller offers, totals, ranges and history.",
   "properties": {
     "category": {
-      "description": "Google Shopping department for category mode.",
+      "description": "Department for category mode. Google and PriceRunner share consumer departments; Geizhals uses geizhalsCategory.",
       "editor": "select",
       "enum": [
         "electronics",
@@ -19,7 +19,11 @@
         "beauty",
         "sports-outdoors",
         "toys-games",
-        "jewelry"
+        "jewelry",
+        "phones",
+        "tv",
+        "sports",
+        "games"
       ],
       "enumTitles": [
         "Electronics",
@@ -36,7 +40,11 @@
         "Beauty",
         "Sports & Outdoors",
         "Toys & Games",
-        "Jewelry"
+        "Jewelry",
+        "Phones",
+        "TV",
+        "Sports",
+        "Games"
       ],
       "title": "Category",
       "type": "string"
@@ -62,7 +70,7 @@
     },
     "countryCode": {
       "default": "us",
-      "description": "Country used for the Google domain, UULE location and price hint. The actual currency is always detected from the response, never relabelled.",
+      "description": "Market used for the domain, location hint and default price currency. Google supports 48 countries; PriceRunner uses uk/se/dk; PriceSpy uses uk/se/dk/no; Geizhals uses de/at; Kakaku always uses Japan.",
       "editor": "select",
       "enum": [
         "us",
@@ -175,23 +183,75 @@
       "title": "Free Shipping Only",
       "type": "boolean"
     },
+    "geizhalsCategory": {
+      "description": "Product category for Geizhals category mode (source=geizhals, mode=category).",
+      "editor": "select",
+      "enum": [
+        "gra16_512",
+        "cpuamdam4",
+        "mainboards",
+        "ramddr3",
+        "hdssd",
+        "hde7s",
+        "monlcd19wide",
+        "kb",
+        "mouse",
+        "sphd",
+        "cam",
+        "gehps",
+        "gehatx",
+        "cpucooler",
+        "nb",
+        "nbtabl",
+        "sysdiv",
+        "prl",
+        "pri",
+        "dr3d",
+        "sm_usb"
+      ],
+      "enumTitles": [
+        "Graphics Cards (PCIe)",
+        "Processors (CPUs)",
+        "Mainboards",
+        "Memory (RAM)",
+        "Solid State Drives (SSD)",
+        "Hard Drives (HDD)",
+        "Monitors",
+        "Keyboards",
+        "Mice",
+        "Headphones & Headsets",
+        "Webcams & Conference Systems",
+        "Power Supplies",
+        "PC Cases",
+        "CPU Coolers",
+        "Notebooks",
+        "Tablets",
+        "Prebuilt PCs",
+        "Laser Printers",
+        "Inkjet Printers",
+        "3D Printers",
+        "USB Flash Drives"
+      ],
+      "title": "Geizhals Category",
+      "type": "string"
+    },
     "includePriceHistory": {
       "default": true,
-      "description": "Include per-seller daily price history when Google exposes it (product mode and search detail enrichment).",
+      "description": "Include price history when the source exposes it (Google product viewer and Geizhals product mode).",
       "prefill": false,
-      "title": "Include 12-Month Price History",
+      "title": "Include Price History",
       "type": "boolean"
     },
     "includeProductDetails": {
       "default": false,
-      "description": "Fetch the product viewer for each search result to add brand, description, images, specifications and offers. Costs one extra request per result.",
+      "description": "Fetch the product viewer for each Google search result to add brand, description, images, specifications and offers; for Geizhals requests several offers per row. Costs extra requests per result.",
       "prefill": false,
       "title": "Enrich Search Results",
       "type": "boolean"
     },
     "languageCode": {
       "default": "en",
-      "description": "Interface and result language (hl parameter).",
+      "description": "Interface and result language for Google Shopping (hl parameter).",
       "editor": "select",
       "enum": [
         "en",
@@ -256,29 +316,31 @@
       "type": "string"
     },
     "maxPrice": {
-      "description": "Maximum price in the detected local currency. Applied through a shoprs filter and verified on every output row.",
+      "description": "Maximum price in the detected local currency. Applied through a Google shoprs filter where supported and verified on every output row.",
+      "maximum": 100000000,
       "minimum": 0,
       "title": "Maximum Price",
       "type": "integer"
     },
     "maxResultsPerQuery": {
       "default": 20,
-      "description": "Maximum records per query (search/deals/category) or products (product mode).",
-      "maximum": 200,
+      "description": "Maximum records per query (Google caps at 200 per query; other sources accept up to 500).",
+      "maximum": 500,
       "minimum": 1,
       "prefill": 1,
       "title": "Max Results",
       "type": "integer"
     },
     "minPrice": {
-      "description": "Minimum price in the detected local currency. Applied through a shoprs filter and verified on every output row.",
+      "description": "Minimum price in the detected local currency. Applied through a Google shoprs filter where supported and verified on every output row.",
+      "maximum": 100000000,
       "minimum": 0,
       "title": "Minimum Price",
       "type": "integer"
     },
     "minRating": {
       "default": "0",
-      "description": "Minimum product rating (0-5). Applied through a shoprs rating chip and verified on every output row.",
+      "description": "Minimum product rating (0-5). Applied through a shoprs rating chip where supported and verified on every output row.",
       "editor": "select",
       "enum": [
         "0",
@@ -301,19 +363,25 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to collect: keyword search, product lookup by ID/viewer URL, deals, or a department category.",
+      "description": "What to collect: keyword search, product lookup by ID/URL, deals, or category browse. productPrices/productDetails and categoryBrowse are accepted aliases.",
       "editor": "select",
       "enum": [
         "search",
         "product",
         "deals",
-        "category"
+        "category",
+        "productPrices",
+        "categoryBrowse",
+        "productDetails"
       ],
       "enumTitles": [
         "Keyword search",
         "Product lookup (ID or URL)",
         "Deals",
-        "Category browse"
+        "Category browse",
+        "Product prices (URL alias)",
+        "Category browse (alias)",
+        "Product details (ID or URL alias)"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -327,16 +395,16 @@
       "type": "boolean"
     },
     "productIds": {
-      "description": "Google Shopping catalog IDs, product IDs, product viewer URLs, or legacy /shopping/product/<id> URLs. Used in product mode.",
+      "description": "Product or catalog IDs, viewer URLs, or product comparison page URLs. Google accepts IDs or viewer URLs; PriceRunner, PriceSpy, Geizhals and Kakaku accept their product URLs (Geizhals also numeric IDs, Kakaku K... item IDs). Legacy productUrls is mapped here.",
       "editor": "stringList",
       "items": {
         "type": "string"
       },
-      "title": "Product IDs or Viewer URLs",
+      "title": "Product IDs or URLs",
       "type": "array"
     },
     "queries": {
-      "description": "Product keywords for search/deals mode. Ignored in product mode; optional in category mode.",
+      "description": "Product keywords for search, deals and category mode. Legacy keyword/query keys are mapped in code.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -349,7 +417,7 @@
     },
     "sortBy": {
       "default": "",
-      "description": "Client-side sort of the collected rows. Google ignores server-side sort on this page.",
+      "description": "Client-side sort of the collected rows. Google ignores server-side sort on this page; other sources are sorted the same way after collection.",
       "editor": "select",
       "enum": [
         "",
@@ -366,14 +434,38 @@
       "title": "Sort By",
       "type": "string"
     },
+    "source": {
+      "default": "auto",
+      "description": "Which price comparison source to query. Auto-detect picks PriceRunner for legacy PriceRunner fields or pasted product URLs and Google Shopping otherwise.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "googleShopping",
+        "priceRunner",
+        "priceSpy",
+        "geizhals",
+        "kakaku"
+      ],
+      "enumTitles": [
+        "Auto-detect",
+        "Google Shopping",
+        "PriceRunner (UK, Sweden, Denmark)",
+        "PriceSpy (UK, Sweden, Denmark, Norway)",
+        "Geizhals (Austria, Germany)",
+        "Kakaku (Japan)"
+      ],
+      "prefill": "auto",
+      "title": "Price Source",
+      "type": "string"
+    },
     "store": {
-      "description": "Optional store name to bias and verify, e.g. Best Buy or Amazon.",
+      "description": "Optional store or merchant name to bias and verify, e.g. Best Buy, Amazon or Currys.",
       "editor": "textfield",
       "title": "Store",
       "type": "string"
     }
   },
   "schemaVersion": 1,
-  "title": "Google Shopping Price Comparison & Deal Finder",
+  "title": "Google Shopping & Multi-Source Price Comparison Scraper",
   "type": "object"
 }

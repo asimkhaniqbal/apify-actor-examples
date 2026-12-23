@@ -1,5 +1,5 @@
 {
-  "description": "Search six Southeast Asian job markets, scrape job URLs, company profiles, reviews and salary benchmarks.",
+  "description": "Search jobs across JobStreet, JobsDB, Kalibrr, Glints, VietnamWorks and MyCareersFuture by keyword, industry, seniority, location and salary, or fetch job listings by URL.",
   "properties": {
     "classification": {
       "description": "Optional job category filter (mode=searchJobs).",
@@ -79,14 +79,19 @@
       "type": "boolean"
     },
     "companies": {
-      "description": "Company URLs, profile or organisation ids, or names, one per line (mode=companyJobs / companyProfiles). Several companies are interleaved so maxItems covers each one.",
+      "description": "Company URLs, numeric ids, slugs or names, one per line (mode=companyJobs / companyProfiles). JobStreet uses profile ids/names; Kalibrr uses company codes or URLs; Glints uses company URLs, ids or exact names.",
       "editor": "textarea",
-      "title": "Companies",
+      "title": "Companies or company targets",
+      "type": "string"
+    },
+    "companySlug": {
+      "description": "Restrict to one Kalibrr employer code (e.g. monde-nissin-corporation), or a Kalibrr company URL; use companies for company modes.",
+      "editor": "textfield",
+      "title": "Company slug (Kalibrr / company modes)",
       "type": "string"
     },
     "country": {
-      "default": "sg",
-      "description": "Market to search. Covers JobStreet Malaysia, Singapore, Indonesia and the Philippines, plus JobsDB Thailand and Hong Kong.",
+      "description": "Market to search. JobStreet & JobsDB cover Malaysia, Singapore, Indonesia, the Philippines, Thailand and Hong Kong; Kalibrr covers the Philippines, Indonesia and Vietnam; Glints adds Vietnam and Taiwan; VietnamWorks covers Vietnam; MyCareersFuture covers Singapore.",
       "editor": "select",
       "enum": [
         "my",
@@ -94,15 +99,19 @@
         "id",
         "ph",
         "th",
-        "hk"
+        "hk",
+        "vn",
+        "tw"
       ],
       "enumTitles": [
-        "Malaysia (JobStreet)",
-        "Singapore (JobStreet)",
-        "Indonesia (JobStreet)",
-        "Philippines (JobStreet)",
-        "Thailand (JobsDB)",
-        "Hong Kong (JobsDB)"
+        "Malaysia (JobStreet only)",
+        "Singapore (JobStreet, Glints, MyCareersFuture)",
+        "Indonesia (JobStreet, Kalibrr, Glints)",
+        "Philippines (JobStreet, Kalibrr, Glints)",
+        "Thailand (JobsDB, Glints)",
+        "Hong Kong (JobsDB only)",
+        "Vietnam (Kalibrr, Glints, VietnamWorks)",
+        "Taiwan (Glints only)"
       ],
       "prefill": "sg",
       "title": "Country",
@@ -146,6 +155,36 @@
       "title": "Description format",
       "type": "string"
     },
+    "educationLevels": {
+      "description": "Restrict Glints results to one education level.",
+      "editor": "select",
+      "enum": [
+        "",
+        "PRIMARY_SCHOOL",
+        "SECONDARY_SCHOOL",
+        "HIGH_SCHOOL",
+        "DIPLOMA",
+        "COLLEGE_DEGREE",
+        "BACHELOR_DEGREE",
+        "MASTER_DEGREE",
+        "DOCTORATE",
+        "PROFESSIONAL_EDUCATION"
+      ],
+      "enumTitles": [
+        "Any education",
+        "Primary School",
+        "Secondary School",
+        "High School",
+        "Diploma",
+        "College Degree",
+        "Bachelor's Degree",
+        "Master's Degree",
+        "Doctorate",
+        "Professional Education"
+      ],
+      "title": "Education level (Glints)",
+      "type": "string"
+    },
     "emitExpired": {
       "default": false,
       "description": "When incremental mode is on, emit jobs that were seen before but have disappeared.",
@@ -160,11 +199,73 @@
       "title": "Emit unchanged jobs",
       "type": "boolean"
     },
+    "employmentType": {
+      "description": "Employment type filter for Glints, VietnamWorks and MyCareersFuture (and mapped for other sources where supported).",
+      "editor": "select",
+      "enum": [
+        "",
+        "FULL_TIME",
+        "CONTRACT",
+        "PART_TIME",
+        "INTERNSHIP",
+        "PROJECT_BASED"
+      ],
+      "enumTitles": [
+        "All types",
+        "Full time",
+        "Contract",
+        "Part time",
+        "Internship",
+        "Project-based"
+      ],
+      "title": "Employment type (multi-source)",
+      "type": "string"
+    },
     "excludeKeywords": {
       "description": "Drop jobs whose title, company or description contains any term, one per line.",
       "editor": "textarea",
       "title": "Exclude keywords",
       "type": "string"
+    },
+    "experienceLevels": {
+      "description": "Restrict Glints results to one experience level.",
+      "editor": "select",
+      "enum": [
+        "",
+        "NO_EXPERIENCE",
+        "FRESH_GRAD",
+        "LESS_THAN_A_YEAR",
+        "ONE_TO_THREE_YEARS",
+        "THREE_TO_FIVE_YEARS",
+        "FIVE_TO_TEN_YEARS",
+        "MORE_THAN_TEN_YEARS"
+      ],
+      "enumTitles": [
+        "Any experience",
+        "No experience",
+        "Fresh graduate",
+        "Less than 1 year",
+        "1-3 years",
+        "3-5 years",
+        "5-10 years",
+        "More than 10 years"
+      ],
+      "title": "Experience level (Glints)",
+      "type": "string"
+    },
+    "freshGradsOnly": {
+      "default": false,
+      "description": "Only keep roles explicitly open to fresh graduates.",
+      "prefill": false,
+      "title": "Open to fresh grads only (Kalibrr)",
+      "type": "boolean"
+    },
+    "hybridOnly": {
+      "default": false,
+      "description": "Only keep hybrid (part-remote, part-office) roles.",
+      "prefill": false,
+      "title": "Hybrid roles only (Kalibrr)",
+      "type": "boolean"
     },
     "includeApplicantInsights": {
       "default": true,
@@ -189,7 +290,7 @@
     },
     "includeDetails": {
       "default": true,
-      "description": "Fetch the full description, salary, applicant demand and company snapshot for each job (job modes).",
+      "description": "Fetch the full description, salary, applicant demand and company snapshot for each job where the source has a separate detail payload. For Kalibrr, extra detail-page fields are fetched only when this is true (or the legacy fetchFullDetails key is true).",
       "prefill": true,
       "sectionCaption": "Job details",
       "title": "Include full job details",
@@ -237,16 +338,67 @@
       "title": "Incremental mode",
       "type": "boolean"
     },
+    "industry": {
+      "description": "Restrict results to a Kalibrr job industry/function.",
+      "editor": "select",
+      "enum": [
+        "",
+        "accounting-and-finance",
+        "administration-and-coordination",
+        "architecture-and-engineering",
+        "customer-service",
+        "education-and-training",
+        "general-services",
+        "health-and-medical",
+        "hospitality-and-tourism",
+        "human-resources",
+        "it-and-software",
+        "legal",
+        "management-and-consultancy",
+        "manufacturing-and-production",
+        "media-and-creatives",
+        "public-service-and-ngos",
+        "safety-and-security",
+        "sales-and-marketing",
+        "sciences",
+        "supply-chain",
+        "writing-and-content"
+      ],
+      "enumTitles": [
+        "All industries",
+        "Accounting and Finance",
+        "Administration and Coordination",
+        "Architecture and Engineering",
+        "Customer Service",
+        "Education and Training",
+        "General Services",
+        "Health and Medical",
+        "Hospitality and Tourism",
+        "Human Resources",
+        "IT and Software",
+        "Legal",
+        "Management and Consultancy",
+        "Manufacturing and Production",
+        "Media and Creatives",
+        "Public Service and NGOs",
+        "Safety and Security",
+        "Sales and Marketing",
+        "Sciences",
+        "Supply Chain",
+        "Writing and Content"
+      ],
+      "title": "Industry / function (Kalibrr)",
+      "type": "string"
+    },
     "keywords": {
       "description": "One job title or keyword per line (mode=searchJobs). Each keyword is searched separately and results are deduplicated.",
       "editor": "textarea",
-      "sectionCaption": "Search",
       "title": "Keywords",
       "type": "string"
     },
     "language": {
       "default": "en",
-      "description": "Interface language. Only English is available in every market; other options are used where the market supports them.",
+      "description": "Language for JobStreet / JobsDB markets that support localised labels (en, id, th, zh). Other sources return their native language.",
       "editor": "select",
       "enum": [
         "en",
@@ -335,25 +487,48 @@
     },
     "mode": {
       "default": "searchJobs",
-      "description": "What to fetch from JobStreet / JobsDB.",
+      "description": "What to fetch. Current modes: searchJobs, byUrls, companyJobs, companyProfiles (JobStreet/Glints; companyJobs/companyProfiles also Kalibrr) and salaryBenchmarks (JobStreet). Legacy aliases search, byUrl, company, byCategory, crawl, trending, searchByCountry and featuredJobs are mapped in code.",
       "editor": "select",
       "enum": [
         "searchJobs",
         "byUrls",
         "companyJobs",
         "companyProfiles",
-        "salaryBenchmarks"
+        "salaryBenchmarks",
+        "search",
+        "byUrl",
+        "company",
+        "byCategory",
+        "crawl",
+        "trending",
+        "searchByCountry",
+        "featuredJobs"
       ],
       "enumTitles": [
         "Search jobs by keyword and filters",
-        "Scrape specific job, search or company URLs",
+        "Scrape specific job, search, company or listing URLs",
         "Open jobs from companies",
         "Company profiles, reviews and salary ranges",
-        "Role salary benchmarks"
+        "Role salary benchmarks (JobStreet career guide)",
+        "Search jobs (legacy alias)",
+        "Scrape URL (legacy alias)",
+        "Company profile (legacy alias)",
+        "Category search (legacy alias)",
+        "Crawl (legacy alias)",
+        "Trending (legacy alias)",
+        "Browse by country (legacy alias)",
+        "Featured jobs (legacy alias)"
       ],
       "prefill": "searchJobs",
       "title": "Mode",
       "type": "string"
+    },
+    "remoteOnly": {
+      "default": false,
+      "description": "Only keep fully remote work-from-home roles (Kalibrr / shared).",
+      "prefill": false,
+      "title": "Fully remote roles only",
+      "type": "boolean"
     },
     "roles": {
       "description": "Role titles or queries to benchmark, one per line (mode=salaryBenchmarks).",
@@ -362,15 +537,43 @@
       "title": "Role titles",
       "type": "string"
     },
+    "salaryCurrency": {
+      "description": "Currency used with salaryMin for Glints' server-side salary filter, and restricts Glints results to that salary currency. Defaults to the country's currency when blank.",
+      "editor": "select",
+      "enum": [
+        "",
+        "SGD",
+        "IDR",
+        "MYR",
+        "VND",
+        "TWD",
+        "PHP",
+        "THB",
+        "USD"
+      ],
+      "enumTitles": [
+        "Market default",
+        "Singapore dollar",
+        "Indonesian rupiah",
+        "Malaysian ringgit",
+        "Vietnamese dong",
+        "Taiwan dollar",
+        "Philippine peso",
+        "Thai baht",
+        "US dollar"
+      ],
+      "title": "Salary currency (Glints)",
+      "type": "string"
+    },
     "salaryMax": {
-      "description": "Drop jobs whose advertised salary is entirely above this amount, in the unit chosen by Salary type.",
+      "description": "Keep jobs whose salary is not entirely above this amount (in salaryType units). Kalibrr and VietnamWorks jobs without a disclosed salary pass through.",
       "maximum": 100000000,
       "minimum": 0,
       "title": "Salary maximum",
       "type": "integer"
     },
     "salaryMin": {
-      "description": "Drop jobs whose advertised salary is entirely below this amount, in the unit chosen by Salary type. Jobs with no salary are dropped when this is set.",
+      "description": "Keep jobs whose salary is not entirely below this amount (in salaryType units). Kalibrr and VietnamWorks jobs without a disclosed salary pass through, matching their source behaviour.",
       "maximum": 100000000,
       "minimum": 0,
       "title": "Salary minimum",
@@ -396,22 +599,60 @@
     },
     "sortBy": {
       "default": "relevance",
-      "description": "Result order (mode=searchJobs).",
+      "description": "Result order: relevance or date (newest first). Legacy aliases newest/latest/oldest/salaryHighToLow/RELEVANCY/LATEST are mapped in code.",
       "editor": "select",
       "enum": [
         "relevance",
-        "date"
+        "date",
+        "newest",
+        "latest",
+        "oldest",
+        "salaryHighToLow",
+        "RELEVANCY",
+        "LATEST",
+        "KeywordRelevance",
+        "ListedDate"
       ],
       "enumTitles": [
         "Relevance",
-        "Newest first"
+        "Newest first",
+        "Newest first (legacy alias)",
+        "Latest first (legacy alias)",
+        "Oldest first (legacy alias)",
+        "Salary high to low (legacy alias)",
+        "Relevancy (legacy alias)",
+        "Latest (legacy alias)",
+        "Keyword relevance (legacy alias)",
+        "Listed date (legacy alias)"
       ],
       "prefill": "relevance",
       "title": "Sort by",
       "type": "string"
     },
+    "source": {
+      "description": "Where to search: JobStreet & JobsDB (six SEEK markets), Kalibrr (PH/ID/VN), Glints (SG/ID/MY/VN/TW/PH/TH), VietnamWorks (VN) or MyCareersFuture (SG). Pasted URLs are auto-detected in byUrls mode.",
+      "editor": "select",
+      "enum": [
+        "jobstreet",
+        "kalibrr",
+        "glints",
+        "vietnamworks",
+        "mycareersfuture"
+      ],
+      "enumTitles": [
+        "JobStreet & JobsDB",
+        "Kalibrr",
+        "Glints",
+        "VietnamWorks",
+        "MyCareersFuture"
+      ],
+      "prefill": "jobstreet",
+      "sectionCaption": "Search",
+      "title": "Source",
+      "type": "string"
+    },
     "startUrls": {
-      "description": "Job, search or company URLs, one per line (mode=byUrls). Each URL's own market is used; a search URL keeps its page number.",
+      "description": "Job, search or company URLs, one per line (mode=byUrls). JobStreet/JobsDB, Kalibrr, Glints, VietnamWorks and MyCareersFuture URLs are auto-detected.",
       "editor": "textarea",
       "sectionCaption": "URLs and companies",
       "title": "Start URLs",
@@ -1221,6 +1462,26 @@
       "title": "Sub-classification",
       "type": "string"
     },
+    "tenure": {
+      "description": "Restrict Kalibrr results to one employment type.",
+      "editor": "select",
+      "enum": [
+        "",
+        "fullTime",
+        "partTime",
+        "contractual",
+        "freelance"
+      ],
+      "enumTitles": [
+        "All types",
+        "Full time",
+        "Part time",
+        "Contractual",
+        "Freelance"
+      ],
+      "title": "Employment type (Kalibrr)",
+      "type": "string"
+    },
     "workArrangement": {
       "description": "On-site, hybrid or remote (mode=searchJobs).",
       "editor": "select",
@@ -1237,8 +1498,30 @@
       "title": "Work arrangement",
       "type": "string"
     },
+    "workExperienceLevel": {
+      "description": "Restrict results to one Kalibrr seniority level. Leave blank to fan out across all five levels for broader coverage.",
+      "editor": "select",
+      "enum": [
+        "",
+        "internshipOrOjt",
+        "entryLevel",
+        "associateOrSupervisor",
+        "midSeniorOrManager",
+        "directorOrExecutive"
+      ],
+      "enumTitles": [
+        "All levels (fan out for more results)",
+        "Internship / OJT",
+        "Entry Level",
+        "Associate / Supervisor",
+        "Mid-Senior Level / Manager",
+        "Director / Executive"
+      ],
+      "title": "Seniority level (Kalibrr)",
+      "type": "string"
+    },
     "workType": {
-      "description": "Employment type filter (mode=searchJobs).",
+      "description": "JobStreet / JobsDB work-type code (mode=searchJobs). For other sources this maps onto the equivalent employment type when employmentType is blank.",
       "editor": "select",
       "enum": [
         "242",
@@ -1260,6 +1543,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "JobStreet / JobsDB Scraper Input",
+  "title": "Southeast Asia Jobs Scraper Input",
   "type": "object"
 }
