@@ -1,12 +1,18 @@
 {
-  "description": "Search Ozon, browse a category, fetch product details, inspect a seller, or collect reviews and buyer questions for RU, BY, or KZ.",
+  "description": "Search, browse categories, fetch product details, sellers, reviews, buyer questions, or category trees across Ozon.ru, Wildberries.ru and Regard.ru.",
   "properties": {
+    "brand": {
+      "description": "Only keep products whose brand/vendor name contains this text (case-insensitive), e.g. `Apple`. Products without brand data pass through on Ozon/Regard; Wildberries filters them out.",
+      "editor": "textfield",
+      "title": "Brand contains",
+      "type": "string"
+    },
     "categoryUrls": {
       "default": [],
-      "description": "Full Ozon category/brand URLs or bare slugs, e.g. `https://www.ozon.ru/category/smartfony-15502/` or `smartfony-15502`.",
+      "description": "Ozon category or brand URLs/slugs; Wildberries category names; or Regard category IDs, slugs or URLs. Each reference is collected in order (mode=byCategory or categories).",
       "editor": "stringList",
       "prefill": [],
-      "title": "Category URLs or slugs (mode=byCategory)",
+      "title": "Category references",
       "type": "array"
     },
     "inStockOnly": {
@@ -16,44 +22,58 @@
       "title": "In stock only",
       "type": "boolean"
     },
+    "includeImages": {
+      "default": true,
+      "description": "Resolve and attach image URLs. Turn off for text-only runs or to skip Wildberries CDN image lookups.",
+      "prefill": true,
+      "title": "Include product images",
+      "type": "boolean"
+    },
     "includeOtherSellers": {
       "default": false,
-      "description": "Add the buybox list of other sellers for each product.",
+      "description": "Add Ozon's buybox list of other sellers for each product.",
       "prefill": false,
-      "title": "Include competing seller offers",
+      "title": "Include competing seller offers (source=ozon)",
       "type": "boolean"
     },
     "includeProductDetails": {
       "default": false,
-      "description": "For search and category rows, also fetch the product page for description, full specifications, gallery, and variants.",
+      "description": "For listing rows from search/category modes, also fetch the product page for description, full specifications, gallery and seller data.",
       "prefill": false,
-      "title": "Enrich listing rows with full details",
+      "title": "Enrich listing rows with product details",
       "type": "boolean"
     },
     "includeQuestions": {
       "default": false,
-      "description": "Also emit buyer questions and their answers for each product.",
+      "description": "Also emit Ozon buyer questions and their answers for each product.",
       "prefill": false,
-      "title": "Include buyer questions (mode=reviews)",
+      "title": "Include buyer questions (mode=reviews, source=ozon)",
+      "type": "boolean"
+    },
+    "includeReviews": {
+      "default": true,
+      "description": "Attach aggregate rating breakdowns and review-count data when a source exposes them (for example Wildberries productDetails).",
+      "prefill": true,
+      "title": "Include aggregate review stats",
       "type": "boolean"
     },
     "includeSellerDetails": {
       "default": false,
-      "description": "Add the seller's legal name, registration number, address, and confirmed brands to product rows.",
+      "description": "Add seller legal details on Ozon, registered shop details on Wildberries, and available seller fields on Regard.",
       "prefill": false,
-      "title": "Include seller legal details",
+      "title": "Include seller / shop details",
       "type": "boolean"
     },
     "includeSellerProducts": {
       "default": true,
-      "description": "Emit the seller's catalog products as product rows in addition to the seller profile.",
+      "description": "Emit the Ozon seller's catalog products as product rows in addition to the seller profile.",
       "prefill": true,
-      "title": "Include seller catalog products (mode=seller)",
+      "title": "Include seller catalog products (mode=seller, source=ozon)",
       "type": "boolean"
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records. In seller mode this includes the seller profile row.",
+      "description": "Hard cap on emitted records. In Ozon seller mode this includes the seller profile row.",
       "maximum": 1000,
       "minimum": 1,
       "prefill": 3,
@@ -61,7 +81,7 @@
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Drop products pricier than this amount in the selected storefront currency.",
+      "description": "Drop products pricier than this amount in the selected market currency.",
       "maximum": 100000000,
       "minimum": 0,
       "title": "Maximum price",
@@ -69,7 +89,7 @@
     },
     "maxReviewsPerProduct": {
       "default": 30,
-      "description": "How many review rows to collect for each product. Set 0 to collect only question rows.",
+      "description": "How many review rows to collect for each product. Set 0 to skip reviews (Ozon can still collect questions when includeQuestions is on).",
       "maximum": 1000,
       "minimum": 0,
       "prefill": 1,
@@ -78,7 +98,7 @@
     },
     "minPrice": {
       "default": 0,
-      "description": "Drop products cheaper than this amount in the selected storefront currency.",
+      "description": "Drop products cheaper than this amount in the selected market currency (RUB for Wildberries and Regard).",
       "maximum": 100000000,
       "minimum": 0,
       "prefill": 0,
@@ -86,7 +106,7 @@
       "type": "integer"
     },
     "minRating": {
-      "description": "Drop products rated below this value on the 0-5 scale.",
+      "description": "Drop products rated below this value on the 0-5 scale. In Wildberries reviews mode this filters individual reviews by their star rating.",
       "maximum": 5,
       "minimum": 0,
       "title": "Minimum rating",
@@ -94,21 +114,23 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to collect.",
+      "description": "What to collect. `seller` is Ozon-only; `categories` is Regard-only; `reviews` works on Ozon and Wildberries; `search`, `byCategory` and `productDetails` work on every source.",
       "editor": "select",
       "enum": [
         "search",
         "byCategory",
         "productDetails",
         "seller",
-        "reviews"
+        "reviews",
+        "categories"
       ],
       "enumTitles": [
         "Search products by keyword",
-        "Browse category or brand listings",
-        "Fetch full product details by URL or SKU",
-        "Seller profile and catalog",
-        "Product reviews and buyer questions"
+        "Browse category listings",
+        "Fetch full product details by URL or ID",
+        "Seller profile and catalog (Ozon)",
+        "Product reviews (and optional buyer questions on Ozon)",
+        "Browse category tree (Regard)"
       ],
       "prefill": "search",
       "title": "Mode",
@@ -116,22 +138,20 @@
     },
     "productUrls": {
       "default": [],
-      "description": "Full Ozon product URLs, short `ozon.ru/t/...` links, or bare numeric SKU/product IDs.",
+      "description": "Product URLs or numeric IDs/SKUs: Ozon product URLs, short links or SKUs; Wildberries product URLs or article numbers; Regard product URLs or numeric IDs (mode=productDetails or reviews).",
       "editor": "stringList",
       "prefill": [],
-      "title": "Product URLs or SKUs (mode=productDetails or reviews)",
+      "title": "Product URLs or IDs",
       "type": "array"
     },
     "searchQueries": {
-      "default": [
-        "iphone"
-      ],
-      "description": "One or more keywords, e.g. `iphone`, `телевизор`, `кофемашина`. Each query is collected in order.",
+      "default": [],
+      "description": "One or more keywords, e.g. `iphone`, `телевизор`, `ssd`. Each query is collected in order (mode=search).",
       "editor": "stringList",
       "prefill": [
         "iphone"
       ],
-      "title": "Search queries (mode=search)",
+      "title": "Search queries",
       "type": "array"
     },
     "sellerUrls": {
@@ -139,12 +159,12 @@
       "description": "Ozon seller storefront URLs, slugs, or numeric seller IDs, e.g. `https://www.ozon.ru/seller/dubaidutyfree/`.",
       "editor": "stringList",
       "prefill": [],
-      "title": "Seller URLs or IDs (mode=seller)",
+      "title": "Seller URLs or IDs (mode=seller, source=ozon)",
       "type": "array"
     },
     "sortBy": {
       "default": "relevance",
-      "description": "Result ordering for search, category, and seller catalog listings.",
+      "description": "Result ordering for search, category and seller listings. Ozon honors all canonical values server-side; Wildberries and Regard honor price, rating and discount locally where the source exposes the field. Legacy Ozon values (`price`, `-price`, empty) are accepted and mapped.",
       "editor": "select",
       "enum": [
         "relevance",
@@ -152,7 +172,15 @@
         "price_desc",
         "rating",
         "new",
-        "discount"
+        "discount",
+        "price",
+        "-price",
+        "",
+        "popular",
+        "newly",
+        "rate",
+        "priceup",
+        "pricedown"
       ],
       "enumTitles": [
         "Relevance (default)",
@@ -160,7 +188,15 @@
         "Price: high to low",
         "Highest rated",
         "Newest",
-        "Biggest discounts"
+        "Biggest discounts",
+        "Legacy price: low to high",
+        "Legacy -price: high to low",
+        "Legacy default (relevance)",
+        "Legacy Wildberries popularity",
+        "Legacy Wildberries newest",
+        "Legacy Wildberries rating",
+        "Legacy Wildberries price low to high",
+        "Legacy Wildberries price high to low"
       ],
       "prefill": "relevance",
       "title": "Sort order",
@@ -168,7 +204,7 @@
     },
     "sortReviews": {
       "default": "usefulness_desc",
-      "description": "How product reviews are ordered.",
+      "description": "How Ozon product reviews are ordered.",
       "editor": "select",
       "enum": [
         "usefulness_desc",
@@ -181,7 +217,27 @@
         "Lowest rating first"
       ],
       "prefill": "usefulness_desc",
-      "title": "Review order (mode=reviews)",
+      "title": "Review order (mode=reviews, source=ozon)",
+      "type": "string"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Which site to read. Auto-detect from pasted URLs; defaults to Ozon when no URL identifies the site (or Regard for the categories mode).",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "ozon",
+        "wildberries",
+        "regard"
+      ],
+      "enumTitles": [
+        "Auto-detect from URLs (Ozon default)",
+        "Ozon.ru (RU/BY/KZ storefronts)",
+        "Wildberries.ru",
+        "Regard.ru (electronics catalog)"
+      ],
+      "prefill": "auto",
+      "title": "Source",
       "type": "string"
     },
     "storefront": {
@@ -199,7 +255,7 @@
         "Ozon Kazakhstan (KZT)"
       ],
       "prefill": "ru",
-      "title": "Storefront",
+      "title": "Storefront (source=ozon)",
       "type": "string"
     }
   },
@@ -207,6 +263,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Ozon Scraper Input",
+  "title": "Russian E-Commerce Scraper Input (Ozon, Wildberries & Regard)",
   "type": "object"
 }
