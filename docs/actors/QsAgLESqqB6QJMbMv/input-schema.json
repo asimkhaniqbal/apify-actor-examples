@@ -1,5 +1,5 @@
 {
-  "description": "Choose Zillow rate products, purposes, states, rate assumptions, history, and the optional lender directory.",
+  "description": "Choose rate sources, loan products, loan purpose, states, lenders, history, and comparison categories.",
   "properties": {
     "creditScore": {
       "default": "veryHigh",
@@ -98,6 +98,39 @@
       "title": "Lender locations",
       "type": "array"
     },
+    "lendingTreeCategories": {
+      "default": [
+        "mortgageRates"
+      ],
+      "description": "LendingTree comparison pages to read when LendingTree is selected: lender tables, average mortgage rates, refinance rates, or home equity rates.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "personalLoans",
+          "mortgageRates",
+          "autoLoans",
+          "studentLoans",
+          "mortgageRefinance",
+          "homeEquity",
+          "autoRefinance"
+        ],
+        "enumTitles": [
+          "Personal loan lenders",
+          "Mortgage rates & lenders",
+          "Auto loan lenders",
+          "Student loan lenders",
+          "Mortgage refinance rates",
+          "Home equity rates & lenders",
+          "Auto refinance lenders"
+        ],
+        "type": "string"
+      },
+      "prefill": [
+        "mortgageRates"
+      ],
+      "title": "LendingTree categories",
+      "type": "array"
+    },
     "loanAmount": {
       "default": "conforming",
       "description": "Loan-size assumption. Jumbo 30-year always uses the jumbo bucket.",
@@ -180,6 +213,35 @@
       "prefill": 5,
       "title": "Maximum lenders",
       "type": "integer"
+    },
+    "sources": {
+      "default": [
+        "zillow"
+      ],
+      "description": "Which public rate and lender sources to query. Zillow returns nine products by state with history and a lender directory; LendingTree returns comparison lenders and average rates; Freddie Mac adds weekly PMMS history; Mortgage News Daily adds a daily multi-product index; Bankrate adds national averages and live lender offers.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "zillow",
+          "lendingtree",
+          "freddieMac",
+          "mortgageNewsDaily",
+          "bankrate"
+        ],
+        "enumTitles": [
+          "Zillow",
+          "LendingTree",
+          "Freddie Mac PMMS",
+          "Mortgage News Daily",
+          "Bankrate"
+        ],
+        "type": "string"
+      },
+      "prefill": [
+        "zillow"
+      ],
+      "title": "Data sources",
+      "type": "array"
     },
     "states": {
       "default": [
@@ -307,6 +369,6 @@
   },
   "required": [],
   "schemaVersion": 1,
-  "title": "Zillow Mortgage Rates & Lender Directory Scraper Input",
+  "title": "Mortgage Rates & Lender Comparison Input",
   "type": "object"
 }

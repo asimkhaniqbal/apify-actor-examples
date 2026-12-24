@@ -1,6 +1,155 @@
 {
-  "description": "Query Google's OSV.dev vulnerability database by package, lockfile, commit, advisory ID, search text, or whole-ecosystem feed.",
+  "description": "Query OSV.dev and NVD vulnerabilities, or look up package metadata across 40+ open-source registries. Supports keyword search, exact lookups, maintainers, dependencies, dependents, versions, feeds and lockfile scanning.",
   "properties": {
+    "arch": {
+      "default": "",
+      "description": "Conan architecture filter.",
+      "editor": "select",
+      "enum": [
+        "",
+        "x86",
+        "x86_64",
+        "armv7",
+        "armv8",
+        "ppc64le",
+        "s390x",
+        "wasm"
+      ],
+      "enumTitles": [
+        "Any architecture",
+        "x86",
+        "x86_64",
+        "armv7",
+        "armv8",
+        "ppc64le",
+        "s390x",
+        "wasm"
+      ],
+      "title": "Architecture filter",
+      "type": "string"
+    },
+    "browseSort": {
+      "default": "",
+      "description": "Which list to browse: popular/trending/recent/new/updated/releases/registries/statistics, or a Swift package collection.",
+      "editor": "select",
+      "enum": [
+        "",
+        "popular",
+        "trending",
+        "recent",
+        "new",
+        "updated",
+        "recentPackages",
+        "recentReleases",
+        "featured",
+        "newest",
+        "all",
+        "registries",
+        "statistics",
+        "providers",
+        "releases",
+        "updated_at",
+        "inserted_at",
+        "sswg-graduated",
+        "sswg-incubating",
+        "sswg-sandbox",
+        "builds",
+        "allPackages"
+      ],
+      "enumTitles": [
+        "Source default",
+        "Popular",
+        "Trending",
+        "Recent",
+        "New",
+        "Updated",
+        "Recent packages",
+        "Recent releases",
+        "Featured",
+        "Newest",
+        "All",
+        "Registries",
+        "Statistics",
+        "Providers",
+        "Releases",
+        "Updated",
+        "Inserted",
+        "SSWG Graduated",
+        "SSWG Incubating",
+        "SSWG Sandbox",
+        "Swift builds",
+        "All Swift packages (sitemap)"
+      ],
+      "title": "Browse / list selection",
+      "type": "string"
+    },
+    "bucket": {
+      "default": "main",
+      "description": "Scoop bucket repository to search or look up.",
+      "editor": "select",
+      "enum": [
+        "main",
+        "extras",
+        "versions",
+        "java"
+      ],
+      "enumTitles": [
+        "Main",
+        "Extras",
+        "Versions",
+        "Java"
+      ],
+      "title": "Scoop bucket",
+      "type": "string"
+    },
+    "category": {
+      "description": "Category or view filter: Chef category, Bioconductor biocViews, Pulumi category, Repology status, Zigistry trending category, crates.io category.",
+      "editor": "textfield",
+      "title": "Category / category-like filter",
+      "type": "string"
+    },
+    "channel": {
+      "default": "",
+      "description": "Channel for NixOS (25.11, 26.05, unstable) or MELPA (melpa, melpa-stable).",
+      "editor": "select",
+      "enum": [
+        "",
+        "25.11",
+        "26.05",
+        "26.11",
+        "unstable",
+        "melpa",
+        "melpa-stable"
+      ],
+      "enumTitles": [
+        "Source default",
+        "NixOS 25.11",
+        "NixOS 26.05",
+        "NixOS 26.11",
+        "NixOS unstable",
+        "MELPA",
+        "MELPA Stable"
+      ],
+      "title": "Channel / edition",
+      "type": "string"
+    },
+    "collectionSlug": {
+      "default": "sswg-graduated",
+      "description": "SSWG collection slug for Swift Package Index browse.",
+      "editor": "select",
+      "enum": [
+        "sswg-sandbox",
+        "sswg-incubating",
+        "sswg-graduated"
+      ],
+      "enumTitles": [
+        "SSWG Sandbox",
+        "SSWG Incubating",
+        "SSWG Graduated"
+      ],
+      "title": "Swift Package Index collection",
+      "type": "string"
+    },
     "commitHashes": {
       "default": [],
       "description": "Git commit hashes to check for known vulnerabilities. Full GitHub/GitLab commit URLs are accepted as well.",
@@ -9,12 +158,88 @@
       "title": "Git commit hashes (byCommit mode)",
       "type": "array"
     },
+    "compiler": {
+      "default": "",
+      "description": "Conan compiler filter.",
+      "editor": "select",
+      "enum": [
+        "",
+        "gcc",
+        "clang",
+        "apple-clang",
+        "msvc",
+        "Visual Studio"
+      ],
+      "enumTitles": [
+        "Any compiler",
+        "GCC",
+        "Clang",
+        "Apple Clang",
+        "MSVC",
+        "Visual Studio"
+      ],
+      "title": "Compiler filter",
+      "type": "string"
+    },
+    "cvssMax": {
+      "description": "Keep CVEs with CVSS base score at or below this value.",
+      "editor": "number",
+      "maximum": 10,
+      "minimum": 0,
+      "title": "Maximum CVSS score (NVD)",
+      "type": "number"
+    },
+    "cvssMin": {
+      "description": "Keep CVEs with CVSS base score at or above this value.",
+      "editor": "number",
+      "maximum": 10,
+      "minimum": 0,
+      "title": "Minimum CVSS score (NVD)",
+      "type": "number"
+    },
+    "cweId": {
+      "description": "CWE identifier for NVD search, e.g. CWE-79.",
+      "editor": "textfield",
+      "title": "CWE filter (NVD)",
+      "type": "string"
+    },
     "dedupeAliases": {
       "default": false,
       "description": "Merge records that describe the same issue under different advisory IDs (for example GHSA and PYSEC records sharing a CVE). The richest record is kept, missing aliases are merged, and others are listed in alsoPublishedAs. Off by default to keep one row per advisory.",
       "prefill": false,
       "title": "Collapse advisories sharing CVE/GHSA aliases",
       "type": "boolean"
+    },
+    "dependsOn": {
+      "description": "MELPA dependency filter. Also can be used as an extra keyword for package dependency searches.",
+      "editor": "textfield",
+      "title": "Depends on package (MELPA)",
+      "type": "string"
+    },
+    "ecosystem": {
+      "default": "npm",
+      "description": "Package system for deps.dev lookups.",
+      "editor": "select",
+      "enum": [
+        "npm",
+        "pypi",
+        "go",
+        "maven",
+        "cargo",
+        "nuget",
+        "rubygems"
+      ],
+      "enumTitles": [
+        "npm",
+        "PyPI",
+        "Go",
+        "Maven",
+        "Cargo / crates.io",
+        "NuGet",
+        "RubyGems"
+      ],
+      "title": "deps.dev system",
+      "type": "string"
     },
     "ecosystemAnyOf": {
       "default": [],
@@ -235,6 +460,49 @@
       "title": "Ecosystem filter (any of)",
       "type": "array",
       "uniqueItems": true
+    },
+    "endorsement": {
+      "default": "",
+      "description": "Puppet Forge endorsement filter.",
+      "editor": "select",
+      "enum": [
+        "",
+        "supported",
+        "partner",
+        "approved"
+      ],
+      "enumTitles": [
+        "Any endorsement",
+        "Supported",
+        "Partner",
+        "Approved"
+      ],
+      "title": "Puppet Forge endorsement",
+      "type": "string"
+    },
+    "enrichDetails": {
+      "default": true,
+      "description": "Fetch JSR score and latest version detail fields per package.",
+      "editor": "checkbox",
+      "prefill": true,
+      "title": "Enrich detail fields (JSR)",
+      "type": "boolean"
+    },
+    "excludeArchived": {
+      "default": false,
+      "description": "Exclude archived packages/repositories (JSR, Zigistry).",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Exclude archived repositories",
+      "type": "boolean"
+    },
+    "excludeDeprecated": {
+      "default": false,
+      "description": "Exclude deprecated Conan recipes.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Exclude deprecated recipes",
+      "type": "boolean"
     },
     "excludeWithdrawn": {
       "default": false,
@@ -459,12 +727,138 @@
       "title": "Ecosystem feed (ecosystemFeed mode)",
       "type": "string"
     },
+    "hasHomepage": {
+      "default": false,
+      "description": "Keep only vcpkg packages that have a homepage URL.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Require homepage (vcpkg)",
+      "type": "boolean"
+    },
+    "includePrerelease": {
+      "default": false,
+      "description": "Include prerelease NuGet packages.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Include prereleases (NuGet)",
+      "type": "boolean"
+    },
     "includeUnknownSeverity": {
       "default": false,
       "description": "When a minimum severity is set, keep advisories that have neither a CVSS score nor a severity label instead of dropping them. Off by default.",
       "prefill": false,
       "title": "Include advisories with no severity when filtering",
       "type": "boolean"
+    },
+    "includeVersionHistory": {
+      "default": false,
+      "description": "Fetch vcpkg package page version history for looked-up packages.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Include version history (vcpkg)",
+      "type": "boolean"
+    },
+    "kevOnly": {
+      "default": false,
+      "description": "Keep only CVEs flagged in CISA Known Exploited Vulnerabilities.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Only CISA KEV exploited CVEs (NVD)",
+      "type": "boolean"
+    },
+    "language": {
+      "description": "Language filter for Zigistry repositories (e.g. zig, c, cpp).",
+      "editor": "textfield",
+      "title": "Programming language",
+      "type": "string"
+    },
+    "licenseFilter": {
+      "default": "",
+      "description": "License name or SPDX identifier filter (vcpkg exact/substring, Zigistry exact license).",
+      "editor": "select",
+      "enum": [
+        "",
+        "MIT",
+        "Apache-2.0",
+        "BSD-2-Clause",
+        "BSD-3-Clause",
+        "GPL-2.0",
+        "GPL-3.0",
+        "LGPL-2.1",
+        "LGPL-3.0",
+        "MPL-2.0",
+        "ISC",
+        "Unlicense",
+        "CC0-1.0",
+        "Zlib",
+        "BSL-1.0",
+        "PostgreSQL",
+        "Python-2.0",
+        "Artistic-2.0",
+        "Boost",
+        "EPL-2.0",
+        "AGPL-3.0",
+        "WTFPL",
+        "0BSD",
+        "bzip2-1.0.6",
+        "curl",
+        "OpenSSL",
+        "SSPL-1.0"
+      ],
+      "enumTitles": [
+        "Any license",
+        "MIT",
+        "Apache 2.0",
+        "BSD 2-Clause",
+        "BSD 3-Clause",
+        "GPL 2.0",
+        "GPL 3.0",
+        "LGPL 2.1",
+        "LGPL 3.0",
+        "MPL 2.0",
+        "ISC",
+        "Unlicense",
+        "CC0 1.0",
+        "Zlib",
+        "BSL 1.0",
+        "PostgreSQL",
+        "Python 2.0",
+        "Artistic 2.0",
+        "Boost",
+        "EPL 2.0",
+        "AGPL 3.0",
+        "WTFPL",
+        "0BSD",
+        "bzip2",
+        "curl",
+        "OpenSSL",
+        "SSPL 1.0"
+      ],
+      "title": "License filter",
+      "type": "string"
+    },
+    "linkage": {
+      "default": "",
+      "description": "Conan shared/static linkage filter.",
+      "editor": "select",
+      "enum": [
+        "",
+        "shared",
+        "static"
+      ],
+      "enumTitles": [
+        "Any linkage",
+        "Shared",
+        "Static"
+      ],
+      "title": "Linkage filter",
+      "type": "string"
+    },
+    "maintainer": {
+      "description": "Username, author, owner, or publisher for mode=byMaintainer and author filters.",
+      "editor": "textfield",
+      "title": "Maintainer / owner / publisher",
+      "type": "string"
     },
     "manifestText": {
       "description": "Pasted lockfile content: requirements.txt, package.json, package-lock.json, yarn.lock, pnpm-lock.yaml, go.mod, Cargo.lock, poetry.lock, Gemfile.lock, Pipfile.lock, composer.lock or a CycloneDX JSON SBOM. Exact pinned versions are checked; unpinned ranges are reported and skipped. Combined with Packages.",
@@ -485,6 +879,35 @@
       "minimum": 1,
       "prefill": 1,
       "title": "Max items",
+      "type": "integer"
+    },
+    "minDownloads": {
+      "description": "Filter records below this download count where the source exposes downloads.",
+      "editor": "number",
+      "minimum": 0,
+      "title": "Minimum downloads",
+      "type": "integer"
+    },
+    "minLikes": {
+      "description": "Filter pub.dev packages below this like count.",
+      "editor": "number",
+      "minimum": 0,
+      "title": "Minimum likes (pub.dev)",
+      "type": "integer"
+    },
+    "minPubPoints": {
+      "description": "Filter pub.dev packages below this pub-point score.",
+      "editor": "number",
+      "minimum": 0,
+      "title": "Minimum pub points (pub.dev)",
+      "type": "integer"
+    },
+    "minScore": {
+      "description": "Filter JSR packages below this quality score (0-100).",
+      "editor": "number",
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Minimum JSR score",
       "type": "integer"
     },
     "minSeverity": {
@@ -509,9 +932,16 @@
       "title": "Minimum CVSS severity",
       "type": "string"
     },
+    "minStars": {
+      "description": "Filter Zigistry repositories below this star count.",
+      "editor": "number",
+      "minimum": 0,
+      "title": "Minimum stars",
+      "type": "integer"
+    },
     "mode": {
       "default": "queryPackages",
-      "description": "Choose an action. Each mode uses only its related fields; unrelated fields are ignored.",
+      "description": "Choose an action. OSV modes: queryPackages, queryBatch, byVulnIds, byCommit, search, ecosystemFeed. Registry modes: search, lookup, browse, byMaintainer, dependencies, dependents, versions. NVD uses search, byVulnIds, or browse. Unrelated fields are ignored.",
       "editor": "select",
       "enum": [
         "queryPackages",
@@ -519,7 +949,14 @@
         "byVulnIds",
         "byCommit",
         "search",
-        "ecosystemFeed"
+        "ecosystemFeed",
+        "lookup",
+        "browse",
+        "byMaintainer",
+        "dependencies",
+        "dependents",
+        "versions",
+        "problems"
       ],
       "enumTitles": [
         "Check packages one by one",
@@ -527,10 +964,88 @@
         "Look up advisories by OSV / GHSA / CVE ID",
         "Check Git commit hashes",
         "Search advisories by package name or ID",
-        "Download every advisory in an ecosystem"
+        "Download every advisory in an ecosystem",
+        "Look up exact package names or IDs",
+        "Browse, list, or filter packages",
+        "List packages by maintainer/owner/publisher",
+        "List dependencies of a package",
+        "List dependents / reverse dependencies",
+        "List package versions",
+        "List repository quality problems"
       ],
       "prefill": "queryPackages",
       "title": "What to fetch",
+      "type": "string"
+    },
+    "namespace": {
+      "description": "Optional namespace, owner, or group filter (Ansible Galaxy collections, Terraform, Maven Central groupId).",
+      "editor": "textfield",
+      "title": "Namespace / group filter",
+      "type": "string"
+    },
+    "outOfDateOnly": {
+      "default": false,
+      "description": "Keep only out-of-date AUR packages.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Only out-of-date packages (AUR)",
+      "type": "boolean"
+    },
+    "packageType": {
+      "default": "",
+      "description": "Type selection: NuGet/PowerShell/Packagist package type, Homebrew formula/cask, Ansible collections/roles, Zigistry packages/programs, Terraform provider/module focus.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Module",
+        "Script",
+        "Dependency",
+        "DotnetTool",
+        "DotnetCliTool",
+        "Template",
+        "library",
+        "project",
+        "metapackage",
+        "composer-plugin",
+        "symfony-bundle",
+        "formula",
+        "cask",
+        "collections",
+        "roles",
+        "packages",
+        "programs",
+        "provider",
+        "module"
+      ],
+      "enumTitles": [
+        "Any type",
+        "PowerShell Module",
+        "PowerShell Script",
+        "NuGet Dependency",
+        "NuGet DotnetTool",
+        "NuGet DotnetCliTool",
+        "NuGet Template",
+        "Composer library",
+        "Composer project",
+        "Composer metapackage",
+        "Composer plugin",
+        "Composer symfony-bundle",
+        "Homebrew formula",
+        "Homebrew cask",
+        "Ansible collections",
+        "Ansible roles",
+        "Zigistry packages",
+        "Zigistry programs",
+        "Terraform provider",
+        "Terraform module"
+      ],
+      "title": "Package or item type",
+      "type": "string"
+    },
+    "packageVersion": {
+      "description": "Exact version for deps.dev getVersion/dependencies, PyPI version lookup, crates.io dependency lookup.",
+      "editor": "textfield",
+      "title": "Package version (single lookup)",
       "type": "string"
     },
     "packages": {
@@ -542,6 +1057,141 @@
       ],
       "title": "Packages",
       "type": "array"
+    },
+    "platform": {
+      "default": "",
+      "description": "Platform filter: conda platform, Conan OS, pub.dev platform, Docker image filter, vcpkg platform token.",
+      "editor": "select",
+      "enum": [
+        "",
+        "linux-64",
+        "linux-32",
+        "linux-aarch64",
+        "linux-ppc64le",
+        "win-64",
+        "win-32",
+        "osx-64",
+        "osx-arm64",
+        "noarch",
+        "Linux",
+        "Windows",
+        "Macos",
+        "Android",
+        "iOS",
+        "FreeBSD",
+        "watchOS",
+        "tvOS",
+        "Neutral",
+        "android",
+        "ios",
+        "web",
+        "windows",
+        "macos",
+        "linux",
+        "x64-windows",
+        "x86-windows",
+        "x64-windows-static",
+        "x64-windows-static-md",
+        "arm64-windows",
+        "x64-uwp",
+        "x64-linux",
+        "x64-linux-dynamic",
+        "arm64-linux",
+        "ppc64le-linux",
+        "s390x-linux",
+        "riscv64-linux",
+        "x64-osx",
+        "arm64-osx",
+        "wasm32-emscripten",
+        "freebsd",
+        "openbsd"
+      ],
+      "enumTitles": [
+        "Any platform",
+        "linux-64",
+        "linux-32",
+        "linux-aarch64",
+        "linux-ppc64le",
+        "win-64",
+        "win-32",
+        "osx-64",
+        "osx-arm64",
+        "noarch",
+        "Linux",
+        "Windows",
+        "Macos",
+        "Android",
+        "iOS",
+        "FreeBSD",
+        "watchOS",
+        "tvOS",
+        "Neutral",
+        "android",
+        "ios",
+        "web",
+        "windows",
+        "macos",
+        "linux",
+        "x64-windows",
+        "x86-windows",
+        "x64-windows-static",
+        "x64-windows-static-md",
+        "arm64-windows",
+        "x64-uwp",
+        "x64-linux",
+        "x64-linux-dynamic",
+        "arm64-linux",
+        "ppc64le-linux",
+        "s390x-linux",
+        "riscv64-linux",
+        "x64-osx",
+        "arm64-osx",
+        "wasm32-emscripten",
+        "freebsd",
+        "openbsd"
+      ],
+      "title": "Platform filter",
+      "type": "string"
+    },
+    "platformMode": {
+      "default": "supports",
+      "description": "Whether the platform token must be supported or excluded by a vcpkg port.",
+      "editor": "select",
+      "enum": [
+        "supports",
+        "excludes"
+      ],
+      "enumTitles": [
+        "Supports",
+        "Excludes"
+      ],
+      "title": "vcpkg platform mode",
+      "type": "string"
+    },
+    "provider": {
+      "default": "",
+      "description": "Zigistry provider (github/codeberg) or MELPA fetcher.",
+      "editor": "select",
+      "enum": [
+        "",
+        "github",
+        "gitlab",
+        "codeberg",
+        "sourcehut",
+        "git",
+        "hg"
+      ],
+      "enumTitles": [
+        "Any provider",
+        "GitHub",
+        "GitLab",
+        "Codeberg",
+        "SourceHut",
+        "Git",
+        "Mercurial"
+      ],
+      "title": "Repository provider / fetcher filter",
+      "type": "string"
     },
     "publishedAfter": {
       "description": "Keep advisories published on/after this date: YYYY-MM-DD or ISO timestamp. Inclusive.",
@@ -555,10 +1205,380 @@
       "title": "Published before",
       "type": "string"
     },
+    "registryName": {
+      "default": "npmjs.org",
+      "description": "Ecosyste.ms registry key for package lookup.",
+      "editor": "select",
+      "enum": [
+        "npmjs.org",
+        "pypi.org",
+        "rubygems.org",
+        "crates.io",
+        "packagist.org",
+        "files.pythonhosted.org",
+        "hex.pm",
+        "github.com",
+        "go.dev",
+        "nuget.org",
+        "maven.org",
+        "repo1.maven.org",
+        "cocoapods.org",
+        "hackage.haskell.org",
+        "pub.dev",
+        "terraform.io",
+        "packages.debian.org",
+        "archlinux.org",
+        "alpine.pkgs.org",
+        "cpan.org",
+        "cpants.cpanauthors.org",
+        "clojars.org",
+        "jsr.io",
+        "zigistry.dev"
+      ],
+      "enumTitles": [
+        "npm",
+        "PyPI",
+        "RubyGems",
+        "crates.io",
+        "Packagist",
+        "PyPI files",
+        "Hex.pm",
+        "GitHub",
+        "Go",
+        "NuGet",
+        "Maven Central",
+        "Maven repository",
+        "CocoaPods",
+        "Hackage",
+        "pub.dev",
+        "Terraform",
+        "Debian",
+        "Arch Linux",
+        "Alpine",
+        "CPAN",
+        "CPAN Testers",
+        "Clojars",
+        "JSR",
+        "Zigistry"
+      ],
+      "title": "Ecosyste.ms registry",
+      "type": "string"
+    },
+    "releaseKind": {
+      "default": "all",
+      "description": "Release kind filter for Swift Package Index recent releases.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "major",
+        "minor",
+        "patch",
+        "pre"
+      ],
+      "enumTitles": [
+        "All releases",
+        "Major only",
+        "Major + minor",
+        "Major + minor + patch",
+        "Include prereleases"
+      ],
+      "title": "Swift release kind",
+      "type": "string"
+    },
+    "repositoryName": {
+      "description": "Repology repository name for repo filtering and mode=problems (e.g. arch, debian_unstable).",
+      "editor": "textfield",
+      "title": "Repository name",
+      "type": "string"
+    },
+    "repositoryUrl": {
+      "description": "Public repository URL for Ecosyste.ms mode=byRepo or mode=byMaintainer lookup.",
+      "editor": "textfield",
+      "title": "Repository URL",
+      "type": "string"
+    },
+    "requireGithub": {
+      "default": false,
+      "description": "Keep only JSR packages that link a GitHub repository.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Require GitHub repository (JSR)",
+      "type": "boolean"
+    },
+    "runtime": {
+      "default": "",
+      "description": "JSR compatible runtime filter.",
+      "editor": "select",
+      "enum": [
+        "",
+        "deno",
+        "node",
+        "browser",
+        "workerd",
+        "bun"
+      ],
+      "enumTitles": [
+        "Any runtime",
+        "Deno",
+        "Node.js",
+        "Browser",
+        "Workerd",
+        "Bun"
+      ],
+      "title": "JSR runtime filter",
+      "type": "string"
+    },
+    "scope": {
+      "description": "JSR scope (without @) or npm scope filter, e.g. std.",
+      "editor": "textfield",
+      "title": "Package scope",
+      "type": "string"
+    },
+    "sdkTag": {
+      "default": "flutter",
+      "description": "SDK tag used by pub.dev browse/trending.",
+      "editor": "select",
+      "enum": [
+        "flutter",
+        "dart",
+        "flutter-favorite",
+        "wasm-ready",
+        "null-safe"
+      ],
+      "enumTitles": [
+        "Flutter",
+        "Dart",
+        "Flutter favorite",
+        "WASM ready",
+        "Null safe"
+      ],
+      "title": "pub.dev SDK tag",
+      "type": "string"
+    },
+    "searchField": {
+      "default": "all",
+      "description": "Field used by keyword search. AUR: name-desc/name/maintainer/depends/keywords/etc. CPAN: modules/releases. Ansible: collections/roles.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "name",
+        "name-desc",
+        "maintainer",
+        "depends",
+        "keywords",
+        "modules",
+        "releases",
+        "collections",
+        "roles"
+      ],
+      "enumTitles": [
+        "All fields",
+        "Name",
+        "Name/description",
+        "Maintainer",
+        "Depends",
+        "Keywords",
+        "Modules",
+        "Releases",
+        "Collections",
+        "Roles"
+      ],
+      "title": "Search field",
+      "type": "string"
+    },
     "searchQuery": {
       "description": "Package name or advisory ID to search on osv.dev's vulnerability database (e.g. `lodash`, `requests`, `CVE-2021-44228`). Results are newest first and resolved to full advisory records.",
       "editor": "textfield",
       "title": "Search text (search mode)",
+      "type": "string"
+    },
+    "sortBy": {
+      "default": "",
+      "description": "Sort key. Values not supported by the selected source fall back to its default.",
+      "editor": "select",
+      "enum": [
+        "",
+        "relevance",
+        "downloads",
+        "recent",
+        "updated",
+        "name",
+        "stars",
+        "dependents",
+        "forks",
+        "issues",
+        "lastModified",
+        "recentlyUpdated",
+        "newlyCreated",
+        "popular",
+        "downloads_last_week"
+      ],
+      "enumTitles": [
+        "Source default",
+        "Relevance",
+        "Downloads",
+        "Recent",
+        "Recently updated",
+        "Name",
+        "Stars",
+        "Dependents",
+        "Forks",
+        "Issues",
+        "Last modified",
+        "Recently updated",
+        "Newly created",
+        "Popularity",
+        "Last-week downloads"
+      ],
+      "title": "Sort order",
+      "type": "string"
+    },
+    "sortDir": {
+      "default": "desc",
+      "description": "Ascending or descending sort direction where supported.",
+      "editor": "select",
+      "enum": [
+        "asc",
+        "desc"
+      ],
+      "enumTitles": [
+        "Ascending",
+        "Descending"
+      ],
+      "title": "Sort direction",
+      "type": "string"
+    },
+    "source": {
+      "default": "osv",
+      "description": "Which registry or vulnerability database to query. Defaults to osv, so existing saved tasks keep working unchanged.",
+      "editor": "select",
+      "enum": [
+        "osv",
+        "nvd",
+        "ansibleGalaxy",
+        "aur",
+        "bioconductor",
+        "chefSupermarket",
+        "chocolatey",
+        "cocoaPods",
+        "conanCenter",
+        "condaForge",
+        "cpan",
+        "cran",
+        "depsDev",
+        "ecosystems",
+        "pubDev",
+        "goPackages",
+        "hackage",
+        "hexPm",
+        "homebrew",
+        "jsr",
+        "juliaPackages",
+        "luarocks",
+        "melpa",
+        "nixPackages",
+        "nuget",
+        "packagist",
+        "powershellGallery",
+        "pulumiRegistry",
+        "puppetForge",
+        "rdocumentation",
+        "repology",
+        "rubyGems",
+        "scoop",
+        "swiftPackageIndex",
+        "terraformRegistry",
+        "vcpkg",
+        "vimAwesome",
+        "winget",
+        "zigistry",
+        "npm",
+        "pypi",
+        "cratesIo",
+        "mavenCentral",
+        "dockerHub"
+      ],
+      "enumTitles": [
+        "OSV.dev vulnerabilities (existing)",
+        "NIST NVD CVE advisories",
+        "Ansible Galaxy collections & roles",
+        "Arch Linux AUR packages",
+        "Bioconductor R packages",
+        "Chef Supermarket cookbooks",
+        "Chocolatey Windows packages",
+        "CocoaPods pods",
+        "Conan C/C++ recipes",
+        "conda-forge packages",
+        "CPAN Perl modules & releases",
+        "CRAN R packages",
+        "deps.dev package/dependency/advisory data",
+        "Ecosyste.ms package metadata",
+        "pub.dev Flutter/Dart packages",
+        "Go modules on pkg.go.dev",
+        "Hackage Haskell packages",
+        "Hex.pm Elixir packages",
+        "Homebrew formulae & casks",
+        "JSR JavaScript/TypeScript packages",
+        "Julia packages",
+        "LuaRocks packages",
+        "MELPA Emacs packages",
+        "NixOS package search",
+        "NuGet .NET packages",
+        "Packagist PHP packages",
+        "PowerShell Gallery modules & scripts",
+        "Pulumi packages",
+        "Puppet Forge modules",
+        "RDocumentation CRAN metadata",
+        "Repology cross-repository package tracking",
+        "RubyGems gems",
+        "Scoop Windows apps",
+        "Swift Package Index catalog",
+        "Terraform modules & providers",
+        "vcpkg C++ ports",
+        "Vim Awesome plugins",
+        "Winget packages",
+        "Zigistry Zig packages & programs",
+        "npm JavaScript packages (expanded)",
+        "PyPI Python packages (expanded)",
+        "crates.io Rust crates (expanded)",
+        "Maven Central Java artifacts (expanded)",
+        "Docker Hub container images (expanded)"
+      ],
+      "prefill": "osv",
+      "title": "Data source",
+      "type": "string"
+    },
+    "topic": {
+      "description": "Topic or keyword filter: Conan topics, MELPA containsKeyword, Zigistry topic, Swift Package Index keyword.",
+      "editor": "textfield",
+      "title": "Topic / keyword filter",
+      "type": "string"
+    },
+    "verifiedOnly": {
+      "default": false,
+      "description": "Keep only verified Terraform providers or similar verified items.",
+      "editor": "checkbox",
+      "prefill": false,
+      "title": "Only verified publishers/modules",
+      "type": "boolean"
+    },
+    "versionFilter": {
+      "default": "",
+      "description": "Filter deps.dev package versions by default/deprecated marker.",
+      "editor": "select",
+      "enum": [
+        "",
+        "default",
+        "deprecated",
+        "notDeprecated"
+      ],
+      "enumTitles": [
+        "All versions",
+        "Default version only",
+        "Deprecated only",
+        "Not deprecated"
+      ],
+      "title": "deps.dev version filter",
       "type": "string"
     },
     "vulnIds": {

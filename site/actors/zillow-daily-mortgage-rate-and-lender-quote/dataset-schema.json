@@ -12,10 +12,20 @@
         "nullable": true,
         "type": "object"
       },
+      "aprRange": {
+        "description": "Published APR or starting APR range as text.",
+        "nullable": true,
+        "type": "string"
+      },
       "assumptions": {
         "description": "Credit-score, loan-to-value, and loan-amount buckets used for the query.",
         "nullable": true,
         "type": "object"
+      },
+      "bestFor": {
+        "description": "Short 'best for' label published by the comparison source.",
+        "nullable": true,
+        "type": "string"
       },
       "cellPhone": {
         "description": "Lender cell phone when published.",
@@ -42,6 +52,11 @@
         "nullable": true,
         "type": "number"
       },
+      "eightYearCost": {
+        "description": "Estimated eight-year cost published for a lender offer.",
+        "nullable": true,
+        "type": "number"
+      },
       "individualName": {
         "description": "Individual loan officer name when available.",
         "nullable": true,
@@ -57,18 +72,43 @@
         "nullable": true,
         "type": "string"
       },
+      "lenderUrl": {
+        "description": "Absolute lender review or offer page URL.",
+        "nullable": true,
+        "type": "string"
+      },
+      "loanAmountRange": {
+        "description": "Published loan amount range as text.",
+        "nullable": true,
+        "type": "string"
+      },
+      "loanCategory": {
+        "description": "Comparison category for lender records, such as personalLoans, mortgageRates, autoLoans, studentLoans, homeEquity, or autoRefinance.",
+        "nullable": true,
+        "type": "string"
+      },
       "loanPurpose": {
         "description": "purchase or refinance.",
         "nullable": true,
         "type": "string"
       },
       "loanType": {
-        "description": "Rate product key: 30yr-fixed, 20yr-fixed, 15yr-fixed, 10yr-fixed, 5/1-arm, 7/1-arm, fha, va, or jumbo.",
+        "description": "Rate product key such as 30yr-fixed, 15yr-fixed, fha-30yr, va-30yr, jumbo-30yr, 5/1-arm, home-equity, or 5/6-arm.",
         "nullable": true,
         "type": "string"
       },
       "logoUrl": {
         "description": "Absolute Zillow lender logo URL.",
+        "nullable": true,
+        "type": "string"
+      },
+      "margin": {
+        "description": "ARM margin published in the Freddie Mac PMMS series.",
+        "nullable": true,
+        "type": "number"
+      },
+      "minCreditScore": {
+        "description": "Published minimum credit score or score range as text.",
         "nullable": true,
         "type": "string"
       },
@@ -92,8 +132,13 @@
         "nullable": true,
         "type": "object"
       },
+      "points": {
+        "description": "Discount points published for the rate or offer.",
+        "nullable": true,
+        "type": "number"
+      },
       "productType": {
-        "description": "Zillow product category: CONFORMING, FHA, VA, or NON_CONFORMING.",
+        "description": "Product category such as CONFORMING, FHA, VA, NON_CONFORMING, or HOME_EQUITY.",
         "nullable": true,
         "type": "string"
       },
@@ -106,6 +151,11 @@
         "description": "Zillow loan program, e.g. Fixed30Year, ARM5, Fixed15Year.",
         "nullable": true,
         "type": "string"
+      },
+      "rateChange": {
+        "description": "Change from the previous period in percentage points.",
+        "nullable": true,
+        "type": "number"
       },
       "rateComparison": {
         "description": "Rate and APR for yesterday, lastWeek, and threeMonthsAgo when Zillow provides them.",
@@ -143,7 +193,7 @@
         "type": "number"
       },
       "recordType": {
-        "description": "Either 'aggregate' for a rate record or 'lenderProfile' for a lender directory record.",
+        "description": "Either 'aggregate' for a rate record or 'lenderProfile' for a lender or lender offer.",
         "type": "string"
       },
       "scope": {
@@ -161,9 +211,19 @@
         "type": "string"
       },
       "source": {
-        "description": "Data source label for rate records.",
+        "description": "Data source label: zillow_mortgage_api, lendingtree, freddie_mac_pmms, mortgage_news_daily, or bankrate.",
         "nullable": true,
         "type": "string"
+      },
+      "sourceUrl": {
+        "description": "Canonical source page URL for the record.",
+        "nullable": true,
+        "type": "string"
+      },
+      "spread": {
+        "description": "ARM spread published in the Freddie Mac PMMS series.",
+        "nullable": true,
+        "type": "number"
       },
       "state": {
         "description": "Two-letter state abbreviation for state-level rate records.",
@@ -174,6 +234,11 @@
         "description": "State license map when published.",
         "nullable": true,
         "type": "object"
+      },
+      "term": {
+        "description": "Published repayment term range as text.",
+        "nullable": true,
+        "type": "string"
       },
       "termYears": {
         "description": "Loan term or initial fixed period in years.",
@@ -190,10 +255,30 @@
         "nullable": true,
         "type": "number"
       },
+      "upfrontCosts": {
+        "description": "Upfront costs published for a lender offer.",
+        "nullable": true,
+        "type": "number"
+      },
       "website": {
         "description": "Lender website.",
         "nullable": true,
         "type": "string"
+      },
+      "week52High": {
+        "description": "52-week high rate in percent.",
+        "nullable": true,
+        "type": "number"
+      },
+      "week52Low": {
+        "description": "52-week low rate in percent.",
+        "nullable": true,
+        "type": "number"
+      },
+      "yearChange": {
+        "description": "One-year change in percentage points.",
+        "nullable": true,
+        "type": "number"
       }
     },
     "type": "object"
@@ -204,9 +289,25 @@
       "display": {
         "component": "table",
         "properties": {
+          "bestFor": {
+            "format": "text",
+            "label": "Best for"
+          },
+          "currentApr": {
+            "format": "number",
+            "label": "APR %"
+          },
+          "currentRate": {
+            "format": "number",
+            "label": "Rate %"
+          },
           "lenderName": {
             "format": "text",
             "label": "Lender"
+          },
+          "loanCategory": {
+            "format": "text",
+            "label": "Category"
           },
           "logoUrl": {
             "format": "text",
@@ -216,6 +317,10 @@
             "format": "number",
             "label": "NMLS"
           },
+          "points": {
+            "format": "number",
+            "label": "Points"
+          },
           "rating": {
             "format": "number",
             "label": "Rating"
@@ -224,9 +329,9 @@
             "format": "text",
             "label": "Type"
           },
-          "state": {
+          "source": {
             "format": "text",
-            "label": "State"
+            "label": "Source"
           },
           "totalReviews": {
             "format": "number",
@@ -234,15 +339,20 @@
           }
         }
       },
-      "title": "Lender Directory",
+      "title": "Lenders & Offers",
       "transformation": {
         "fields": [
+          "source",
           "recordType",
           "lenderName",
+          "loanCategory",
+          "bestFor",
           "rating",
           "totalReviews",
+          "currentRate",
+          "currentApr",
+          "points",
           "nmlsId",
-          "state",
           "logoUrl"
         ]
       }
@@ -279,15 +389,20 @@
             "format": "text",
             "label": "Scope"
           },
+          "source": {
+            "format": "text",
+            "label": "Source"
+          },
           "state": {
             "format": "text",
             "label": "State"
           }
         }
       },
-      "title": "Mortgage Rates",
+      "title": "Mortgage Rates & Benchmarks",
       "transformation": {
         "fields": [
+          "source",
           "recordType",
           "loanType",
           "loanPurpose",
