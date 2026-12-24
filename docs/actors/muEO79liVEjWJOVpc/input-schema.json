@@ -1,5 +1,5 @@
 {
-  "description": "Decode VINs, browse the NHTSA vehicle catalog, or look up recalls, complaints and crash-test ratings. Public NHTSA and vPIC data; no key, cookie or proxy.",
+  "description": "Decode VINs, browse NHTSA vehicle data, or pull specs, MPG, pricing, reviews and safety ratings from AutoWeb, Bikez, CarBuzz, FuelEconomy.gov, IIHS, Car and Driver, Carwow and VehiclesDB. No API key, cookie or proxy setup required.",
   "properties": {
     "allModelYears": {
       "default": false,
@@ -7,6 +7,39 @@
       "prefill": false,
       "title": "All Model Years",
       "type": "boolean"
+    },
+    "bodyStyle": {
+      "default": "",
+      "description": "Optional body-style filter for AutoWeb and VehiclesDB (only models in that style are returned).",
+      "editor": "select",
+      "enum": [
+        "",
+        "sedan",
+        "suv",
+        "truck",
+        "coupe",
+        "convertible",
+        "wagon",
+        "hatchback",
+        "van",
+        "minivan"
+      ],
+      "enumTitles": [
+        "Any body style",
+        "Sedan",
+        "SUV",
+        "Truck",
+        "Coupe",
+        "Convertible",
+        "Wagon",
+        "Hatchback",
+        "Van",
+        "Minivan"
+      ],
+      "prefill": "",
+      "sectionCaption": "Shared vehicle filters",
+      "title": "Body style",
+      "type": "string"
     },
     "campaignNumbers": {
       "default": [],
@@ -16,6 +49,148 @@
       "sectionCaption": "Direct ID lookups",
       "title": "Recall Campaign Numbers",
       "type": "array"
+    },
+    "category": {
+      "default": "sedans",
+      "description": "CarBuzz bestCarsBy category (ranked list page).",
+      "editor": "select",
+      "enum": [
+        "sedans",
+        "suvs",
+        "trucks",
+        "coupes",
+        "convertibles",
+        "minivans",
+        "wagons",
+        "sports-cars",
+        "electric",
+        "hybrid",
+        "luxury",
+        "performance"
+      ],
+      "enumTitles": [
+        "Sedans",
+        "SUVs",
+        "Trucks",
+        "Coupes",
+        "Convertibles",
+        "Minivans",
+        "Wagons",
+        "Sports Cars",
+        "Electric",
+        "Hybrid",
+        "Luxury",
+        "Performance"
+      ],
+      "prefill": "sedans",
+      "title": "Ranking category",
+      "type": "string"
+    },
+    "country": {
+      "default": "",
+      "description": "VehiclesDB only: keep models with official market evidence in this country.",
+      "editor": "select",
+      "enum": [
+        "",
+        "ar",
+        "au",
+        "ca",
+        "ch",
+        "de",
+        "es",
+        "fi",
+        "gb",
+        "ie",
+        "il",
+        "lu",
+        "my",
+        "nl",
+        "no",
+        "nz",
+        "th",
+        "ua",
+        "us"
+      ],
+      "enumTitles": [
+        "All countries",
+        "Argentina",
+        "Australia",
+        "Canada",
+        "Switzerland",
+        "Germany",
+        "Spain",
+        "Finland",
+        "United Kingdom",
+        "Ireland",
+        "Israel",
+        "Luxembourg",
+        "Malaysia",
+        "Netherlands",
+        "Norway",
+        "New Zealand",
+        "Thailand",
+        "Ukraine",
+        "United States"
+      ],
+      "prefill": "",
+      "title": "Country",
+      "type": "string"
+    },
+    "driveTrainFilter": {
+      "default": "",
+      "description": "FuelEconomy only: keep vehicles with this exact drive configuration.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Front-Wheel Drive",
+        "Rear-Wheel Drive",
+        "All-Wheel Drive",
+        "4-Wheel Drive",
+        "4-Wheel or All-Wheel Drive",
+        "Part-time 4-Wheel Drive"
+      ],
+      "enumTitles": [
+        "All drivetrains",
+        "Front-Wheel Drive (FWD)",
+        "Rear-Wheel Drive (RWD)",
+        "All-Wheel Drive (AWD)",
+        "4-Wheel Drive (4WD)",
+        "4WD or AWD",
+        "Part-time 4WD"
+      ],
+      "prefill": "",
+      "title": "Drive train filter",
+      "type": "string"
+    },
+    "fuelTypeFilter": {
+      "default": "",
+      "description": "FuelEconomy only: keep vehicles with this exact primary fuel type.",
+      "editor": "select",
+      "enum": [
+        "",
+        "Regular Gasoline",
+        "Premium Gasoline",
+        "Midgrade Gasoline",
+        "Diesel",
+        "Electricity",
+        "Natural Gas",
+        "Hydrogen",
+        "E85"
+      ],
+      "enumTitles": [
+        "All fuel types",
+        "Regular Gasoline",
+        "Premium Gasoline",
+        "Midgrade Gasoline",
+        "Diesel",
+        "Electricity",
+        "Natural Gas",
+        "Hydrogen / Fuel Cell",
+        "E85 (Flex Fuel)"
+      ],
+      "prefill": "",
+      "title": "Fuel type filter",
+      "type": "string"
     },
     "includeComplaintSummaries": {
       "default": true,
@@ -53,8 +228,15 @@
       "title": "Include Unrated Vehicles",
       "type": "boolean"
     },
+    "includeUsedOnly": {
+      "default": false,
+      "description": "AutoWeb only: also include models whose status is UsedCarOnly or Discontinued instead of only new-car models.",
+      "prefill": false,
+      "title": "Include used/discontinued models",
+      "type": "boolean"
+    },
     "make": {
-      "description": "Vehicle manufacturer, for example Toyota, Ford or Honda. Used by models, types, makes, recalls, ratings, complaints and Canadian specs.",
+      "description": "Vehicle make or brand, for example Toyota, Ford, Honda or harley-davidson. Used by most modes across sources.",
       "editor": "textfield",
       "prefill": "Toyota",
       "sectionCaption": "Vehicle filter",
@@ -94,7 +276,7 @@
     },
     "maxItems": {
       "default": 20,
-      "description": "Maximum records to return. The full make catalog has 12,475 entries.",
+      "description": "Maximum records to return (1–20,000). Default 20; production prefill uses 3.",
       "maximum": 20000,
       "minimum": 1,
       "prefill": 3,
@@ -104,7 +286,7 @@
     },
     "mode": {
       "default": "decodeVIN",
-      "description": "Choose what to collect.",
+      "description": "Choose the lookup or browse mode. NHTSA modes decode VINs, list models, recalls, complaints and crash ratings; other modes work with the source selected above. Legacy mode names are accepted and mapped to the canonical mode (see README).",
       "editor": "select",
       "enum": [
         "decodeVIN",
@@ -119,10 +301,29 @@
         "getCanadianSpecs",
         "getRecalls",
         "getSafetyRatings",
-        "getComplaints"
+        "getComplaints",
+        "search",
+        "byMake",
+        "byMakeModel",
+        "allMakes",
+        "byBrand",
+        "byYear",
+        "byUrls",
+        "carReview",
+        "carSpecs",
+        "bestCarsBy",
+        "byVehicleId",
+        "crashRating",
+        "byModelUrls",
+        "newCarSearch",
+        "compareCars",
+        "makeModels",
+        "byMakeModelYear",
+        "searchModels",
+        "listMakes"
       ],
       "enumTitles": [
-        "Decode VIN — full factory specs, plus optional recalls, complaints and crash ratings",
+        "Decode VIN — full factory specs, optional recalls/complaints/ratings",
         "Vehicle Models — models for a make, one year or all years",
         "Vehicle Types — car, truck, SUV, bus or motorcycle types for a make",
         "Makes — every make, by vehicle type, or by manufacturer",
@@ -134,24 +335,41 @@
         "Canadian Specs — dimensions for a Canadian vehicle configuration",
         "Recalls — recall campaigns by vehicle or campaign number",
         "Safety Ratings — NCAP crash-test stars, photos and videos",
-        "Complaints — owner-filed ODI complaints"
+        "Complaints — owner-filed ODI complaints",
+        "Search — vehicles/models by make, model, year or filters",
+        "By Make — browse all models for one make",
+        "By Make + Model — browse model years for a make and model",
+        "All Makes — list available makes",
+        "By Brand — Bikez motorcycle catalog for a brand",
+        "By Year — Bikez motorcycle catalog for a model year",
+        "By URLs — fetch pasted vehicle/review URLs (auto-detects source)",
+        "Car Review — expert review for one make/model/year",
+        "Car Specs — full specifications and trims for a make/model",
+        "Best Cars By — ranked listings for a category (CarBuzz)",
+        "By Vehicle ID — EPA FuelEconomy vehicle lookup by ID",
+        "Crash Rating — IIHS crashworthiness and safety ratings",
+        "Legacy alias: Bikez specs by model URLs",
+        "Legacy alias: CarBuzz new-car search by make",
+        "Legacy alias: CarBuzz compare cars by URLs",
+        "Legacy alias: FuelEconomy models for a make",
+        "Legacy alias: Cars24 search by make/model/year",
+        "Legacy alias: VehiclesDB search models",
+        "Legacy alias: VehiclesDB list makes"
       ],
       "prefill": "getRecalls",
-      "sectionCaption": "What to collect",
       "title": "Mode",
       "type": "string"
     },
     "model": {
-      "description": "Model name, for example Camry or F-150. Required for recalls and complaints; optional for safety ratings.",
+      "description": "Vehicle model, for example Camry, F-150 or civic. Required for recalls/complaints, CarBuzz/Car and Driver/Carwow reviews and model lookups; optional for safety ratings and some searches.",
       "editor": "textfield",
       "prefill": "Camry",
       "title": "Model",
       "type": "string"
     },
     "modelYear": {
-      "default": 2022,
-      "description": "Four-digit model year. Used by models (unless All Model Years), recalls, ratings, complaints and Canadian specs.",
-      "maximum": 2027,
+      "description": "Four-digit model year (1950–2030). Used by models, recalls, ratings, complaints, Canadian specs and catalog/review sources; NHTSA modes default to 2022 when omitted, while other sources use all/current years when omitted.",
+      "maximum": 2030,
       "minimum": 1950,
       "prefill": 2022,
       "title": "Model Year",
@@ -174,6 +392,39 @@
       "title": "Manufacturer Directory Page",
       "type": "integer"
     },
+    "source": {
+      "default": "nhtsa",
+      "description": "Which site/register to use. NHTSA is the default so existing saved tasks keep working unchanged; choose All matching sources to combine every source that supports the selected mode.",
+      "editor": "select",
+      "enum": [
+        "nhtsa",
+        "all",
+        "autoweb",
+        "bikez",
+        "carbuzz",
+        "fuelEconomy",
+        "iihs",
+        "caranddriver",
+        "carwow",
+        "vehiclesdb"
+      ],
+      "enumTitles": [
+        "NHTSA & vPIC (default)",
+        "All matching sources",
+        "AutoWeb",
+        "Bikez motorcycles",
+        "CarBuzz",
+        "FuelEconomy.gov (EPA)",
+        "IIHS safety ratings",
+        "Car and Driver",
+        "Carwow (UK)",
+        "VehiclesDB global catalog"
+      ],
+      "prefill": "nhtsa",
+      "sectionCaption": "Source and mode",
+      "title": "Source",
+      "type": "string"
+    },
     "units": {
       "default": "Metric",
       "description": "getCanadianSpecs only: Metric (cm/kg) or US customary (inch/lb).",
@@ -190,6 +441,15 @@
       "title": "Canadian Spec Units",
       "type": "string"
     },
+    "urls": {
+      "default": [],
+      "description": "One or more vehicle/review/spec pages to fetch directly. Used by mode=byUrls across Bikez, CarBuzz, Car and Driver, Carwow, IIHS, AutoWeb and FuelEconomy URLs; with source=all each URL is routed to its site automatically. Legacy modelUrls, compareUrls and url keys are accepted in code.",
+      "editor": "stringList",
+      "prefill": [],
+      "sectionCaption": "Direct URL lookups",
+      "title": "Direct URLs",
+      "type": "array"
+    },
     "variableId": {
       "description": "getVehicleVariables: alternative to Variable Name.",
       "maximum": 100000,
@@ -205,11 +465,38 @@
     },
     "vehicleIds": {
       "default": [],
-      "description": "getSafetyRatings only: direct NCAP vehicle-ID lookups, for example 16662. Takes precedence over Make/Model/Year.",
+      "description": "Direct vehicle-ID lookups: NHTSA NCAP vehicle IDs for getSafetyRatings or EPA FuelEconomy vehicle IDs for source=fuelEconomy mode=byVehicleId.",
       "editor": "stringList",
       "prefill": [],
+      "sectionCaption": "Direct ID lookups",
       "title": "Safety Rating Vehicle IDs",
       "type": "array"
+    },
+    "vehicleKind": {
+      "default": "",
+      "description": "VehiclesDB only: filter by vehicle kind.",
+      "editor": "select",
+      "enum": [
+        "",
+        "car",
+        "motorcycle",
+        "moped",
+        "van",
+        "truck",
+        "bus"
+      ],
+      "enumTitles": [
+        "All vehicle kinds",
+        "Car",
+        "Motorcycle",
+        "Moped",
+        "Van",
+        "Truck",
+        "Bus"
+      ],
+      "prefill": "",
+      "title": "Vehicle kind",
+      "type": "string"
     },
     "vehicleType": {
       "description": "Optional vehicle-type filter for models and makes, or the configuration type for Canadian specs.",
@@ -260,6 +547,20 @@
       "prefill": "1HG",
       "title": "WMI",
       "type": "string"
+    },
+    "yearMax": {
+      "description": "FuelEconomy byMake year range end (inclusive, 1984–2030).",
+      "maximum": 2030,
+      "minimum": 1984,
+      "title": "Year (max)",
+      "type": "integer"
+    },
+    "yearMin": {
+      "description": "FuelEconomy byMake year range start (inclusive, 1984–2030).",
+      "maximum": 2030,
+      "minimum": 1984,
+      "title": "Year (min)",
+      "type": "integer"
     }
   },
   "required": [
