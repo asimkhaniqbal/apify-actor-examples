@@ -1,12 +1,31 @@
 {
-  "description": "Search Yandex or parse Yandex SERP URLs and collect organic results, ads, knowledge graph and AI answers, inline images and videos, products, local companies, weather, and related searches.",
+  "description": "Search Yandex web, images, videos and suggestions and collect organic results, ads, knowledge graph and AI answers, media, products, local companies, weather, related searches and autocomplete ideas.",
   "properties": {
+    "dateFilter": {
+      "default": "any",
+      "description": "Limit images by freshness (source=images): past week or past month.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "week",
+        "month"
+      ],
+      "enumTitles": [
+        "Any time",
+        "Past 7 days",
+        "Past month"
+      ],
+      "prefill": "any",
+      "title": "Image Date Filter",
+      "type": "string"
+    },
     "domain": {
       "default": "yandex.com",
-      "description": "Regional Yandex front. yandex.com is the international entry point; Yandex may serve it from its Russia front (reported as servedDomain).",
+      "description": "Regional Yandex front for web, image and video search. yandex.com is the international entry point; yandex.ru is the full Russian index.",
       "editor": "select",
       "enum": [
         "yandex.com",
+        "yandex.ru",
         "yandex.by",
         "yandex.kz",
         "yandex.uz",
@@ -14,10 +33,12 @@
         "yandex.com.ge",
         "yandex.az",
         "yandex.md",
-        "yandex.tj"
+        "yandex.tj",
+        "yandex.tm"
       ],
       "enumTitles": [
         "International (yandex.com)",
+        "Russia (yandex.ru)",
         "Belarus (yandex.by)",
         "Kazakhstan (yandex.kz)",
         "Uzbekistan (yandex.uz)",
@@ -25,7 +46,8 @@
         "Georgia (yandex.com.ge)",
         "Azerbaijan (yandex.az)",
         "Moldova (yandex.md)",
-        "Tajikistan (yandex.tj)"
+        "Tajikistan (yandex.tj)",
+        "Turkmenistan (yandex.tm)"
       ],
       "title": "Yandex Domain",
       "type": "string"
@@ -43,6 +65,90 @@
       "prefill": true,
       "title": "Fix Typos",
       "type": "boolean"
+    },
+    "imageColor": {
+      "default": "any",
+      "description": "Filter images by dominant color (source=images). Black & white maps to Yandex's grayscale filter.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "color",
+        "bw",
+        "red",
+        "orange",
+        "yellow",
+        "green",
+        "blue",
+        "violet",
+        "white",
+        "black",
+        "cyan"
+      ],
+      "enumTitles": [
+        "Any color",
+        "Color",
+        "Black & white",
+        "Red",
+        "Orange",
+        "Yellow",
+        "Green",
+        "Blue",
+        "Violet",
+        "White",
+        "Black",
+        "Cyan"
+      ],
+      "prefill": "any",
+      "title": "Image Color",
+      "type": "string"
+    },
+    "imageSize": {
+      "default": "any",
+      "description": "Filter images by size (source=images).",
+      "editor": "select",
+      "enum": [
+        "any",
+        "small",
+        "medium",
+        "large",
+        "wallpaper",
+        "huge"
+      ],
+      "enumTitles": [
+        "Any size",
+        "Small",
+        "Medium",
+        "Large",
+        "Wallpaper",
+        "Huge (uses wallpaper filter)"
+      ],
+      "prefill": "any",
+      "title": "Image Size",
+      "type": "string"
+    },
+    "imageType": {
+      "default": "any",
+      "description": "Filter images by type (source=images).",
+      "editor": "select",
+      "enum": [
+        "any",
+        "photo",
+        "clipart",
+        "face",
+        "lineart",
+        "demotivator"
+      ],
+      "enumTitles": [
+        "Any type",
+        "Photo",
+        "Clipart",
+        "Face",
+        "Line art",
+        "Demotivator"
+      ],
+      "prefill": "any",
+      "title": "Image Type",
+      "type": "string"
     },
     "includeAds": {
       "default": true,
@@ -116,7 +222,7 @@
     },
     "maxItems": {
       "default": 100,
-      "description": "Global cap on unique items across all queries and pages (1-10,000). In rows mode this is the row count; in pages mode it caps the items inside page records.",
+      "description": "Global cap on unique records across all queries and pages (1-10,000). In web rows mode this is the row count; in pages mode it caps items inside page records.",
       "maximum": 10000,
       "minimum": 1,
       "prefill": 1,
@@ -134,7 +240,7 @@
     },
     "mode": {
       "default": "search",
-      "description": "Search by keyword or parse existing Yandex SERP URLs.",
+      "description": "Web search runs by keyword or parses existing Yandex SERP URLs (source=web). Other sources always search by keyword.",
       "editor": "select",
       "enum": [
         "search",
@@ -148,9 +254,29 @@
       "title": "Mode",
       "type": "string"
     },
+    "orientation": {
+      "default": "any",
+      "description": "Filter images by orientation (source=images).",
+      "editor": "select",
+      "enum": [
+        "any",
+        "horizontal",
+        "vertical",
+        "square"
+      ],
+      "enumTitles": [
+        "Any orientation",
+        "Horizontal (landscape)",
+        "Vertical (portrait)",
+        "Square"
+      ],
+      "prefill": "any",
+      "title": "Image Orientation",
+      "type": "string"
+    },
     "outputFormat": {
       "default": "pages",
-      "description": "Page records preserve the existing dataset shape; rows emit one flat record per result or block item.",
+      "description": "Web output shape: page records preserve the existing dataset shape; rows emit one flat record per result or block item. Image, video and suggestion sources always emit one flat record per item.",
       "editor": "select",
       "enum": [
         "pages",
@@ -165,7 +291,7 @@
       "type": "string"
     },
     "queries": {
-      "description": "One or more search queries (mode=search). Each query is processed separately.",
+      "description": "One or more search queries (or suggestion prefixes for source=suggest). Used by every source; required unless source=web and mode=byUrls.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -213,7 +339,9 @@
         "ge",
         "az",
         "md",
-        "tj"
+        "tj",
+        "com",
+        "tm"
       ],
       "enumTitles": [
         "Any region (default)",
@@ -247,7 +375,9 @@
         "Georgia",
         "Azerbaijan",
         "Moldova",
-        "Tajikistan"
+        "Tajikistan",
+        "International image front (com)",
+        "Turkmenistan image front (tm)"
       ],
       "title": "Region",
       "type": "string"
@@ -259,14 +389,47 @@
       "title": "Region ID",
       "type": "integer"
     },
+    "rehostImages": {
+      "default": true,
+      "description": "Copy each image into the Apify Key-Value Store and emit a stable public imageUrl so hotlink-protected source hosts do not break output (source=images).",
+      "prefill": true,
+      "title": "Rehost Images",
+      "type": "boolean"
+    },
     "serpUrls": {
-      "description": "Yandex search-result URLs, one per page (mode=byUrls). Direct Yandex URLs and translated Yandex URLs are accepted.",
+      "description": "Yandex search-result URLs, one per page (source=web, mode=byUrls). Direct Yandex URLs and translated Yandex URLs are accepted.",
       "editor": "stringList",
       "items": {
         "type": "string"
       },
       "title": "Yandex SERP URLs",
       "type": "array"
+    },
+    "site": {
+      "description": "Optional domain or website name to restrict image results to (source=images), e.g. wikipedia.org.",
+      "editor": "textfield",
+      "title": "Image Site",
+      "type": "string"
+    },
+    "source": {
+      "default": "web",
+      "description": "Which Yandex vertical to collect: web search, images, videos or search suggestions.",
+      "editor": "select",
+      "enum": [
+        "web",
+        "images",
+        "videos",
+        "suggest"
+      ],
+      "enumTitles": [
+        "Web search",
+        "Images",
+        "Videos",
+        "Search suggestions"
+      ],
+      "prefill": "web",
+      "title": "Source",
+      "type": "string"
     },
     "startPage": {
       "default": 0,
@@ -278,27 +441,74 @@
     },
     "timeFilter": {
       "default": "any",
-      "description": "Limit results by recency. The values map to Yandex's own past-day, past-two-weeks and past-month filters.",
+      "description": "Limit results by recency (source=web and source=videos). Day is the past 24 hours, twoWeeks the last two weeks, month the last 30 days.",
       "editor": "select",
       "enum": [
         "any",
         "day",
         "twoWeeks",
-        "month"
+        "month",
+        "week",
+        "year"
       ],
       "enumTitles": [
         "Any time",
         "Past 24 hours",
         "Past two weeks",
-        "Past month"
+        "Past month",
+        "Past two weeks (legacy week)",
+        "Past month (legacy year)"
       ],
       "title": "Time Filter",
       "type": "string"
+    },
+    "videoDuration": {
+      "default": "any",
+      "description": "Filter videos by duration (source=videos): short is under 10 minutes, medium is 10-65 minutes, long is over 65 minutes.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "short",
+        "medium",
+        "long"
+      ],
+      "enumTitles": [
+        "Any duration",
+        "Under 10 minutes",
+        "10-65 minutes",
+        "Over 65 minutes"
+      ],
+      "prefill": "any",
+      "title": "Video Duration",
+      "type": "string"
+    },
+    "videoHost": {
+      "default": "any",
+      "description": "Restrict video results to one hosting provider (source=videos).",
+      "editor": "select",
+      "enum": [
+        "any",
+        "youtube",
+        "rutube",
+        "vk",
+        "dzen",
+        "ok",
+        "vimeo"
+      ],
+      "enumTitles": [
+        "Any host",
+        "YouTube",
+        "Rutube",
+        "VK Video",
+        "Dzen",
+        "OK.ru",
+        "Vimeo"
+      ],
+      "prefill": "any",
+      "title": "Video Host",
+      "type": "string"
     }
   },
-  "required": [
-    "mode"
-  ],
   "schemaVersion": 1,
   "title": "Yandex SERP & Knowledge Graph Scraper Input",
   "type": "object"

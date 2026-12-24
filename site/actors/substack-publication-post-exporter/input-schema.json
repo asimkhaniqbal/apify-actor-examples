@@ -1,9 +1,17 @@
 {
-  "description": "Export custom-domain Substack publications and post URLs, with an RSS fallback for non-Substack sites.",
+  "description": "Export posts, archives, comments, pages, tags, authors and membership tiers from Substack, Ghost, Beehiiv and Buttondown publications.",
   "properties": {
+    "apiBaseUrl": {
+      "default": "",
+      "description": "(source=ghost) Optional Content API base URL override, e.g. `https://site.ghost.io/ghost/api/content/`.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Ghost Content API base override",
+      "type": "string"
+    },
     "audienceFilter": {
       "default": "all",
-      "description": "Keep all posts, only free posts, or only paid posts.",
+      "description": "Keep all posts, only free posts, or only paid/members-only posts where the source exposes access state.",
       "editor": "select",
       "enum": [
         "all",
@@ -19,9 +27,25 @@
       "title": "Free or paid",
       "type": "string"
     },
+    "authorSlug": {
+      "default": "",
+      "description": "(source=ghost, post modes) Only return posts by this Ghost author slug.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Ghost author filter",
+      "type": "string"
+    },
+    "authorSlugs": {
+      "default": [],
+      "description": "(mode=ghostAuthorBySlugs) Exact Ghost author slugs to look up.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Ghost author slugs",
+      "type": "array"
+    },
     "bodyFormat": {
       "default": "all",
-      "description": "Body fields to include. `none` is fastest; `all` adds HTML, plain text and Markdown.",
+      "description": "Body fields to include. `none` is fastest; `all` adds HTML, plain text and Markdown where the source provides them.",
       "editor": "select",
       "enum": [
         "none",
@@ -38,39 +62,121 @@
         "HTML + text + Markdown"
       ],
       "prefill": "none",
+      "sectionCaption": "Content and limits",
       "title": "Post body",
       "type": "string"
     },
+    "category": {
+      "default": "",
+      "description": "(source=beehiiv, mode=beehiivDiscover) Topic filter for the public Beehiiv newsletter index.",
+      "editor": "select",
+      "enum": [
+        "",
+        "AI",
+        "Cloud & DevOps",
+        "Cybersecurity",
+        "Data & Analytics",
+        "Design",
+        "Development",
+        "Entrepreneurship",
+        "Indiehacking",
+        "Marketing",
+        "No-Code & Automation",
+        "Product Management",
+        "SaaS",
+        "Sales",
+        "Startups",
+        "Tech News",
+        "Venture Capital"
+      ],
+      "enumTitles": [
+        "All categories",
+        "AI",
+        "Cloud & DevOps",
+        "Cybersecurity",
+        "Data & Analytics",
+        "Design",
+        "Development",
+        "Entrepreneurship",
+        "Indiehacking",
+        "Marketing",
+        "No-Code & Automation",
+        "Product Management",
+        "SaaS",
+        "Sales",
+        "Startups",
+        "Tech News",
+        "Venture Capital"
+      ],
+      "prefill": "",
+      "title": "Beehiiv directory topic",
+      "type": "string"
+    },
     "containsKeyword": {
-      "description": "(mode=publicationPosts) Keep posts whose title, teaser or text contains this keyword. Uses Substack's publication search when possible.",
+      "description": "Keep posts whose title, teaser, excerpt or body contains this keyword. Used as archive post search when a source supports it.",
       "editor": "textfield",
       "title": "Contains keyword",
       "type": "string"
     },
+    "contentApiKey": {
+      "default": "",
+      "description": "(source=ghost) Optional public read-only content key override, only needed if auto-discovery fails. The key is read-only and publicly embedded by Ghost themes.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Ghost content key override",
+      "type": "string"
+    },
+    "featuredOnly": {
+      "default": false,
+      "description": "(source=ghost, mode=ghostPosts) Only return posts flagged as featured.",
+      "prefill": false,
+      "title": "Ghost featured posts only",
+      "type": "boolean"
+    },
+    "frequency": {
+      "default": "",
+      "description": "(source=beehiiv, mode=beehiivDiscover) Only keep newsletters with this listed cadence.",
+      "editor": "select",
+      "enum": [
+        "",
+        "daily",
+        "weekly",
+        "2-3x-week"
+      ],
+      "enumTitles": [
+        "Any frequency",
+        "Daily",
+        "Weekly",
+        "2–3 times a week"
+      ],
+      "prefill": "",
+      "title": "Beehiiv publishing frequency",
+      "type": "string"
+    },
     "includeComments": {
       "default": false,
-      "description": "Include public comment threads for free posts. Paid-post comments are members-only.",
+      "description": "(source=substack) Include public comment threads for free posts. Paid-post comments are members-only.",
       "prefill": false,
       "title": "Include comments",
       "type": "boolean"
     },
     "includePaidPreview": {
       "default": true,
-      "description": "For paid posts, include the public preview body and flag it as a preview. Turn off for faster metadata-only runs.",
+      "description": "(source=substack) For paid posts, include the public preview body and flag it as a preview.",
       "prefill": false,
       "title": "Include paid post preview",
       "type": "boolean"
     },
     "includePublicationInfo": {
       "default": true,
-      "description": "Add publication details such as pricing plans, sections, language and payment status.",
+      "description": "(source=substack) Add Substack publication details such as pricing plans, sections and language.",
       "prefill": false,
       "title": "Include publication info",
       "type": "boolean"
     },
     "maxCommentsPerPost": {
       "default": 20,
-      "description": "Cap on comments per post, including replies. Set to 0 for no limit.",
+      "description": "Cap on comments per Substack post, including replies. Set to 0 for no limit.",
       "maximum": 5000,
       "minimum": 0,
       "prefill": 20,
@@ -79,16 +185,17 @@
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records.",
+      "description": "Hard cap on emitted records across all sources.",
       "maximum": 10000,
       "minimum": 1,
       "prefill": 3,
+      "sectionCaption": "Limits",
       "title": "Max items",
       "type": "integer"
     },
     "maxPostsPerPublication": {
       "default": 0,
-      "description": "Optional per-publication cap. Set to 0 for no per-publication limit.",
+      "description": "Optional per-publication or per-newsletter post cap. Set to 0 for no per-publication limit.",
       "maximum": 10000,
       "minimum": 0,
       "prefill": 3,
@@ -97,7 +204,7 @@
     },
     "mediaFilter": {
       "default": "any",
-      "description": "Keep all posts, audio posts, video posts, or text-only posts.",
+      "description": "(source=substack) Keep all posts, audio posts, video posts, or text-only posts.",
       "editor": "select",
       "enum": [
         "any",
@@ -112,28 +219,129 @@
         "Text only"
       ],
       "prefill": "any",
-      "title": "Media",
+      "title": "Substack media",
       "type": "string"
+    },
+    "minReadingTime": {
+      "description": "(source=ghost) Drop posts/pages shorter than this many minutes of reading time.",
+      "maximum": 1000,
+      "minimum": 0,
+      "title": "Min reading time",
+      "type": "integer"
     },
     "mode": {
       "default": "publicationPosts",
-      "description": "What to scrape. substack.com-hosted inputs are reported as blocked_egress.",
+      "description": "What to fetch. Mode names are prefixed by platform; legacy Ghost and Beehiiv mode names are still mapped in code.",
       "editor": "select",
       "enum": [
         "publicationPosts",
-        "postUrls"
+        "postUrls",
+        "ghostPosts",
+        "ghostPages",
+        "ghostTags",
+        "ghostAuthors",
+        "ghostPostBySlugs",
+        "ghostPageBySlugs",
+        "ghostTagBySlugs",
+        "ghostAuthorBySlugs",
+        "ghostSiteInfo",
+        "ghostTiers",
+        "beehiivDiscover",
+        "beehiivNewsletter",
+        "beehiivPosts",
+        "beehiivPost",
+        "buttondownPosts",
+        "buttondownFeed",
+        "buttondownNewsletter",
+        "buttondownPostUrls",
+        "posts",
+        "pages",
+        "tags",
+        "authors",
+        "byPostSlugs",
+        "byPageSlugs",
+        "byTagSlugs",
+        "byAuthorSlugs",
+        "siteInfo",
+        "tiers",
+        "discover",
+        "getNewsletter",
+        "searchPosts",
+        "getPost",
+        "feed",
+        "byPostUrls",
+        "newsletterInfo"
       ],
       "enumTitles": [
-        "Publication posts (archive)",
-        "Specific post URLs"
+        "Substack: publication archive",
+        "Substack: specific post URLs",
+        "Ghost: posts",
+        "Ghost: pages",
+        "Ghost: tags",
+        "Ghost: authors",
+        "Ghost: posts by slug",
+        "Ghost: pages by slug",
+        "Ghost: tags by slug",
+        "Ghost: authors by slug",
+        "Ghost: site info",
+        "Ghost: membership tiers",
+        "Beehiiv: discover newsletters",
+        "Beehiiv: newsletter profile",
+        "Beehiiv: newsletter posts",
+        "Beehiiv: single post",
+        "Buttondown: newsletter archive",
+        "Buttondown: full RSS feed",
+        "Buttondown: newsletter info",
+        "Buttondown: specific post URLs",
+        "Legacy: posts (Ghost or Buttondown based on inputs)",
+        "Legacy Ghost: pages",
+        "Legacy Ghost: tags",
+        "Legacy Ghost: authors",
+        "Legacy Ghost: posts by slug",
+        "Legacy Ghost: pages by slug",
+        "Legacy Ghost: tags by slug",
+        "Legacy Ghost: authors by slug",
+        "Legacy Ghost: site info",
+        "Legacy Ghost: membership tiers",
+        "Legacy Beehiiv: discover newsletters",
+        "Legacy Beehiiv: newsletter profile",
+        "Legacy Beehiiv: newsletter posts",
+        "Legacy Beehiiv: single post",
+        "Legacy Buttondown: RSS feed",
+        "Legacy Buttondown: specific post URLs",
+        "Legacy Buttondown: newsletter info"
       ],
       "prefill": "publicationPosts",
       "title": "Mode",
       "type": "string"
     },
+    "newsletterSlugs": {
+      "default": [],
+      "description": "(source=buttondown) Buttondown slugs or URLs, e.g. `buttondown` or `https://buttondown.com/buttondown`. Optional for buttondownPostUrls.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Buttondown newsletter slugs",
+      "type": "array"
+    },
+    "pageSlugs": {
+      "default": [],
+      "description": "(mode=ghostPageBySlugs) Exact Ghost page slugs to look up.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Ghost page slugs",
+      "type": "array"
+    },
+    "postSlugs": {
+      "default": [],
+      "description": "(mode=ghostPostBySlugs) Exact Ghost post slugs to look up.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Ghost post slugs",
+      "type": "array"
+    },
     "postType": {
       "default": "all",
-      "description": "Keep all post types or a single type.",
+      "description": "(source=substack) Keep all Substack post types or a single type.",
       "editor": "select",
       "enum": [
         "all",
@@ -148,12 +356,12 @@
         "Thread"
       ],
       "prefill": "all",
-      "title": "Post type",
+      "title": "Substack post type",
       "type": "string"
     },
     "postUrls": {
       "default": [],
-      "description": "(mode=postUrls) Custom-domain post URLs, e.g. `https://www.noahpinion.blog/p/the-internet-breaks`. substack.com share links are reported as blocked_egress.",
+      "description": "(mode=postUrls or buttondownPostUrls) Public post URLs for Substack custom domains or Buttondown newsletters.",
       "editor": "stringList",
       "prefill": [],
       "title": "Post URLs",
@@ -163,7 +371,7 @@
       "default": [
         "platformer.news"
       ],
-      "description": "(mode=publicationPosts) Custom-domain publication URLs or RSS-capable sites, e.g. `https://www.slowboring.com` or `https://platformer.news`. Bare subdomains and substack.com links are blocked from this actor's cloud network.",
+      "description": "(source=substack, mode=publicationPosts) Custom-domain publication URLs or RSS-capable sites, e.g. `https://www.slowboring.com` or `https://platformer.news`.",
       "editor": "stringList",
       "prefill": [
         "platformer.news"
@@ -172,32 +380,113 @@
       "type": "array"
     },
     "publishedAfter": {
-      "description": "Keep posts published on or after this date (`YYYY-MM-DD`).",
+      "description": "Keep posts published on or after this date (`YYYY-MM-DD`). Applies to every source.",
       "editor": "textfield",
+      "sectionCaption": "Filters",
       "title": "Published after",
       "type": "string"
     },
     "publishedBefore": {
-      "description": "Keep posts published on or before this date (`YYYY-MM-DD`).",
+      "description": "Keep posts published on or before this date (`YYYY-MM-DD`). Applies to every source.",
       "editor": "textfield",
       "title": "Published before",
       "type": "string"
     },
+    "searchQuery": {
+      "default": "",
+      "description": "(source=beehiiv, mode=beehiivDiscover) Keyword matched against newsletter name and listing text.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Beehiiv directory keyword",
+      "type": "string"
+    },
+    "siteUrl": {
+      "default": "https://ghost.org/resources",
+      "description": "(source=ghost) Base URL of any Ghost-powered site, e.g. `https://www.platformer.news` or `https://ghost.org/resources`. The public content key is discovered automatically.",
+      "editor": "textfield",
+      "title": "Ghost site URL",
+      "type": "string"
+    },
     "sortBy": {
       "default": "newest",
-      "description": "(mode=publicationPosts) Newest first or all-time most popular first.",
+      "description": "Substack: newest or top. Ghost: newest or oldest. Beehiiv directory: popular, newest, featured, trending or alpha.",
       "editor": "select",
       "enum": [
         "newest",
-        "top"
+        "top",
+        "oldest",
+        "popular",
+        "featured",
+        "trending",
+        "alpha"
       ],
       "enumTitles": [
         "Newest first",
-        "Most popular"
+        "Most popular (Substack)",
+        "Oldest first (Ghost)",
+        "Most popular (Beehiiv)",
+        "Featured first (Beehiiv)",
+        "Trending (Beehiiv)",
+        "A–Z (Beehiiv)"
       ],
       "prefill": "newest",
       "title": "Sort order",
       "type": "string"
+    },
+    "source": {
+      "default": "substack",
+      "description": "Which newsletter platform to read. Choose auto to infer it from the supplied fields and URLs.",
+      "editor": "select",
+      "enum": [
+        "substack",
+        "ghost",
+        "beehiiv",
+        "buttondown",
+        "auto"
+      ],
+      "enumTitles": [
+        "Substack (default)",
+        "Ghost",
+        "Beehiiv",
+        "Buttondown",
+        "Auto-detect"
+      ],
+      "prefill": "substack",
+      "sectionCaption": "What to scrape",
+      "title": "Source platform",
+      "type": "string"
+    },
+    "startUrls": {
+      "default": [],
+      "description": "(source=beehiiv) Newsletter homepages or post URLs for Beehiiv modes.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Beehiiv URLs",
+      "type": "array"
+    },
+    "subdomains": {
+      "default": [],
+      "description": "(source=beehiiv) Bare Beehiiv subdomains such as `aibreakfast`; custom domains belong in `startUrls`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Beehiiv subdomains",
+      "type": "array"
+    },
+    "tagSlug": {
+      "default": "",
+      "description": "(source=ghost, post modes) Only return posts carrying this Ghost tag slug.",
+      "editor": "textfield",
+      "prefill": "",
+      "title": "Ghost tag filter",
+      "type": "string"
+    },
+    "tagSlugs": {
+      "default": [],
+      "description": "(mode=ghostTagBySlugs) Exact Ghost tag slugs to look up.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Ghost tag slugs",
+      "type": "array"
     },
     "tagsAnyOf": {
       "default": [],
@@ -206,9 +495,29 @@
       "prefill": [],
       "title": "Tags",
       "type": "array"
+    },
+    "visibility": {
+      "default": "",
+      "description": "(source=ghost, post modes) Only return Ghost posts with this visibility. Paid posts still return metadata with a public excerpt.",
+      "editor": "select",
+      "enum": [
+        "",
+        "public",
+        "members",
+        "paid"
+      ],
+      "enumTitles": [
+        "Any visibility",
+        "Public only",
+        "Members-only",
+        "Paid-members-only"
+      ],
+      "prefill": "",
+      "title": "Ghost visibility",
+      "type": "string"
     }
   },
   "schemaVersion": 1,
-  "title": "Substack Scraper Input",
+  "title": "Newsletter & Publication Post Exporter Input",
   "type": "object"
 }

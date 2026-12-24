@@ -1,16 +1,16 @@
 {
-  "description": "Choose what to collect — keyword results, a category, an artist calendar, a venue calendar, exact events or name suggestions — then filter and enrich the records.",
+  "description": "Choose a source and what to collect — keyword results, a category, an artist, a venue calendar, exact events or name suggestions — then filter and enrich the records.",
   "properties": {
     "artistIds": {
       "default": [],
-      "description": "Artist/attraction IDs or Ticketmaster artist URLs, e.g. `735585` or `https://www.ticketmaster.com/barry-manilow-tickets/artist/735585` (mode=artist).",
+      "description": "Ticketmaster artist/attraction IDs or artist URLs, e.g. `735585` or `https://www.ticketmaster.com/barry-manilow-tickets/artist/735585` (mode=artist, source=ticketmaster).",
       "editor": "stringList",
       "title": "Artist IDs or URLs",
       "type": "array"
     },
     "categories": {
       "default": [],
-      "description": "Top-level Ticketmaster categories. In `Category` mode each selected value is browsed; in `Search`, `Artist` and `Venue` modes the results are filtered to these categories.",
+      "description": "Top-level event categories shared across sources. In `Category` mode each selected value is browsed; in `Search`, `Artist` and `Venue` modes results are filtered to these categories.",
       "editor": "select",
       "items": {
         "enum": [
@@ -26,8 +26,14 @@
       "title": "Categories",
       "type": "array"
     },
+    "containsKeyword": {
+      "description": "Keep only records whose event title contains this text (case-insensitive). Works across every source; TicketWeb's legacy `containsKeyword` input is the same field.",
+      "editor": "textfield",
+      "title": "Title contains keyword",
+      "type": "string"
+    },
     "dateFrom": {
-      "description": "Only keep events on or after this date (`YYYY-MM-DD`). Leave empty for no lower bound. In Category and Event modes the filter is applied to the returned rows.",
+      "description": "Only keep events on or after this date (`YYYY-MM-DD`). Leave empty for no lower bound. Applied to the returned rows where a source lacks a server-side date filter.",
       "editor": "textfield",
       "nullable": true,
       "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
@@ -45,14 +51,14 @@
     },
     "eventIds": {
       "default": [],
-      "description": "Event IDs, discovery IDs or Ticketmaster event URLs, e.g. `0D00632F271D385A` or `https://www.ticketmaster.com/event/0D00632F271D385A` (mode=event).",
+      "description": "Event IDs or URLs for the selected source: Ticketmaster event/discovery IDs, TicketWeb numeric event IDs, Eventbrite numeric event IDs or Vivid Seats production IDs/URLs (mode=event).",
       "editor": "stringList",
       "title": "Event IDs or URLs",
       "type": "array"
     },
     "includeDetails": {
       "default": true,
-      "description": "Fetch each event's detail record and primary price levels: description, genre/classification, doors time, images, seat map, venue address and min/max price. Adds up to two requests per event. Leave off for the fastest, cheapest run.",
+      "description": "Fetch each event's detail record: Ticketmaster event info and price levels, TicketWeb event page, Eventbrite event page or Vivid Seats production page. Adds one to two requests per event. Leave off for the fastest, cheapest run.",
       "prefill": false,
       "sectionCaption": "Detail enrichment",
       "title": "Include full event details",
@@ -60,7 +66,7 @@
     },
     "maxResults": {
       "default": 20,
-      "description": "Hard cap on records emitted across every target in the run. Ticketmaster serves 20 events per page and stops at 980 rows per query; use a narrower date range or more categories to go wider.",
+      "description": "Hard cap on records emitted across every target in the run. Ticketmaster serves 980 rows per query and TicketWeb/Eventbrite/Vivid Seats also cap long result sets; use a narrower date range or categories to go wider.",
       "maximum": 1000,
       "minimum": 1,
       "prefill": 3,
@@ -69,7 +75,7 @@
     },
     "mode": {
       "default": "search",
-      "description": "Pick the lookup path. `Search` uses a keyword; `Category` browses one or more top-level categories; `Artist` and `Venue` read their public calendars; `Event` returns full detail for exact IDs/URLs; `Suggestions` returns matching artists and venues.",
+      "description": "Pick the lookup path. `Search` uses a keyword; `Category` browses one or more top-level categories; `Artist` and `Venue` read public calendars; `Event` returns full detail for exact IDs or URLs; `Suggestions` returns Ticketmaster name suggestions. Legacy TicketWeb `browseByVenue` and `byUrl` values are accepted and mapped.",
       "editor": "select",
       "enum": [
         "search",
@@ -77,7 +83,9 @@
         "artist",
         "venue",
         "event",
-        "suggestions"
+        "suggestions",
+        "browseByVenue",
+        "byUrl"
       ],
       "enumTitles": [
         "Search by keyword",
@@ -85,7 +93,9 @@
         "Artist calendar",
         "Venue calendar",
         "Event details by ID or URL",
-        "Name suggestions"
+        "Name suggestions",
+        "Venue calendar (legacy TicketWeb alias)",
+        "Event URLs (legacy TicketWeb alias)"
       ],
       "prefill": "search",
       "sectionCaption": "What to scrape",
@@ -94,7 +104,7 @@
     },
     "searchQuery": {
       "default": "",
-      "description": "Artist, team, show, genre or a combined phrase such as `taylor swift`, `lakers` or `comedy austin`. Used by `Search` and `Suggestions` modes. Legacy tasks that send `keyword` still work.",
+      "description": "Artist, team, show, genre or a combined phrase such as `taylor swift`, `lakers` or `comedy austin`. Used by Search across sources and by Ticketmaster Suggestions. Legacy tasks that send `keyword` still work.",
       "editor": "textfield",
       "prefill": "concerts",
       "title": "Search query",
@@ -109,14 +119,14 @@
     },
     "skipSoldOut": {
       "default": false,
-      "description": "Drop events Ticketmaster flags as sold out.",
+      "description": "Drop events flagged as sold out by the source.",
       "prefill": false,
       "title": "Skip sold-out events",
       "type": "boolean"
     },
     "sort": {
       "default": "relevance",
-      "description": "`Relevance` keeps Ticketmaster's search ranking; `Date` orders by the soonest event first. Legacy sorts such as `date,asc` are mapped to Date.",
+      "description": "`Relevance` keeps each source's search ranking; `Date` orders by the soonest event first across all rows. Legacy sorts such as `date,asc` are mapped to Date.",
       "editor": "select",
       "enum": [
         "relevance",
@@ -142,23 +152,45 @@
       "title": "Sort order",
       "type": "string"
     },
+    "source": {
+      "default": "auto",
+      "description": "Which ticketing site to read. `Auto` uses Ticketmaster unless you paste source URLs or send legacy TicketWeb inputs (for example `venueSlug` or `maxItems`). Choose `ticketweb` for TicketWeb clubs and theaters, `eventbrite` for Eventbrite, or `vividseats` for Vivid Seats.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "ticketmaster",
+        "ticketweb",
+        "eventbrite",
+        "vividseats"
+      ],
+      "enumTitles": [
+        "Auto (detect from URLs / default Ticketmaster)",
+        "Ticketmaster",
+        "TicketWeb",
+        "Eventbrite",
+        "Vivid Seats"
+      ],
+      "prefill": "auto",
+      "title": "Source site",
+      "type": "string"
+    },
     "startUrls": {
       "default": [],
-      "description": "Ticketmaster search, artist, venue, event or category URLs to process instead of the mode targets. Each URL is routed automatically, and several can be mixed in one run.",
+      "description": "Ticketmaster, TicketWeb, Eventbrite or Vivid Seats search, category, artist, performer, venue or event URLs to process instead of the mode targets. Each URL is routed to the right source and several can be mixed in one run.",
       "editor": "stringList",
       "title": "Start URLs (optional)",
       "type": "array"
     },
     "usOnly": {
       "default": true,
-      "description": "Keep only events at US venues. Turn this off to include international results that Ticketmaster returns alongside US listings.",
+      "description": "Keep only events at US venues. Turn this off to include international results that Ticketmaster mixes into US listings.",
       "prefill": true,
       "title": "United States only",
       "type": "boolean"
     },
     "venueIds": {
       "default": [],
-      "description": "Venue IDs or Ticketmaster venue URLs, e.g. `107143` or `https://www.ticketmaster.com/hertz-arena-tickets-estero/venue/107143` (mode=venue).",
+      "description": "Venue IDs or URLs for the selected source: Ticketmaster venue IDs/URLs, TicketWeb venue slugs/URLs (e.g. `whisky-a-go-go-west-hollywood-ca/209695`) or Vivid Seats venue URLs (mode=venue).",
       "editor": "stringList",
       "title": "Venue IDs or URLs",
       "type": "array"
@@ -166,6 +198,6 @@
   },
   "required": [],
   "schemaVersion": 1,
-  "title": "Ticketmaster Event Finder Input",
+  "title": "US Event Finder Input — Ticketmaster, TicketWeb, Eventbrite & Vivid Seats",
   "type": "object"
 }

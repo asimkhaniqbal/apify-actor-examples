@@ -1,8 +1,27 @@
 {
-  "description": "Find property managers in Zillow's professional directory by city, ZIP or neighborhood, or read specific directory and profile URLs. No login, cookie or API key is required.",
+  "description": "Find property managers and real estate agents by city, ZIP or neighborhood on Zillow, HomeLight, Realtor.com and PropertyManagement.com, or read specific directory and profile URLs. No login, cookie or API key is required.",
   "properties": {
+    "agentType": {
+      "description": "Filter Zillow profiles by agent type: top professionals, buyer's agents, seller's agents, or any.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "top-agents",
+        "buyer-agents",
+        "seller-agents"
+      ],
+      "enumTitles": [
+        "Any agent type",
+        "Top professionals only",
+        "Buyer's agents",
+        "Seller's agents"
+      ],
+      "prefill": "any",
+      "title": "Agent type",
+      "type": "string"
+    },
     "endPage": {
-      "description": "Maximum directory pages to crawl per location or directory URL. Each page contains 16 profiles and Zillow clamps at page 25.",
+      "description": "Maximum directory pages to crawl per location or directory URL. Zillow and PropertyManagement.com paginate; HomeLight returns one city ranking page.",
       "maximum": 25,
       "minimum": 1,
       "prefill": 1,
@@ -11,13 +30,14 @@
     },
     "isTopAgent": {
       "default": false,
-      "description": "Only include profiles Zillow has awarded its Top Professional badge.",
+      "description": "Only include Zillow profiles awarded its Top Professional badge.",
       "prefill": false,
       "title": "Top professionals only",
       "type": "boolean"
     },
     "languages": {
-      "description": "Only include profiles that speak at least one of these languages. Leave empty for all languages.",
+      "default": [],
+      "description": "Only include Zillow profiles that speak at least one of these languages. Leave empty for all languages.",
       "editor": "select",
       "items": {
         "enum": [
@@ -81,7 +101,7 @@
       "type": "array"
     },
     "locations": {
-      "description": "One location per line: city and state (\"Dallas, TX\"), ZIP code (\"92104\"), or a neighborhood (\"Hyde Park, Austin, TX\"). Each location is searched with the Property Management specialty filter.",
+      "description": "One location per line: city and state (\"Dallas, TX\"), ZIP code (\"92104\"), or a neighborhood (\"Hyde Park, Austin, TX\"). HomeLight and PropertyManagement.com accept city and state; Zillow and Realtor.com also accept ZIP codes.",
       "editor": "stringList",
       "prefill": [
         "Dallas, TX"
@@ -90,23 +110,23 @@
       "type": "array"
     },
     "maxManagers": {
-      "description": "Maximum number of property manager profiles to return. Zillow serves at most 400 per location and filter combination (16 per page, 25 pages).",
+      "description": "Maximum number of professional records to return across all selected sources and locations. Zillow serves at most 400 per location and filter combination (16 per page, 25 pages).",
       "maximum": 1000,
       "minimum": 1,
       "prefill": 3,
-      "title": "Max managers",
+      "title": "Max records",
       "type": "integer"
     },
     "maxReviews": {
-      "description": "Maximum recent reviews to include per profile. Zillow exposes the 10 most recent reviews on a profile page.",
+      "description": "Maximum recent reviews to include per Zillow profile. Zillow exposes the 10 most recent reviews on a profile page.",
       "maximum": 10,
       "minimum": 0,
       "prefill": 3,
-      "title": "Max reviews per profile",
+      "title": "Max reviews per Zillow profile",
       "type": "integer"
     },
     "mode": {
-      "description": "What to scrape. Search by location uses the directory; Scrape specific URLs reads directory pages and profile pages you supply.",
+      "description": "What to scrape. Search by location uses each selected directory; Scrape specific URLs reads directory and profile URLs you supply and detects the site from the link.",
       "editor": "select",
       "enum": [
         "location",
@@ -114,14 +134,56 @@
       ],
       "enumTitles": [
         "Search by city, ZIP or neighborhood",
-        "Scrape specific Zillow URLs"
+        "Scrape specific URLs"
       ],
       "prefill": "location",
       "title": "Mode",
       "type": "string"
     },
+    "professionalType": {
+      "description": "For Zillow searches, collect property managers (the Property Management specialty by default) or all real estate agents. HomeLight and Realtor.com list agents; PropertyManagement.com lists management companies.",
+      "editor": "select",
+      "enum": [
+        "property-manager",
+        "agent"
+      ],
+      "enumTitles": [
+        "Property managers",
+        "Real estate agents"
+      ],
+      "prefill": "property-manager",
+      "title": "Zillow scope",
+      "type": "string"
+    },
+    "sources": {
+      "default": [
+        "zillow"
+      ],
+      "description": "Directories to search in location mode. Each selected site runs separately; records carry a `source` field. URL mode detects the site automatically from each pasted link.",
+      "editor": "select",
+      "items": {
+        "enum": [
+          "zillow",
+          "homelight",
+          "realtor",
+          "propertymanagement"
+        ],
+        "enumTitles": [
+          "Zillow",
+          "HomeLight",
+          "Realtor.com",
+          "PropertyManagement.com"
+        ],
+        "type": "string"
+      },
+      "prefill": [
+        "zillow"
+      ],
+      "title": "Directories",
+      "type": "array"
+    },
     "specialties": {
-      "description": "Zillow professional specialties to include. The actor is built for property managers, so Property Management is selected by default; add another specialty to widen the search.",
+      "description": "Zillow professional specialties to include. Defaults to Property Management; clear the list (or choose Real estate agents above) to search every specialty.",
       "editor": "select",
       "items": {
         "enum": [
@@ -157,19 +219,20 @@
       "prefill": [
         "property-management"
       ],
-      "title": "Specialties",
+      "title": "Zillow specialties",
       "type": "array"
     },
     "startUrls": {
-      "description": "Zillow professionals directory pages or individual profile URLs. Legacy /professionals/property-manager-reviews/... URLs are converted to the live directory path automatically.",
+      "default": [],
+      "description": "Zillow, HomeLight, Realtor.com or PropertyManagement.com directory and profile URLs. Zillow legacy /professionals/property-manager-reviews/... links are converted to the live directory path automatically.",
       "editor": "requestListSources",
       "prefill": [],
-      "title": "Zillow URLs",
+      "title": "Directory and profile URLs",
       "type": "array"
     }
   },
   "required": [],
   "schemaVersion": 1,
-  "title": "Zillow Property Manager Directory Input",
+  "title": "Zillow Agent & Property Manager Directory Input",
   "type": "object"
 }
