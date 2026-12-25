@@ -1,5 +1,5 @@
 {
-  "description": "Search arXiv preprints by keyword, field-specific query, raw arXiv syntax, or ID/URL; browse new submissions; filter by date, DOI, journal reference, abstract length, code, withdrawals, citations and open access. HTTP-only via the public arXiv API, with optional OpenAlex and full-text enrichment.",
+  "description": "Search arXiv and six adjacent scholarly sources by keyword, field, author, subject or date, or fetch papers by ID, DOI or URL. Returns abstracts, authors, categories, DOIs, code links, BibTeX and citation metrics; optional arXiv full text.",
   "properties": {
     "abstractContains": {
       "description": "Case-insensitive substring that must appear in the abstract.",
@@ -8,31 +8,31 @@
       "type": "string"
     },
     "advancedQuery": {
-      "description": "Raw arXiv query syntax, used by `advancedSearch`. Supports field prefixes (`ti:`, `au:`, `abs:`, `co:`, `jr:`, `cat:`, `rn:`), Boolean `AND` / `OR` / `ANDNOT`, quoted phrases and parentheses. Example: `au:\"Yann LeCun\" AND cat:cs.LG ANDNOT ti:survey`.",
+      "description": "Raw arXiv query syntax, used by `advancedSearch`. Supports field prefixes (`ti:`, `au:`, `abs:`, `co:`, `jr:`, `cat:`, `rn:`), Boolean `AND` / `OR` / `ANDNOT`, quoted phrases and parentheses. Example: `au:\"Yann LeCun\" AND cat:cs.LG ANDNOT ti:survey`. Other sources treat it as a text query.",
       "editor": "textfield",
       "title": "Advanced arXiv query",
       "type": "string"
     },
     "arxivIds": {
       "default": [],
-      "description": "Used by `getByIds`. Accepts bare IDs (`2401.12345`), versioned IDs (`2401.12345v2`), legacy IDs (`cs.AI/0301001`) and arXiv URLs (abs, pdf or html). Duplicates are removed.",
+      "description": "Used by `getByIds` / `getById` / `getByCategory` aliases for batch lookup. Accepts arXiv IDs and URLs (`2401.12345`, `2401.12345v2`, `cs.AI/0301001`, `https://arxiv.org/abs/...`), DOIs and DOI URLs, PMIDs/PMCIDs (Europe PMC), OpenAlex work IDs/URLs, bioRxiv/medRxiv DOIs and URLs, DOAJ article IDs/URLs. Duplicates are removed.",
       "editor": "stringList",
       "items": {
         "type": "string"
       },
       "prefill": [],
-      "title": "arXiv IDs or URLs",
+      "title": "Paper IDs or URLs",
       "type": "array"
     },
     "authorContains": {
-      "description": "Case-insensitive author filter applied to the result list. Example: `Yann LeCun`, `Bengio`. arXiv matches author names server-side as well.",
+      "description": "Author name filter. arXiv matches authors server-side as well; OpenAlex resolves the author to an author profile first; Crossref, Europe PMC and DOAJ use their author fields; bioRxiv/medRxiv match locally within the date window. Example: `Yann LeCun`, `Bengio`.",
       "editor": "textfield",
       "title": "Author name contains",
       "type": "string"
     },
     "categories": {
       "default": [],
-      "description": "Optional subject filter. Select one or more of arXiv's 149 categories; empty means all categories. Example: `cs.LG`, `cs.CL`, `quant-ph`.",
+      "description": "Optional subject filter. Select one or more of arXiv's 155 categories; empty means all categories. For other sources the category name is used as a concept/topic search term (or matched locally on the record's subject/keyword labels). Example: `cs.LG`, `cs.CL`, `quant-ph`.",
       "editor": "select",
       "items": {
         "enum": [
@@ -166,6 +166,12 @@
           "physics.soc-ph",
           "physics.space-ph",
           "quant-ph",
+          "stat.AP",
+          "stat.CO",
+          "stat.ME",
+          "stat.ML",
+          "stat.OT",
+          "stat.TH",
           "q-bio.BM",
           "q-bio.CB",
           "q-bio.GN",
@@ -214,7 +220,7 @@
           "Computer Science / Multiagent Systems (cs.MA)",
           "Computer Science / Multimedia (cs.MM)",
           "Computer Science / Mathematical Software (cs.MS)",
-          "Computer Science / Numerical Analysis (cs.NA)",
+          "Computer Science / Numerical Analysis (cs.NA) - alias for math.NA",
           "Computer Science / Neural and Evolutionary Computing (cs.NE)",
           "Computer Science / Networking and Internet Architecture (cs.NI)",
           "Computer Science / Other Computer Science (cs.OH)",
@@ -226,7 +232,7 @@
           "Computer Science / Sound (cs.SD)",
           "Computer Science / Software Engineering (cs.SE)",
           "Computer Science / Social and Information Networks (cs.SI)",
-          "Computer Science / Systems and Control (cs.SY)",
+          "Computer Science / Systems and Control (cs.SY) - alias for eess.SY",
           "Economics / Econometrics (econ.EM)",
           "Economics / General Economics (econ.GN)",
           "Economics / Theoretical Economics (econ.TH)",
@@ -250,11 +256,11 @@
           "Mathematics / Group Theory (math.GR)",
           "Mathematics / Geometric Topology (math.GT)",
           "Mathematics / History and Overview (math.HO)",
-          "Mathematics / Information Theory (math.IT)",
+          "Mathematics / Information Theory (math.IT) - alias for cs.IT",
           "Mathematics / K-Theory and Homology (math.KT)",
           "Mathematics / Logic (math.LO)",
           "Mathematics / Metric Geometry (math.MG)",
-          "Mathematics / Mathematical Physics (math.MP)",
+          "Mathematics / Mathematical Physics (math.MP) - alias for math-ph",
           "Mathematics / Numerical Analysis (math.NA)",
           "Mathematics / Number Theory (math.NT)",
           "Mathematics / Operator Algebras (math.OA)",
@@ -317,6 +323,12 @@
           "Physics / Physics and Society (physics.soc-ph)",
           "Physics / Space Physics (physics.space-ph)",
           "Physics / Quantum Physics (quant-ph)",
+          "Statistics / Applications (stat.AP)",
+          "Statistics / Computation (stat.CO)",
+          "Statistics / Methodology (stat.ME)",
+          "Statistics / Machine Learning (stat.ML)",
+          "Statistics / Other Statistics (stat.OT)",
+          "Statistics / Statistics Theory (stat.TH)",
           "Quantitative Biology / Biomolecules (q-bio.BM)",
           "Quantitative Biology / Cell Behavior (q-bio.CB)",
           "Quantitative Biology / Genomics (q-bio.GN)",
@@ -328,7 +340,7 @@
           "Quantitative Biology / Subcellular Processes (q-bio.SC)",
           "Quantitative Biology / Tissues and Organs (q-bio.TO)",
           "Quantitative Finance / Computational Finance (q-fin.CP)",
-          "Quantitative Finance / Economics (q-fin.EC)",
+          "Quantitative Finance / Economics (q-fin.EC) - alias for econ.GN",
           "Quantitative Finance / General Finance (q-fin.GN)",
           "Quantitative Finance / Mathematical Finance (q-fin.MF)",
           "Quantitative Finance / Portfolio Management (q-fin.PM)",
@@ -346,20 +358,20 @@
       "type": "array"
     },
     "dateRangeFrom": {
-      "description": "Only papers first submitted on or after this date. Empty means no lower bound.",
+      "description": "Only papers first submitted/published on or after this date. Empty means no lower bound. For bioRxiv/medRxiv the default window is the last 7 days; widen it with this field.",
       "editor": "textfield",
       "title": "Submitted from (YYYY-MM-DD)",
       "type": "string"
     },
     "dateRangeTo": {
-      "description": "Only papers first submitted on or before this date. Empty means no upper bound. Future dates are clamped to now.",
+      "description": "Only papers first submitted/published on or before this date. Empty means no upper bound. Future dates are clamped to now.",
       "editor": "textfield",
       "title": "Submitted to (YYYY-MM-DD)",
       "type": "string"
     },
     "dedupeAcrossRuns": {
       "default": false,
-      "description": "Remembers emitted arXiv IDs in the actor's key-value store and skips them in later runs. Pair with a schedule to build a deduplicated monitoring feed. Overlapping runs can race; off by default.",
+      "description": "Remembers emitted paper identifiers in the actor's key-value store and skips them in later runs. Works for every source; the seen set is keyed by source plus mode/query/categories/dates. Pair with a schedule to build a deduplicated monitoring feed. Off by default.",
       "prefill": false,
       "sectionCaption": "Repeat runs",
       "sectionDescription": "Optional state for scheduled monitoring runs. The stored set keeps the 50,000 most recent emitted IDs.",
@@ -388,14 +400,14 @@
     },
     "includeAbsPageDetails": {
       "default": false,
-      "description": "Fetch each paper's arXiv abstract page to add its license, license URL and version history (version number, submission time, source size).",
+      "description": "arXiv only: fetch each paper's arXiv abstract page to add its license, license URL and version history. Ignored for other sources.",
       "prefill": false,
       "title": "Add license and version history",
       "type": "boolean"
     },
     "includeCitationMetrics": {
       "default": false,
-      "description": "Looks each paper up in OpenAlex and adds citation count, reference count, open-access status/URL and venue. Uses one batched OpenAlex request per 50 papers.",
+      "description": "For source=arxiv, looks each paper up in OpenAlex and adds citation count, reference count, open-access status/URL and venue (one batched request per 50 papers). Other sources include their native citation/open-access fields directly, with no extra request.",
       "prefill": false,
       "sectionCaption": "Citation enrichment",
       "sectionDescription": "Optional OpenAlex enrichment. If OpenAlex is unavailable the record is still emitted, without the metrics.",
@@ -404,7 +416,7 @@
     },
     "includeDoiOnly": {
       "default": false,
-      "description": "Drop papers without a journal-assigned DOI (most fresh preprints). The arXiv-registered DOI is a separate field (`arxivDoi`) and is always present for modern IDs.",
+      "description": "Drop papers without a DOI (journal DOI for arXiv, native DOI for other sources). The arXiv-registered DOI is a separate field (`arxivDoi`) and is always present for modern IDs.",
       "prefill": false,
       "sectionCaption": "Result filters",
       "sectionDescription": "Filters run after fetching. Empty fields are omitted from each record, never written as null.",
@@ -413,7 +425,7 @@
     },
     "includeFullText": {
       "default": false,
-      "description": "Download each paper's arXiv HTML version, or its PDF when HTML is not available, and add the extracted text. Adds roughly 1-4 seconds per paper and caps the run at 200 papers.",
+      "description": "arXiv only: download each paper's arXiv HTML version, or its PDF when HTML is not available, and add the extracted text. Adds roughly 1-4 seconds per paper and caps the run at 200 papers. Ignored for other sources.",
       "prefill": false,
       "sectionCaption": "Full text and license",
       "sectionDescription": "Optional per-paper page fetches. Off by default so metadata runs stay fast.",
@@ -438,7 +450,7 @@
     },
     "maxItems": {
       "default": 50,
-      "description": "Hard cap on emitted records. arXiv pages at most 10,000 results per query; submittedDate sorting automatically opens new date windows up to this cap. Full-text runs are capped at 200.",
+      "description": "Hard cap on emitted records. arXiv pages at most 10,000 results per query; submittedDate sorting automatically opens new date windows up to this cap. Full-text runs are capped at 200. Other sources return up to their API limits (source totals are reported in the status message).",
       "maximum": 30000,
       "minimum": 1,
       "prefill": 2,
@@ -454,7 +466,7 @@
     },
     "minCitations": {
       "default": 0,
-      "description": "Keep only papers with at least this many OpenAlex citations. Setting a value above 0 turns citation enrichment on.",
+      "description": "Keep only papers with at least this many citations. For arXiv, a value above 0 turns OpenAlex citation enrichment on; other sources use their native citation count (records without a citation count are dropped).",
       "maximum": 100000000,
       "minimum": 0,
       "prefill": 0,
@@ -463,23 +475,27 @@
     },
     "mode": {
       "default": "searchPapers",
-      "description": "`searchPapers` searches by keyword (with an optional field), `advancedSearch` accepts arXiv's own query syntax, `getByIds` fetches exact papers, and `newPapers` returns recent submissions in the selected categories.",
+      "description": "`searchPapers` searches by keyword with an optional field, `advancedSearch` accepts arXiv's own query syntax, `getByIds` fetches exact papers by ID or URL, and `newPapers` returns recent submissions. `getByCategory` browses subject categories, `getByAuthor` finds papers by one author, and `getById` is the legacy name for `getByIds`.",
       "editor": "select",
       "enum": [
         "searchPapers",
         "advancedSearch",
         "getByIds",
-        "newPapers"
+        "newPapers",
+        "getByCategory",
+        "getByAuthor",
+        "getById"
       ],
       "enumTitles": [
         "Search by keyword",
         "Advanced arXiv query",
         "Fetch specific papers by ID or URL",
-        "New papers in categories"
+        "New papers in categories",
+        "Browse by subject category",
+        "Papers by one author",
+        "Fetch specific papers (legacy getById)"
       ],
       "prefill": "searchPapers",
-      "sectionCaption": "Mode and query",
-      "sectionDescription": "Pick one mode and fill only the fields it uses. The default search returns the newest matching papers.",
       "title": "What do you want to collect?",
       "type": "string"
     },
@@ -494,20 +510,20 @@
     },
     "openAccessOnly": {
       "default": false,
-      "description": "Keep only papers OpenAlex marks as open access. Turns citation enrichment on.",
+      "description": "Keep only papers marked open access (arXiv: requires OpenAlex enrichment; OpenAlex/Europe PMC/DOAJ/Crossref license: native flag).",
       "prefill": false,
       "title": "Open access only",
       "type": "boolean"
     },
     "openAlexApiKey": {
-      "description": "Optional free OpenAlex key. It only raises the shared anonymous daily request budget; the actor works without it.",
+      "description": "Optional free OpenAlex API key. Raises the shared anonymous daily request budget for both OpenAlex enrichment and source=openalex; the actor works without it.",
       "editor": "textfield",
       "title": "OpenAlex API key (optional)",
       "type": "string"
     },
     "publishedOnly": {
       "default": false,
-      "description": "Keep only papers with a journal DOI or journal reference. Preprints and accepted-but-unpublished papers are dropped.",
+      "description": "Keep only records considered published (arXiv: journal DOI or journal reference; Crossref: not posted-content; bioRxiv/medRxiv: journal-published DOI present; Europe PMC and DOAJ: journal records).",
       "prefill": false,
       "title": "Published papers only",
       "type": "boolean"
@@ -521,7 +537,7 @@
     },
     "searchField": {
       "default": "all",
-      "description": "Which part of the paper the search query is matched against. `all` searches every field.",
+      "description": "Which part of the paper the search query is matched against. `all` searches every field. Used natively by arXiv, Crossref, Europe PMC and DOAJ; bioRxiv/medRxiv filter locally; OpenAlex uses its general works search.",
       "editor": "select",
       "enum": [
         "all",
@@ -549,7 +565,7 @@
     },
     "searchQuery": {
       "default": "",
-      "description": "Words to look for in the field selected below. Leave empty to browse the newest papers in the selected categories (or cs.LG when nothing is set). Example: `large language models`, `quantum error correction`.",
+      "description": "Words to look for in the field selected below. Leave empty to browse the newest papers (arXiv defaults to cs.LG when nothing is set). Example: `large language models`, `quantum error correction`.",
       "editor": "textfield",
       "prefill": "",
       "title": "Search query",
@@ -557,7 +573,7 @@
     },
     "sortBy": {
       "default": "submittedDate",
-      "description": "How arXiv orders the results. `submittedDate` is the only sort that supports automatic date-window paging past 10,000 results.",
+      "description": "How results are ordered. `submittedDate` is the only sort that supports automatic date-window paging on arXiv past 10,000 results; other sources map it to their publication/indexed date sort. `lastUpdatedDate` maps to Crossref indexed date and DOAJ update date; OpenAlex requires a paid plan for update sorting so it uses publication date.",
       "editor": "select",
       "enum": [
         "relevance",
@@ -589,6 +605,34 @@
       ],
       "prefill": "descending",
       "title": "Sort order",
+      "type": "string"
+    },
+    "source": {
+      "default": "arxiv",
+      "description": "Where to search. `arxiv` is the arXiv Atom API (default). `openalex` searches the OpenAlex scholarly graph (works, authors, DOI lookup). `crossref` searches publisher-deposited DOI metadata. `europepmc` covers life-science literature and preprints. `biorxiv` and `medrxiv` are the life-science preprint servers (date-window browsing with local keyword filtering). `doaj` searches open-access journal articles.",
+      "editor": "select",
+      "enum": [
+        "arxiv",
+        "openalex",
+        "crossref",
+        "europepmc",
+        "biorxiv",
+        "medrxiv",
+        "doaj"
+      ],
+      "enumTitles": [
+        "arXiv (default)",
+        "OpenAlex scholarly graph",
+        "Crossref DOI metadata",
+        "Europe PMC literature",
+        "bioRxiv preprints",
+        "medRxiv preprints",
+        "DOAJ open-access journals"
+      ],
+      "prefill": "arxiv",
+      "sectionCaption": "Source and query",
+      "sectionDescription": "Pick one source and mode, then fill only the fields it uses. The default searches arXiv and returns the newest matching papers.",
+      "title": "Paper source",
       "type": "string"
     }
   },
