@@ -1,13 +1,25 @@
 {
   "actorOutputSchemaVersion": 1,
-  "description": "Crowdsourced grocery price reports with product, price, unit price, discount, and store details.",
+  "description": "Grocery price reports, supermarket promotions, barcode product records, book records and average price series.",
   "properties": {
-    "prices": {
-      "description": "Dataset containing all scraped food product price records.",
+    "priceIndexes": {
+      "description": "Dataset containing Grocery Charts US average food price records.",
       "template": "{{links.apiDefaultDatasetUrl}}/items",
-      "title": "Food price records",
+      "title": "Average price series",
+      "type": "string"
+    },
+    "prices": {
+      "description": "Dataset containing Open Prices price reports and PrijsProfeet supermarket promotion records.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items",
+      "title": "Grocery price records",
+      "type": "string"
+    },
+    "products": {
+      "description": "Dataset containing UPCItemDB, Open Food Facts family and Open Library lookup records.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items",
+      "title": "Product and book records",
       "type": "string"
     }
   },
-  "title": "Open Food Facts Grocery Price Tracker by Barcode & Store Output"
+  "title": "Open Food Facts Grocery Prices & UPC Barcode Lookup Output"
 }

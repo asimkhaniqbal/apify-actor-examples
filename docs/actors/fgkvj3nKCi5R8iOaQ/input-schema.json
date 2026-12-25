@@ -1,34 +1,40 @@
 {
-  "description": "Collect real crowdsourced grocery prices from Open Food Facts Prices by barcode, product name, brand, category, store, country, or the latest reports.",
+  "description": "Collect grocery prices, store promotions, barcode lookups, nutrition facts and book data from Open Prices, UPCItemDB, the Open Food Facts family, Open Library, PrijsProfeet and Grocery Charts.",
   "properties": {
     "barcodes": {
-      "description": "One or more EAN/UPC barcodes for mode=byBarcode. Separate with commas or new lines; product page URLs also work.",
+      "description": "One or more EAN/UPC/GTIN/ISBN barcodes or product URLs for barcode lookup modes. Separate with commas, spaces or new lines.",
       "editor": "textarea",
       "prefill": "3017620422003",
       "title": "Barcodes or product URLs",
       "type": "string"
     },
     "brand": {
-      "description": "Brand name for mode=byBrand, e.g. 'Ferrero'. Also narrows mode=search.",
+      "description": "Brand filter for brand modes and keyword searches. Supported by Open Prices, UPCItemDB, the Open Food Facts family and PrijsProfeet.",
       "editor": "textfield",
       "title": "Brand",
       "type": "string"
     },
-    "categoryTag": {
-      "description": "Open Food Facts category for mode=byCategory, e.g. 'en:breakfast-cereals' or 'Breakfast cereals'. Also narrows mode=search.",
+    "category": {
+      "description": "Category path for UPCItemDB search, such as Health & Beauty or Food, Beverages & Tobacco.",
       "editor": "textfield",
-      "title": "Category tag",
+      "title": "UPCItemDB category path",
+      "type": "string"
+    },
+    "categoryTag": {
+      "description": "Category for Open Prices byCategory and the Open Food Facts family, such as en:breakfast-cereals or Breakfast cereals. Also narrows Open Prices searches.",
+      "editor": "textfield",
+      "title": "Open Food Facts category tag",
       "type": "string"
     },
     "country": {
-      "description": "Country name or ISO code for mode=byCountry, e.g. 'FR', 'France', 'US'. Also narrows any mode.",
+      "description": "Country name or ISO code, e.g. FR, France, US. PrijsProfeet supports NL and BE; Grocery Charts covers US average prices.",
       "editor": "textfield",
-      "title": "Country",
+      "title": "Country or market",
       "type": "string"
     },
     "currency": {
       "default": "",
-      "description": "Only keep prices in this currency.",
+      "description": "Only keep records in this currency. Applied by Open Prices and checked for PrijsProfeet and Grocery Charts price records.",
       "editor": "select",
       "enum": [
         "",
@@ -122,35 +128,73 @@
       ],
       "prefill": "",
       "sectionCaption": "Filters",
-      "sectionDescription": "All filters are applied by the Open Prices API before records are collected.",
+      "sectionDescription": "Filters apply to the source and mode that support them; unsupported filters are ignored for other sources.",
       "title": "Currency",
       "type": "string"
     },
     "dateFrom": {
-      "description": "Only keep price reports dated on or after this day (YYYY-MM-DD).",
+      "description": "Only keep records dated on or after this day (YYYY-MM-DD). Applied to Open Prices price dates and PrijsProfeet observation dates.",
       "editor": "textfield",
-      "title": "Price date from",
+      "title": "Date from",
       "type": "string"
     },
     "dateTo": {
-      "description": "Only keep price reports dated on or before this day (YYYY-MM-DD).",
+      "description": "Only keep records dated on or before this day (YYYY-MM-DD). Applied to Open Prices price dates and PrijsProfeet observation dates.",
       "editor": "textfield",
-      "title": "Price date to",
+      "title": "Date to",
       "type": "string"
     },
     "discountedOnly": {
       "default": false,
-      "description": "Only keep reports marked as a promotion or discount.",
+      "description": "Keep only discounted Open Prices reports or promotional PrijsProfeet offers.",
       "prefill": false,
-      "title": "Discounted prices only",
+      "title": "Discounted or promotional records only",
       "type": "boolean"
     },
     "excludeDuplicates": {
       "default": false,
-      "description": "Skip price reports the Open Prices community has flagged as duplicates.",
+      "description": "Skip Open Prices reports the community flagged as duplicates.",
       "prefill": false,
       "title": "Exclude duplicate reports",
       "type": "boolean"
+    },
+    "groceryCategory": {
+      "default": "",
+      "description": "Category filter for source=groceryCharts in search, byCategory and latest modes.",
+      "editor": "select",
+      "enum": [
+        "",
+        "alcohol",
+        "beef",
+        "bread-grains",
+        "dairy",
+        "deli-fish",
+        "drinks",
+        "eggs",
+        "fruit",
+        "pantry",
+        "pork",
+        "poultry",
+        "vegetables"
+      ],
+      "enumTitles": [
+        "All categories",
+        "Alcohol",
+        "Beef",
+        "Bread and grains",
+        "Dairy",
+        "Deli and fish",
+        "Drinks",
+        "Eggs",
+        "Fruit",
+        "Pantry",
+        "Pork",
+        "Poultry",
+        "Vegetables"
+      ],
+      "prefill": "",
+      "title": "Grocery category (Grocery Charts)",
+      "type": "string"
     },
     "kind": {
       "default": "all",
@@ -167,71 +211,91 @@
         "Consumption / receipt prices"
       ],
       "prefill": "all",
-      "title": "Price kind",
+      "title": "Open Prices price kind",
       "type": "string"
     },
     "label": {
-      "description": "Filter products by label, e.g. 'organic', 'vegan', 'gluten-free'. Works with search, brand and category modes.",
+      "description": "Product label for Open Prices and the Open Food Facts family (e.g. organic, vegan, gluten-free), or a dietary tag for PrijsProfeet.",
       "editor": "textfield",
-      "title": "Label or certification",
+      "title": "Label, certification or dietary tag",
       "type": "string"
     },
     "latitude": {
-      "description": "Center latitude for a nearby price search. Use with longitude and radiusKm.",
+      "description": "Center latitude for an Open Prices nearby search. Use with longitude and radiusKm.",
       "maximum": 90,
       "minimum": -90,
       "title": "Latitude (nearby search)",
       "type": "number"
     },
     "locationId": {
-      "description": "Open Prices internal location ID for mode=byLocation (the number in a prices.openfoodfacts.org/locations/ URL).",
+      "description": "Open Prices internal location ID for Open Prices mode=byLocation.",
+      "maximum": 9007199254740991,
       "minimum": 1,
       "title": "Open Prices location ID",
       "type": "integer"
     },
     "locationName": {
-      "description": "Store or chain name for mode=byLocation, e.g. 'Carrefour', 'Tesco', 'Whole Foods'.",
+      "description": "Store or chain name for Open Prices mode=byLocation, such as Carrefour or Tesco.",
       "editor": "textfield",
       "title": "Store name",
       "type": "string"
     },
     "locationOsmId": {
-      "description": "OpenStreetMap node/way/relation ID of a store for mode=byLocation.",
+      "description": "OpenStreetMap node, way or relation ID of a store for Open Prices mode=byLocation.",
+      "maximum": 9007199254740991,
       "minimum": 1,
       "title": "OpenStreetMap location ID",
       "type": "integer"
     },
     "longitude": {
-      "description": "Center longitude for a nearby price search. Use with latitude and radiusKm.",
+      "description": "Center longitude for an Open Prices nearby search. Use with latitude and radiusKm.",
       "maximum": 180,
       "minimum": -180,
       "title": "Longitude (nearby search)",
       "type": "number"
     },
+    "matchMode": {
+      "default": "best",
+      "description": "How UPCItemDB search matches your keywords (source=upcItemDb).",
+      "editor": "select",
+      "enum": [
+        "best",
+        "strict"
+      ],
+      "enumTitles": [
+        "Best match (close matches allowed)",
+        "Strict (every keyword must match)"
+      ],
+      "prefill": "best",
+      "title": "UPCItemDB search match",
+      "type": "string"
+    },
     "maxItems": {
       "default": 20,
-      "description": "Hard cap on emitted price records. Large values page through the API; the whole database holds about 350,000 reports.",
+      "description": "Hard cap on emitted records. Large Open Prices runs page through the API; sources stop at their own coverage or quota.",
       "maximum": 50000,
       "minimum": 1,
       "prefill": 20,
-      "title": "Max price records",
+      "title": "Max records",
       "type": "integer"
     },
     "maxPrice": {
-      "description": "Drop price reports above this value.",
+      "description": "Drop price records above this value (Open Prices, PrijsProfeet and Grocery Charts).",
+      "maximum": 1000000000,
       "minimum": 0,
       "title": "Maximum price",
       "type": "number"
     },
     "minPrice": {
-      "description": "Drop price reports below this value.",
+      "description": "Drop price records below this value (Open Prices, PrijsProfeet and Grocery Charts).",
+      "maximum": 1000000000,
       "minimum": 0,
       "title": "Minimum price",
       "type": "number"
     },
     "mode": {
       "default": "search",
-      "description": "Which Open Prices view to collect.",
+      "description": "What to collect. Shared mode names: search, byBarcode, byLocation, byCountry, byBrand, byCategory, latest. Some sources expose only a subset; legacy mode=lookup (UPCItemDB) is accepted as byBarcode.",
       "editor": "select",
       "enum": [
         "search",
@@ -240,26 +304,56 @@
         "byCountry",
         "byBrand",
         "byCategory",
-        "latest"
+        "latest",
+        "lookup"
       ],
       "enumTitles": [
-        "Search by product name",
-        "Look up barcodes",
+        "Search by keywords",
+        "Look up barcodes or ISBNs",
         "Prices at a store or nearby",
-        "Prices in a country",
-        "Prices for a brand",
-        "Prices in a category",
-        "Latest price reports"
+        "Prices or products in a country",
+        "Browse or filter by brand",
+        "Browse or filter by category",
+        "Latest reports or average price series",
+        "Look up barcodes (legacy UPCItemDB alias)"
       ],
       "prefill": "search",
-      "sectionCaption": "What to scrape",
-      "sectionDescription": "Pick one mode, then fill the fields it uses. Other fields are ignored for that mode.",
       "title": "Mode",
+      "type": "string"
+    },
+    "model": {
+      "description": "Model number filter for UPCItemDB search, such as MG5A2LL.",
+      "editor": "textfield",
+      "title": "UPCItemDB model number",
+      "type": "string"
+    },
+    "nutriscoreGrade": {
+      "default": "",
+      "description": "Keep Open Food Facts family search results with this Nutri-Score grade (A to E).",
+      "editor": "select",
+      "enum": [
+        "",
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "enumTitles": [
+        "Any Nutri-Score",
+        "A - Best",
+        "B",
+        "C",
+        "D",
+        "E - Worst"
+      ],
+      "prefill": "",
+      "title": "Nutri-Score grade (Open Food Facts family)",
       "type": "string"
     },
     "priceType": {
       "default": "all",
-      "description": "Product prices have a barcode and product data; category prices are store-level category observations.",
+      "description": "Open Prices product prices have a barcode and product data; category prices are store-level category observations.",
       "editor": "select",
       "enum": [
         "all",
@@ -272,26 +366,218 @@
         "Category prices"
       ],
       "prefill": "all",
-      "title": "Price record type",
+      "title": "Open Prices record type",
+      "type": "string"
+    },
+    "promoCategory": {
+      "default": "",
+      "description": "Supermarket category filter for source=prijsProfeet in search, byCategory and latest modes.",
+      "editor": "select",
+      "enum": [
+        "",
+        "groente-fruit",
+        "zuivel-eieren",
+        "vega",
+        "kaas",
+        "vlees",
+        "vis",
+        "brood-bakkerij",
+        "maaltijden",
+        "ontbijt",
+        "pasta-rijst-wereldkeuken",
+        "soepen-conserven-sauzen",
+        "kruiden-specerijen",
+        "snoep-koek-chips",
+        "frisdrank",
+        "koffie-thee",
+        "bier-wijn-sterke-drank",
+        "bier",
+        "wijn",
+        "sterke-drank",
+        "diepvries",
+        "huisdier",
+        "huishouden",
+        "baby-kind",
+        "huidverzorging",
+        "haarverzorging",
+        "deodorant",
+        "mondverzorging",
+        "gezondheid",
+        "drogisterij",
+        "overig"
+      ],
+      "enumTitles": [
+        "All categories",
+        "Groente & Fruit",
+        "Zuivel & Eieren",
+        "Vega & Plantaardig",
+        "Kaas & Vleeswaren",
+        "Vlees & Gevogelte",
+        "Vis & Zeevruchten",
+        "Brood & Bakkerij",
+        "Verse maaltijden",
+        "Ontbijt & Beleg",
+        "Pasta, Rijst & Wereldkeuken",
+        "Soepen, Conserven & Sauzen",
+        "Kruiden & Specerijen",
+        "Snoep, Koek & Chips",
+        "Frisdrank & Sappen",
+        "Koffie & Thee",
+        "Bier, Wijn & Dranken",
+        "Bier",
+        "Wijn",
+        "Sterke drank & Aperitieven",
+        "Diepvries",
+        "Huisdieren",
+        "Huishouden",
+        "Baby & Kind",
+        "Huidverzorging",
+        "Haarverzorging",
+        "Deodorant",
+        "Mondverzorging",
+        "Gezondheid & Vitamines",
+        "Drogisterij overig",
+        "Overig"
+      ],
+      "prefill": "",
+      "title": "Promotion category (PrijsProfeet)",
+      "type": "string"
+    },
+    "promotionStatus": {
+      "default": "all",
+      "description": "Keep supermarket promotions with this status for source=prijsProfeet.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "active",
+        "upcoming",
+        "expired"
+      ],
+      "enumTitles": [
+        "All statuses",
+        "Active",
+        "Upcoming",
+        "Expired"
+      ],
+      "prefill": "all",
+      "title": "Promotion status (PrijsProfeet)",
+      "type": "string"
+    },
+    "promotionType": {
+      "default": "all",
+      "description": "Keep supermarket promotions with this promotion type for source=prijsProfeet.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "percentage",
+        "multi_buy",
+        "one_plus_one",
+        "volume",
+        "limited",
+        "starting"
+      ],
+      "enumTitles": [
+        "All promotion types",
+        "Percentage discount",
+        "Multi-buy",
+        "One plus one",
+        "Volume deal",
+        "Limited offer",
+        "Starting price"
+      ],
+      "prefill": "all",
+      "title": "Promotion type (PrijsProfeet)",
       "type": "string"
     },
     "radiusKm": {
-      "description": "Search radius for a nearby price search. Use with latitude and longitude.",
+      "description": "Search radius for an Open Prices nearby search. Use with latitude and longitude.",
       "maximum": 1000,
       "minimum": 0,
       "title": "Radius in kilometers",
       "type": "number"
     },
+    "retailer": {
+      "default": "",
+      "description": "Retail chain filter for source=prijsProfeet. Pick a chain from the selected NL or BE market.",
+      "editor": "select",
+      "enum": [
+        "",
+        "albert_heijn",
+        "jumbo",
+        "aldi",
+        "lidl",
+        "ekoplaza",
+        "plus",
+        "poiesz",
+        "spar",
+        "nettorama",
+        "coop",
+        "gewoon_coop",
+        "mcd",
+        "boons_markt",
+        "dagwinkel",
+        "amazing_oriental",
+        "dekamarkt",
+        "hoogvliet",
+        "vomar",
+        "dirk",
+        "delhaize",
+        "albert_heijn_be",
+        "colruyt",
+        "bioplanet",
+        "spar_be",
+        "intermarche",
+        "carrefour",
+        "aldi_be",
+        "lidl_be",
+        "jumbo_be"
+      ],
+      "enumTitles": [
+        "All retailers",
+        "Albert Heijn (NL)",
+        "Jumbo (NL)",
+        "Aldi (NL)",
+        "Lidl (NL)",
+        "Ekoplaza (NL)",
+        "PLUS (NL)",
+        "Poiesz (NL)",
+        "SPAR (NL)",
+        "Nettorama (NL)",
+        "Coop (NL)",
+        "Gewoon Coop (NL)",
+        "MCD (NL)",
+        "Boon's Markt (NL)",
+        "Dagwinkel (NL)",
+        "Amazing Oriental (NL)",
+        "DekaMarkt (NL)",
+        "Hoogvliet (NL)",
+        "Vomar (NL)",
+        "Dirk (NL)",
+        "Delhaize (BE)",
+        "Albert Heijn (BE)",
+        "Colruyt (BE)",
+        "Bio-Planet (BE)",
+        "SPAR (BE)",
+        "Intermarché (BE)",
+        "Carrefour (BE)",
+        "Aldi (BE)",
+        "Lidl (BE)",
+        "Jumbo (BE)"
+      ],
+      "prefill": "",
+      "title": "Retailer (PrijsProfeet)",
+      "type": "string"
+    },
     "searchQuery": {
-      "description": "Product name or keywords for mode=search, e.g. 'nutella', 'olive oil', 'oat milk'.",
+      "description": "Keywords for search modes: Open Prices, UPCItemDB, the Open Food Facts family, Open Library, PrijsProfeet and Grocery Charts.",
       "editor": "textfield",
       "prefill": "nutella",
-      "title": "Product name or keywords",
+      "title": "Search query or product name",
       "type": "string"
     },
     "sortBy": {
       "default": "newest",
-      "description": "Order of collected price reports.",
+      "description": "Order of collected records for Open Prices, PrijsProfeet and Grocery Charts.",
       "editor": "select",
       "enum": [
         "newest",
@@ -300,14 +586,49 @@
         "priceHighToLow"
       ],
       "enumTitles": [
-        "Newest added first",
-        "Oldest added first",
+        "Newest first",
+        "Oldest first",
         "Price: low to high",
         "Price: high to low"
       ],
       "prefill": "newest",
       "sectionCaption": "Output",
+      "sectionDescription": "Control the result order and the hard record cap.",
       "title": "Sort",
+      "type": "string"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Which public database or price source to query. Choose auto to detect Open Beauty Facts, Open Pet Food Facts, Open Products Facts, Open Library or UPCItemDB from pasted URLs (otherwise Open Prices). Each record carries a `source` field with the chosen source id.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "openPrices",
+        "upcItemDb",
+        "openFoodFacts",
+        "openBeautyFacts",
+        "openPetFoodFacts",
+        "openProductsFacts",
+        "openLibrary",
+        "prijsProfeet",
+        "groceryCharts"
+      ],
+      "enumTitles": [
+        "Auto-detect from URL (defaults to Open Prices)",
+        "Open Food Facts Open Prices",
+        "UPCItemDB barcode lookup",
+        "Open Food Facts product catalog",
+        "Open Beauty Facts product catalog",
+        "Open Pet Food Facts product catalog",
+        "Open Products Facts product catalog",
+        "Open Library (ISBN / books)",
+        "PrijsProfeet supermarket promotions (NL/BE)",
+        "Grocery Charts US average prices"
+      ],
+      "prefill": "auto",
+      "sectionCaption": "Data source and mode",
+      "sectionDescription": "Pick the source first, then the mode. Mode names are shared where their meaning is the same; each source supports a subset shown in the readme.",
+      "title": "Data source",
       "type": "string"
     },
     "storeType": {
@@ -325,7 +646,13 @@
         "Online stores"
       ],
       "prefill": "all",
-      "title": "Store type",
+      "title": "Open Prices store type",
+      "type": "string"
+    },
+    "titleFilter": {
+      "description": "Keyword that must appear in the product title for UPCItemDB search, such as 64gb or 2 pack.",
+      "editor": "textfield",
+      "title": "UPCItemDB title keyword",
       "type": "string"
     }
   },
@@ -333,6 +660,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Open Food Facts Grocery Price Tracker Input",
+  "title": "Open Food Facts Grocery Prices & UPC Barcode Lookup Input",
   "type": "object"
 }
