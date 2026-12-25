@@ -1,5 +1,5 @@
 {
-  "description": "Browse TrailerTrader (trailertrader.com) by category, trailer type and filters. No login or API key required.",
+  "description": "Search new and used trailers, trucks and RVs across Trailer Trader, TruckPaper, RV Trader, Equipment Trader, Commercial Truck Trader, RVUSA and Camping World. No login or API key required.",
   "properties": {
     "availability": {
       "default": "any",
@@ -45,7 +45,7 @@
     },
     "category": {
       "default": "enclosed-trailers-for-sale",
-      "description": "Trailer category or broad trailer type to browse. The list includes every live TrailerTrader category plus the older slugs from this actor's previous version.",
+      "description": "Trailer category or broad trailer type (Trailer Trader taxonomy; mapped to TruckPaper where an equivalent exists). The list includes every live TrailerTrader category plus the legacy slugs from this actor's previous version.",
       "editor": "select",
       "enum": [
         "custom",
@@ -148,6 +148,7 @@
         "New general trailers (legacy alias)"
       ],
       "prefill": "enclosed-trailers-for-sale",
+      "sectionCaption": "Category and filters",
       "title": "Category",
       "type": "string"
     },
@@ -305,7 +306,7 @@
       "type": "string"
     },
     "customCategory": {
-      "description": "Exact TrailerTrader category slug or label that is not in the list (e.g. 'atv-trailers-for-sale'). Takes priority over Category. An unknown value stops the run instead of silently scraping the wrong inventory.",
+      "description": "Exact category slug, label, numeric ID or category URL not in the list. Works for TrailerTrader, TruckPaper (e.g. 'cargo-slash-enclosed-trailers/612') and Trader sites. Takes priority over Category. An unknown value stops the run instead of silently scraping the wrong inventory.",
       "editor": "textfield",
       "title": "Custom category",
       "type": "string"
@@ -320,9 +321,35 @@
       "title": "Radius (miles)",
       "type": "integer"
     },
+    "fuelType": {
+      "default": "any",
+      "description": "Only return listings with this fuel type (RV Trader, RVUSA, Commercial Truck Trader / Equipment Trader where published). Non-motorized matches towable RVs.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "Gasoline",
+        "Diesel",
+        "Natural Gas",
+        "Flex Fuel",
+        "Hybrid Electric",
+        "Non-motorized"
+      ],
+      "enumTitles": [
+        "Any fuel type",
+        "Gasoline",
+        "Diesel",
+        "Natural gas",
+        "Flex fuel",
+        "Hybrid electric",
+        "Non-motorized (towable)"
+      ],
+      "prefill": "any",
+      "title": "Fuel type",
+      "type": "string"
+    },
     "includeDetails": {
       "default": false,
-      "description": "Visit each listing's detail record to add VIN, full description, complete photo gallery, spec sheet and dealer contact/address. Slower and uses more requests.",
+      "description": "Visit each listing's detail record where the source offers one to add VIN, full description, complete photo gallery, spec sheet and dealer contact/address. Slower and uses more requests. RVUSA always reads details to return full specs.",
       "editor": "checkbox",
       "prefill": false,
       "sectionCaption": "Output and limits",
@@ -330,15 +357,15 @@
       "type": "boolean"
     },
     "keyword": {
-      "description": "Search words matched against the listing text, e.g. 'gooseneck' or 'enclosed cargo'.",
+      "description": "Search words matched against listing title/model/make/description, e.g. 'gooseneck', 'Jayco Eagle', 'sleepers'.",
       "editor": "textfield",
-      "sectionCaption": "Filters",
+      "sectionCaption": "Shared filters",
       "title": "Keyword",
       "type": "string"
     },
     "listingIds": {
       "default": [],
-      "description": "Numeric TrailerTrader listing IDs or full listing URLs. Listing URLs that only carry the identifier are resolved automatically.",
+      "description": "Numeric listing IDs or full listing URLs from any supported source. Full URLs are preferred for RVUSA and Trader sites; TruckPaper and TrailerTrader also accept numeric IDs.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -348,21 +375,22 @@
       "type": "array"
     },
     "manufacturer": {
-      "description": "One or more manufacturers separated by commas or semicolons, e.g. 'Sure-Trac, Load Trail'. Matching is case-insensitive.",
+      "description": "One or more manufacturers/makes separated by commas or semicolons, e.g. 'Sure-Trac, Load Trail', 'Forest River', 'Freightliner'. Matching is case-insensitive. Single make is sent server-side where supported; aliases 'make' are mapped in code.",
       "editor": "textfield",
-      "title": "Manufacturer",
+      "title": "Manufacturer / make",
       "type": "string"
     },
     "maxGvwr": {
       "description": "Only return listings with a GVWR at or below this value.",
       "editor": "number",
+      "maximum": 1000000000,
       "minimum": 0,
       "title": "Max GVWR (lb)",
       "type": "number"
     },
     "maxItems": {
       "default": 20,
-      "description": "Hard cap on the number of listings to return. TrailerTrader caps any single query at 10,000 rows.",
+      "description": "Hard cap on the number of listings to return across all sources and URLs. Some sources cap a single query window; split by category/year/price for deeper pulls.",
       "editor": "number",
       "maximum": 10000,
       "minimum": 1,
@@ -381,16 +409,26 @@
     "maxPayloadCapacity": {
       "description": "Only return listings with a payload capacity at or below this value.",
       "editor": "number",
+      "maximum": 100000000,
       "minimum": 0,
       "title": "Max payload capacity (lb)",
       "type": "number"
     },
     "maxPrice": {
-      "description": "Only return listings at or below this asking price.",
+      "description": "Only return listings at or below this asking price (USD).",
       "editor": "number",
+      "maximum": 100000000,
       "minimum": 0,
       "title": "Max price (USD)",
       "type": "number"
+    },
+    "maxSleeps": {
+      "description": "Only return RVs that sleep at most this many people (TrailerTrader fetches details to check this).",
+      "editor": "number",
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Max sleeps",
+      "type": "integer"
     },
     "maxYear": {
       "description": "Only return listings whose model year is at or below this value.",
@@ -403,6 +441,7 @@
     "minGvwr": {
       "description": "Only return listings with a GVWR at or above this value.",
       "editor": "number",
+      "maximum": 1000000000,
       "minimum": 0,
       "title": "Min GVWR (lb)",
       "type": "number"
@@ -418,16 +457,26 @@
     "minPayloadCapacity": {
       "description": "Only return listings with a payload capacity at or above this value.",
       "editor": "number",
+      "maximum": 100000000,
       "minimum": 0,
       "title": "Min payload capacity (lb)",
       "type": "number"
     },
     "minPrice": {
-      "description": "Only return listings at or above this asking price.",
+      "description": "Only return listings at or above this asking price (USD).",
       "editor": "number",
+      "maximum": 100000000,
       "minimum": 0,
       "title": "Min price (USD)",
       "type": "number"
+    },
+    "minSleeps": {
+      "description": "Only return RVs that sleep at least this many people (legacy input alias sleepingCapacity maps here; TrailerTrader fetches details to check this).",
+      "editor": "number",
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Min sleeps",
+      "type": "integer"
     },
     "minYear": {
       "description": "Only return listings whose model year is at or above this value.",
@@ -439,7 +488,7 @@
     },
     "mode": {
       "default": "browse",
-      "description": "Browse trailer listings with filters, paste one or more TrailerTrader search/category URLs, or open specific listing IDs/URLs.",
+      "description": "Browse listings by category and filters, paste one or more search/category/listing URLs from any supported source, or open specific listing IDs/URLs.",
       "editor": "select",
       "enum": [
         "browse",
@@ -452,8 +501,45 @@
         "Listing IDs or listing URLs"
       ],
       "prefill": "browse",
-      "sectionCaption": "What to scrape",
       "title": "What to collect",
+      "type": "string"
+    },
+    "model": {
+      "description": "Model name or keyword, e.g. 'Eagle 355MBQS', 'Redhawk', 'Cascadia'. Matches all words against the listing's model/title.",
+      "editor": "textfield",
+      "title": "Model",
+      "type": "string"
+    },
+    "monthlyPaymentMax": {
+      "description": "Only return Camping World RVs with an estimated monthly financing payment at or below this amount (USD).",
+      "editor": "number",
+      "maximum": 1000000,
+      "minimum": 0,
+      "title": "Max estimated monthly payment (USD)",
+      "type": "integer"
+    },
+    "numSlides": {
+      "default": "any",
+      "description": "Only return RVs with this exact number of slide-outs (legacy input alias slides maps here; TrailerTrader fetches details to check this).",
+      "editor": "select",
+      "enum": [
+        "any",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "enumTitles": [
+        "Any slide-outs",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "prefill": "any",
+      "title": "Slide-outs",
       "type": "string"
     },
     "onSale": {
@@ -488,40 +574,181 @@
       "title": "Pull type",
       "type": "string"
     },
+    "radiusMiles": {
+      "default": "nationwide",
+      "description": "Distance around ZIP / postal code for RV Trader searches. Defaults to nationwide when no ZIP is set.",
+      "editor": "select",
+      "enum": [
+        "100",
+        "150",
+        "250",
+        "500",
+        "1000",
+        "nationwide"
+      ],
+      "enumTitles": [
+        "100 miles",
+        "150 miles",
+        "250 miles",
+        "500 miles",
+        "1000 miles",
+        "Nationwide"
+      ],
+      "prefill": "nationwide",
+      "title": "Search radius (miles)",
+      "type": "string"
+    },
+    "rvType": {
+      "default": "any",
+      "description": "RV category filter for RV Trader, RVUSA and Camping World (each site taxonomy is mapped from this list). Leave Any for all RV types.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "Class A",
+        "Class B",
+        "Class C",
+        "Travel Trailer",
+        "Fifth Wheel",
+        "Toy Hauler",
+        "Diesel Pusher",
+        "Destination Trailer",
+        "Super C",
+        "Pop Up Camper",
+        "Truck Camper",
+        "Class B Plus",
+        "Park Model",
+        "Conversion Van",
+        "Expandable Trailer",
+        "Bus Conversion",
+        "Teardrop Trailer",
+        "Tow Dolly",
+        "Fish House",
+        "Small Camper"
+      ],
+      "enumTitles": [
+        "Any RV type",
+        "Class A",
+        "Class B",
+        "Class C",
+        "Travel Trailer",
+        "Fifth Wheel",
+        "Toy Hauler",
+        "Diesel Pusher",
+        "Destination Trailer",
+        "Super C",
+        "Pop Up Camper",
+        "Truck Camper",
+        "Class B Plus",
+        "Park Model",
+        "Conversion Van",
+        "Expandable Trailer",
+        "Bus Conversion",
+        "Teardrop Trailer",
+        "Tow Dolly",
+        "Fish House",
+        "Small Camper"
+      ],
+      "prefill": "any",
+      "title": "RV type / class",
+      "type": "string"
+    },
     "searchUrls": {
       "default": [],
-      "description": "TrailerTrader search/category pages to scrape, including pages with filters such as ?condition=used&page=2, or listing URLs. Each URL is paged and filtered; overlapping listings are returned once.",
+      "description": "Search/category/listing pages from Trailer Trader, TruckPaper, RV Trader, Equipment Trader, Commercial Truck Trader, RVUSA or Camping World. The source is auto-detected from each URL host; mixed-source lists are grouped and share Max items. Each URL is paged and overlapping listings are returned once.",
       "editor": "stringList",
       "items": {
         "type": "string"
       },
       "prefill": [],
-      "title": "Search or category URLs (mode=bySearchUrls)",
+      "title": "Search, category or listing URLs (mode=bySearchUrls)",
       "type": "array"
+    },
+    "sellerType": {
+      "default": "any",
+      "description": "Only return Dealer or Private-seller listings where the source publishes seller type (RV Trader, Trailer Trader).",
+      "editor": "select",
+      "enum": [
+        "any",
+        "Dealer",
+        "Private"
+      ],
+      "enumTitles": [
+        "Any seller type",
+        "Dealer",
+        "Private seller"
+      ],
+      "prefill": "any",
+      "title": "Seller type",
+      "type": "string"
     },
     "sort": {
       "default": "newest",
-      "description": "Order of the results. Newest is the site's own default.",
+      "description": "Order of the results. Newest is the default; every source supports these orders (server-side where available, otherwise sorted client-side).",
       "editor": "select",
       "enum": [
         "newest",
         "priceLowToHigh",
         "priceHighToLow",
-        "mostImages"
+        "mostImages",
+        "yearLowToHigh",
+        "yearHighToLow",
+        "lengthLowToHigh",
+        "lengthHighToLow",
+        "brandAToZ",
+        "brandZToA",
+        "dryWeightLowToHigh",
+        "dryWeightHighToLow"
       ],
       "enumTitles": [
         "Newest first",
         "Price: low to high",
         "Price: high to low",
-        "Most photos first"
+        "Most photos first",
+        "Year: oldest to newest",
+        "Year: newest to oldest",
+        "Length: shortest to longest",
+        "Length: longest to shortest",
+        "Brand: A to Z",
+        "Brand: Z to A",
+        "Dry weight: low to high",
+        "Dry weight: high to low"
       ],
       "prefill": "newest",
       "title": "Sort order",
       "type": "string"
     },
+    "source": {
+      "default": "auto",
+      "description": "Marketplace to scrape. Auto detects the source from pasted URLs or legacy source-specific inputs and otherwise uses Trailer Trader.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "trailerTrader",
+        "truckPaper",
+        "rvTrader",
+        "equipmentTrader",
+        "commercialTruckTrader",
+        "rvUsa",
+        "campingWorld"
+      ],
+      "enumTitles": [
+        "Auto-detect from URLs or filters",
+        "Trailer Trader",
+        "TruckPaper",
+        "RV Trader",
+        "Equipment Trader",
+        "Commercial Truck Trader",
+        "RVUSA",
+        "Camping World"
+      ],
+      "prefill": "auto",
+      "sectionCaption": "Source and mode",
+      "title": "Source",
+      "type": "string"
+    },
     "state": {
       "default": "any",
-      "description": "Only return listings located in this US state. City searches use the same state to disambiguate the city name.",
+      "description": "Only return listings located in this US state or Canadian province. City searches use the same state to disambiguate the city name.",
       "editor": "select",
       "enum": [
         "any",
@@ -575,7 +802,17 @@
         "Washington",
         "West Virginia",
         "Wisconsin",
-        "Wyoming"
+        "Wyoming",
+        "Alberta",
+        "British Columbia",
+        "Manitoba",
+        "New Brunswick",
+        "Newfoundland and Labrador",
+        "Nova Scotia",
+        "Ontario",
+        "Prince Edward Island",
+        "Quebec",
+        "Saskatchewan"
       ],
       "enumTitles": [
         "Any state",
@@ -629,15 +866,31 @@
         "Washington",
         "West Virginia",
         "Wisconsin",
-        "Wyoming"
+        "Wyoming",
+        "Alberta",
+        "British Columbia",
+        "Manitoba",
+        "New Brunswick",
+        "Newfoundland and Labrador",
+        "Nova Scotia",
+        "Ontario",
+        "Prince Edward Island",
+        "Quebec",
+        "Saskatchewan"
       ],
       "prefill": "any",
       "title": "US state",
+      "type": "string"
+    },
+    "zipCode": {
+      "description": "Search around this ZIP code (RV Trader; used together with Radius (miles)). Leave blank for nationwide results.",
+      "editor": "textfield",
+      "title": "ZIP / postal code",
       "type": "string"
     }
   },
   "required": [],
   "schemaVersion": 1,
-  "title": "Trailer Trader Scraper Input",
+  "title": "Multi-Source Trailer, Truck & RV Listings Scraper Input",
   "type": "object"
 }

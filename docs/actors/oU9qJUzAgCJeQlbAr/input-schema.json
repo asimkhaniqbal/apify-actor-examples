@@ -1,9 +1,8 @@
 {
-  "description": "Search digitized historical newspapers and texts on Internet Archive: item metadata, page-level OCR full-text matches, or per-page browsing.",
+  "description": "Search historical newspapers, OCR page text and archive collections across Internet Archive, DigitalNZ Papers Past, Nebraska Newspapers, Europeana and Canadiana.",
   "properties": {
     "collection": {
-      "default": "newspapers",
-      "description": "Restrict results to one archive.org collection. Newspapers is the historical-newspaper collection; All searches every text collection.",
+      "description": "Restrict results to a collection type where the source has one. Archive.org maps to its collection slugs (default newspapers); DigitalNZ to its category; Nebraska filters its newspaper corpus; Canadiana to its newspaper/periodical collections; Europeana to its newspaper/text facets. Expanded sources default to all collections when omitted.",
       "editor": "select",
       "enum": [
         "",
@@ -13,9 +12,9 @@
         "americana"
       ],
       "enumTitles": [
-        "All text collections",
+        "All / any collection",
         "Newspapers",
-        "Magazines",
+        "Magazines & journals",
         "Books",
         "Americana"
       ],
@@ -23,8 +22,14 @@
       "title": "Collection",
       "type": "string"
     },
+    "collectionSlug": {
+      "description": "Optional free-form override for power users: an archive.org collection slug (e.g. `gutenbergbooks`, `prelinger`), a DigitalNZ category, a Canadiana collection code (`news`, `per`, `monog`), an Europeana collection.",
+      "editor": "textfield",
+      "title": "Custom collection slug or category",
+      "type": "string"
+    },
     "endYear": {
-      "description": "Latest publication year to include. Values are swapped if startYear is later.",
+      "description": "Latest publication year. Values are swapped if startYear is later.",
       "maximum": 2026,
       "minimum": 1700,
       "prefill": 1920,
@@ -32,30 +37,30 @@
       "type": "integer"
     },
     "identifiers": {
-      "description": "Archive.org item IDs or details/download URLs, e.g. `bostonamerican19110320` or `https://archive.org/details/bostonamerican19110320`. Required by `pages` and `byIdentifiers`; optional scoping filter for `pageSearch`.",
+      "description": "Item IDs or pasted URLs. Archive.org IDs/details URLs for archive; DigitalNZ record IDs/URLs; Nebraska page URLs/LCCNs; Europeana item IDs/URLs; Canadiana view URLs/IDs.",
       "editor": "stringList",
       "items": {
         "type": "string"
       },
-      "title": "Item identifiers or URLs (mode=pages/byIdentifiers)",
+      "title": "Identifiers or URLs (mode=pages/byIdentifiers)",
       "type": "array"
     },
     "includeItemDetails": {
       "default": false,
-      "description": "Add PDF/OCR-text download links and extra metadata. Fetches the archive.org metadata API once per item (`search`, `newspapers`, `byIdentifiers`, `pageSearch`).",
+      "description": "Add optional detail-page data: archive.org files/PDF/OCR links and page availability; DigitalNZ detail fields; Nebraska page image metadata and thumbnail URL; Europeana detail record fields. Extra requests per record.",
       "prefill": false,
-      "title": "Include file links and item details",
+      "title": "Include extra record details",
       "type": "boolean"
     },
     "includeOcrText": {
       "default": true,
-      "description": "Add each page's OCR text and word count in `pages` mode. Turn off for a fast page index of images and labels only.",
+      "description": "Include page OCR text (truncated by ocrTextMaxChars) for archive pages, DigitalNZ page records and Nebraska newspaper pages. Turn off for a lighter index of metadata, snippets and links.",
       "prefill": true,
-      "title": "Include OCR text (mode=pages)",
+      "title": "Include OCR text",
       "type": "boolean"
     },
     "language": {
-      "description": "Restrict results to one language. Item search matches both the MARC code (eng) and the plain name.",
+      "description": "Restrict results to one language (names, MARC codes and ISO codes accepted). Archive.org uses MARC/name, DigitalNZ and Europeana use ISO-639-1, Nebraska uses the language name, Europeana and Canadiana use MARC codes.",
       "editor": "select",
       "enum": [
         "",
@@ -81,7 +86,53 @@
         "Hebrew",
         "Chinese",
         "Japanese",
-        "Portuguese"
+        "Portuguese",
+        "eng",
+        "fre",
+        "ger",
+        "spa",
+        "ita",
+        "nor",
+        "swe",
+        "pol",
+        "cze",
+        "fin",
+        "dan",
+        "dut",
+        "slo",
+        "hrv",
+        "slv",
+        "hun",
+        "rum",
+        "ukr",
+        "yid",
+        "heb",
+        "chi",
+        "jpn",
+        "por",
+        "en",
+        "fr",
+        "de",
+        "es",
+        "it",
+        "no",
+        "sv",
+        "pl",
+        "cs",
+        "fi",
+        "da",
+        "nl",
+        "sk",
+        "hr",
+        "sl",
+        "hu",
+        "ro",
+        "uk",
+        "yi",
+        "he",
+        "zh",
+        "ja",
+        "pt"
       ],
       "enumTitles": [
         "Any language",
@@ -107,28 +158,107 @@
         "Hebrew",
         "Chinese",
         "Japanese",
-        "Portuguese"
+        "Portuguese",
+        "English (eng)",
+        "French (fre)",
+        "German (ger)",
+        "Spanish (spa)",
+        "Italian (ita)",
+        "Norwegian (nor)",
+        "Swedish (swe)",
+        "Polish (pol)",
+        "Czech (cze)",
+        "Finnish (fin)",
+        "Danish (dan)",
+        "Dutch (dut)",
+        "Slovak (slo)",
+        "Croatian (hrv)",
+        "Slovenian (slv)",
+        "Hungarian (hun)",
+        "Romanian (rum)",
+        "Ukrainian (ukr)",
+        "Yiddish (yid)",
+        "Hebrew (heb)",
+        "Chinese (chi)",
+        "Japanese (jpn)",
+        "Portuguese (por)",
+        "English (en)",
+        "French (fr)",
+        "German (de)",
+        "Spanish (es)",
+        "Italian (it)",
+        "Norwegian (no)",
+        "Swedish (sv)",
+        "Polish (pl)",
+        "Czech (cs)",
+        "Finnish (fi)",
+        "Danish (da)",
+        "Dutch (nl)",
+        "Slovak (sk)",
+        "Croatian (hr)",
+        "Slovenian (sl)",
+        "Hungarian (hu)",
+        "Romanian (ro)",
+        "Ukrainian (uk)",
+        "Yiddish (yi)",
+        "Hebrew (he)",
+        "Chinese (zh)",
+        "Japanese (ja)",
+        "Portuguese (pt)"
       ],
       "title": "Language",
       "type": "string"
     },
     "lccn": {
-      "description": "Library of Congress Control Number of a newspaper title, e.g. `sn83045724` (without the `lccn:` prefix). Narrows item searches to that title.",
+      "description": "Library of Congress Control Number of a newspaper title, e.g. `sn83045724`. Used by archive and Nebraska sources.",
       "editor": "textfield",
-      "title": "Newspaper LCCN (mode=search/newspapers)",
+      "title": "Newspaper LCCN",
       "type": "string"
     },
     "maxItems": {
-      "description": "Maximum records to return: items, page hits, or pages depending on the mode. archive.org caps a single sorted item query and a page-text query at 10,000 results.",
+      "description": "Maximum records to return. Archive.org caps one query at 10,000 results; expanded sources page through their own result sets.",
       "maximum": 10000,
       "minimum": 1,
       "prefill": 2,
       "title": "Max records",
       "type": "integer"
     },
+    "mediaType": {
+      "description": "Archive.org media type filter for general catalog search (`source=archive`). Leave blank to search every archive.org media type; default behavior for existing newspaper inputs is `texts`.",
+      "editor": "select",
+      "enum": [
+        "",
+        "texts",
+        "audio",
+        "movies",
+        "software",
+        "image",
+        "etree",
+        "data",
+        "web",
+        "collection",
+        "account"
+      ],
+      "enumTitles": [
+        "All types",
+        "Texts / Books",
+        "Audio",
+        "Movies / Video",
+        "Software",
+        "Images",
+        "Live Music (etree)",
+        "Data / Datasets",
+        "Web Archives",
+        "Collections",
+        "Accounts"
+      ],
+      "prefill": "texts",
+      "title": "Media type (source=archive)",
+      "type": "string"
+    },
     "mode": {
       "default": "search",
-      "description": "What to fetch. `search` and `newspapers` return item records; `pageSearch` returns page-level OCR matches with snippets; `pages` returns every page of the given identifiers; `byIdentifiers` returns rich item metadata.",
+      "description": "What to fetch. `search` and `newspapers` return item records; `pageSearch` returns page-level OCR matches with snippets where the source supports OCR; `pages` returns every page of known archive identifiers; `byIdentifiers` resolves IDs or pasted URLs into records. Expanded sources map `search`/`newspapers`/`pageSearch` to their own search surface; `pages` is archive-only.",
       "editor": "select",
       "enum": [
         "search",
@@ -150,23 +280,22 @@
     },
     "ocrTextMaxChars": {
       "default": 800,
-      "description": "Truncation length for `ocrText` in `pages` mode. `wordCount` always counts the full page.",
+      "description": "Truncation length for `ocrText`. `wordCount` and snippets still use the full OCR text.",
       "maximum": 5000,
       "minimum": 100,
       "prefill": 800,
-      "title": "Max OCR characters per page (mode=pages)",
+      "title": "Max OCR characters per page",
       "type": "integer"
     },
     "searchQuery": {
-      "description": "Keywords or Lucene syntax (e.g. `baseball`, `\"labor strike\" AND railroad`). Used by `search`, `newspapers` and `pageSearch`.",
+      "description": "Keywords or archive query syntax, e.g. `baseball`, `\"labor strike\" AND railroad`, `title:baseball`. Used by `search`, `newspapers` and `pageSearch`. Leave blank to browse by filters where the source supports it.",
       "editor": "textfield",
       "prefill": "baseball",
       "title": "Search query",
       "type": "string"
     },
     "sortBy": {
-      "default": "relevance",
-      "description": "Result order for `search` and `newspapers`. `pageSearch` uses the full-text relevance ranking.",
+      "description": "Result order where the source supports it: archive.org all options, DigitalNZ date/title, Nebraska ascending date, Canadiana date. Legacy source values map to the same canonical order.",
       "editor": "select",
       "enum": [
         "relevance",
@@ -174,22 +303,58 @@
         "dateDesc",
         "downloadsDesc",
         "addedDesc",
-        "titleAsc"
+        "addedAsc",
+        "titleAsc",
+        "-downloads",
+        "-publicdate",
+        "publicdate",
+        "date asc",
+        "titleSorter asc"
       ],
       "enumTitles": [
         "Relevance",
         "Oldest publication date first",
         "Newest publication date first",
-        "Most downloaded",
-        "Recently added to archive.org",
-        "Title A-Z"
+        "Most downloaded (archive.org)",
+        "Most recently added (archive.org)",
+        "Oldest upload first (archive.org)",
+        "Title A-Z",
+        "Legacy: most downloaded first",
+        "Legacy: newest upload first",
+        "Legacy: oldest upload first",
+        "Legacy: date ascending",
+        "Legacy: title A-Z"
       ],
       "prefill": "relevance",
       "title": "Sort order",
       "type": "string"
     },
+    "source": {
+      "default": "auto",
+      "description": "Which public archive to query. `auto` detects archive.org, Papers Past/DigitalNZ, Nebraska, Europeana and Canadiana URLs and otherwise uses Internet Archive. Library of Congress (loc.gov) and Gallica are hard-blocked by Cloudflare in the cloud and are documented in the README.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "archive",
+        "digitalnz",
+        "nebraska",
+        "europeana",
+        "canadiana"
+      ],
+      "enumTitles": [
+        "Auto-detect from URLs (default: Internet Archive)",
+        "Internet Archive (archive.org)",
+        "DigitalNZ / Papers Past (New Zealand)",
+        "Nebraska Newspapers (Open ONI)",
+        "Europeana (European heritage catalog)",
+        "Canadiana (Library and Archives Canada)"
+      ],
+      "prefill": "auto",
+      "title": "Source",
+      "type": "string"
+    },
     "startYear": {
-      "description": "Earliest publication year to include.",
+      "description": "Earliest publication year. Set 1700 and endYear 2026 to search all years.",
       "maximum": 2026,
       "minimum": 1700,
       "prefill": 1910,
@@ -197,7 +362,7 @@
       "type": "integer"
     },
     "state": {
-      "description": "Filter by the item's geographic coverage (the place of publication recorded by the uploader). Items without coverage metadata are not matched.",
+      "description": "Filter archive.org items by recorded coverage/subject state, or Nebraska pages by state/place metadata. Items without coverage metadata are not matched by archive.org.",
       "editor": "select",
       "enum": [
         "",
@@ -317,6 +482,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Internet Archive Historical Newspaper Text Finder Input",
+  "title": "Historical Newspaper & Archive Finder Input",
   "type": "object"
 }
