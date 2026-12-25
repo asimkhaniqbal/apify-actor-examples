@@ -1,6 +1,6 @@
 # Business: MCP setup for Vexaloom Labs Actors
 
-5 Vexaloom Labs Actors list business as their main topic, across 4 websites. Each URL below loads a set of them into Apify's hosted MCP server.
+6 Vexaloom Labs Actors list business as their main topic, across 5 websites. Each URL below loads a set of them into Apify's hosted MCP server.
 
 [Back to the README](../README.md)
 
@@ -9,6 +9,7 @@
 | **Ahrefs** | [Ahrefs, SEMrush & SpyFu Domain Rating and Traffic Lookup](https://apify.com/vexaloom-labs/ahrefs-domain-rating-backlinks-and-traffic-lookup) | Returns source, recordType, type and 7 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://asimkhaniqbal.github.io/apify-actor-examples/actors/ahrefs-domain-rating-backlinks-and-traffic-lookup/) | `vexaloom-labs/ahrefs-domain-rating-backlinks-and-traffic-lookup` |
 | **DefiLlama** | [DefiLlama Protocol, Chain & Yield Data Extractor](https://apify.com/vexaloom-labs/defillama-protocol-chain-and-yield-data-extractor) | Returns Type, Name, Category and 11 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://asimkhaniqbal.github.io/apify-actor-examples/actors/defillama-protocol-chain-and-yield-data-extractor/) | `vexaloom-labs/defillama-protocol-chain-and-yield-data-extractor` |
 | **Google Maps** | [Google Maps Business Search & Reviews MCP Server](https://apify.com/vexaloom-labs/google-maps-business-search-and-reviews-mcp-server) | Returns recordType, name, description and 49 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://asimkhaniqbal.github.io/apify-actor-examples/actors/google-maps-business-search-and-reviews-mcp-server/) | `vexaloom-labs/google-maps-business-search-and-reviews-mcp-server` |
+| **Texas** | [Texas Professional & Occupational License Records Lookup](https://apify.com/vexaloom-labs/tdlr-occupational-license-records-for-texas-trades) | Returns source, licenseNumber, licenseType and 13 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://asimkhaniqbal.github.io/apify-actor-examples/actors/tdlr-occupational-license-records-for-texas-trades/) | `vexaloom-labs/tdlr-occupational-license-records-for-texas-trades` |
 | **WeddingWire** | [WeddingWire, The Knot, Easy Weddings & Zola Vendor Directory](https://apify.com/vexaloom-labs/weddingwire-vendor-directory-and-profile-scraper) | Returns source, name, category and 8 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://asimkhaniqbal.github.io/apify-actor-examples/actors/weddingwire-vendor-directory-and-profile-scraper/) | `vexaloom-labs/weddingwire-vendor-directory-and-profile-scraper` |
 | **Works on any site or none** | [Southeast Asia Jobs Scraper: 6 Job Boards & Salaries](https://apify.com/vexaloom-labs/jobstreet-southeast-asia-job-search-by-keyword) | Returns recordType, source, jobId and 17 more fields. $0.99 per 1,000 results on the Free plan. [docs](https://asimkhaniqbal.github.io/apify-actor-examples/actors/jobstreet-southeast-asia-job-search-by-keyword/) | `vexaloom-labs/jobstreet-southeast-asia-job-search-by-keyword` |
 
@@ -17,7 +18,7 @@
 Every Actor on this page:
 
 ```text
-https://mcp.apify.com?tools=vexaloom-labs/ahrefs-domain-rating-backlinks-and-traffic-lookup,vexaloom-labs/defillama-protocol-chain-and-yield-data-extractor,vexaloom-labs/google-maps-business-search-and-reviews-mcp-server,vexaloom-labs/weddingwire-vendor-directory-and-profile-scraper,vexaloom-labs/jobstreet-southeast-asia-job-search-by-keyword
+https://mcp.apify.com?tools=vexaloom-labs/ahrefs-domain-rating-backlinks-and-traffic-lookup,vexaloom-labs/defillama-protocol-chain-and-yield-data-extractor,vexaloom-labs/google-maps-business-search-and-reviews-mcp-server,vexaloom-labs/tdlr-occupational-license-records-for-texas-trades,vexaloom-labs/weddingwire-vendor-directory-and-profile-scraper,vexaloom-labs/jobstreet-southeast-asia-job-search-by-keyword
 ```
 
 For a single Actor, put its tool name from the table after `https://mcp.apify.com?tools=`; for several, separate the names with commas.
@@ -31,7 +32,7 @@ For a single Actor, put its tool name from the table after `https://mcp.apify.co
 ### Claude Code
 
 ```bash
-claude mcp add apify "https://mcp.apify.com?tools=vexaloom-labs/ahrefs-domain-rating-backlinks-and-traffic-lookup,vexaloom-labs/defillama-protocol-chain-and-yield-data-extractor,vexaloom-labs/google-maps-business-search-and-reviews-mcp-server,vexaloom-labs/weddingwire-vendor-directory-and-profile-scraper,vexaloom-labs/jobstreet-southeast-asia-job-search-by-keyword" -t http
+claude mcp add apify "https://mcp.apify.com?tools=vexaloom-labs/ahrefs-domain-rating-backlinks-and-traffic-lookup,vexaloom-labs/defillama-protocol-chain-and-yield-data-extractor,vexaloom-labs/google-maps-business-search-and-reviews-mcp-server,vexaloom-labs/tdlr-occupational-license-records-for-texas-trades,vexaloom-labs/weddingwire-vendor-directory-and-profile-scraper,vexaloom-labs/jobstreet-southeast-asia-job-search-by-keyword" -t http
 ```
 
 Claude Code opens the Apify sign-in page the first time it uses the server.
@@ -44,7 +45,7 @@ Add this to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project) and sign i
 {
   "mcpServers": {
     "apify": {
-      "url": "https://mcp.apify.com?tools=vexaloom-labs/ahrefs-domain-rating-backlinks-and-traffic-lookup,vexaloom-labs/defillama-protocol-chain-and-yield-data-extractor,vexaloom-labs/google-maps-business-search-and-reviews-mcp-server,vexaloom-labs/weddingwire-vendor-directory-and-profile-scraper,vexaloom-labs/jobstreet-southeast-asia-job-search-by-keyword"
+      "url": "https://mcp.apify.com?tools=vexaloom-labs/ahrefs-domain-rating-backlinks-and-traffic-lookup,vexaloom-labs/defillama-protocol-chain-and-yield-data-extractor,vexaloom-labs/google-maps-business-search-and-reviews-mcp-server,vexaloom-labs/tdlr-occupational-license-records-for-texas-trades,vexaloom-labs/weddingwire-vendor-directory-and-profile-scraper,vexaloom-labs/jobstreet-southeast-asia-job-search-by-keyword"
     }
   }
 }
@@ -62,7 +63,7 @@ No OAuth in your client? Pass your Apify API token as a header. Never commit the
 {
   "mcpServers": {
     "apify": {
-      "url": "https://mcp.apify.com?tools=vexaloom-labs/ahrefs-domain-rating-backlinks-and-traffic-lookup,vexaloom-labs/defillama-protocol-chain-and-yield-data-extractor,vexaloom-labs/google-maps-business-search-and-reviews-mcp-server,vexaloom-labs/weddingwire-vendor-directory-and-profile-scraper,vexaloom-labs/jobstreet-southeast-asia-job-search-by-keyword",
+      "url": "https://mcp.apify.com?tools=vexaloom-labs/ahrefs-domain-rating-backlinks-and-traffic-lookup,vexaloom-labs/defillama-protocol-chain-and-yield-data-extractor,vexaloom-labs/google-maps-business-search-and-reviews-mcp-server,vexaloom-labs/tdlr-occupational-license-records-for-texas-trades,vexaloom-labs/weddingwire-vendor-directory-and-profile-scraper,vexaloom-labs/jobstreet-southeast-asia-job-search-by-keyword",
       "headers": {
         "Authorization": "Bearer <APIFY_TOKEN>"
       }
