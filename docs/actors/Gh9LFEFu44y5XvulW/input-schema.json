@@ -1,5 +1,5 @@
 {
-  "description": "Pick a mode, then pass tickers (plain, EXCHANGE:TICKER, or stockanalysis.com URLs), a screener filter, a stock list, or an IPO calendar. No login, cookies, API key, or proxy setup is required.",
+  "description": "Pick a source and mode, then pass tickers (plain, EXCHANGE:TICKER, or source URLs), a screener filter, a stock list, an IPO calendar, or an SEC form filter. No login, cookies, API key, or proxy setup is required.",
   "properties": {
     "columns": {
       "default": [],
@@ -22,12 +22,14 @@
     },
     "dividendYieldMax": {
       "description": "Only keep companies at or below this dividend yield, in percent.",
+      "maximum": 1000,
       "minimum": 0,
       "title": "Dividend yield max (%)",
       "type": "number"
     },
     "dividendYieldMin": {
       "description": "Only keep companies at or above this dividend yield, in percent.",
+      "maximum": 1000,
       "minimum": 0,
       "title": "Dividend yield min (%)",
       "type": "number"
@@ -87,6 +89,18 @@
       "title": "Exchange",
       "type": "string"
     },
+    "filingFrom": {
+      "description": "Earliest filing date to include in secFilings mode, YYYY-MM-DD. Leave empty for no lower bound.",
+      "editor": "textfield",
+      "title": "Filings from date",
+      "type": "string"
+    },
+    "filingTo": {
+      "description": "Latest filing date to include in secFilings mode, YYYY-MM-DD. Leave empty for no upper bound.",
+      "editor": "textfield",
+      "title": "Filings to date",
+      "type": "string"
+    },
     "financialType": {
       "default": "income-statement",
       "description": "Which statement to collect in financials mode.",
@@ -109,19 +123,21 @@
     },
     "historyRange": {
       "default": "6M",
-      "description": "How far back to collect daily prices. Five years is the largest range the public page exposes.",
+      "description": "How far back to collect daily prices. StockAnalysis exposes 6M, YTD, 1Y and 5Y; Yahoo Finance and Nasdaq support 10Y as well (auto routes 10Y to Yahoo).",
       "editor": "select",
       "enum": [
         "6M",
         "YTD",
         "1Y",
-        "5Y"
+        "5Y",
+        "10Y"
       ],
       "enumTitles": [
         "6 months",
         "Year to date",
         "1 year",
-        "5 years"
+        "5 years",
+        "10 years"
       ],
       "sectionCaption": "Price history (priceHistory mode)",
       "title": "Price history range",
@@ -160,12 +176,14 @@
     },
     "marketCapMax": {
       "description": "Only keep companies at or below this market capitalisation.",
+      "maximum": 10000000000000000,
       "minimum": 0,
       "title": "Market cap max (USD)",
       "type": "number"
     },
     "marketCapMin": {
       "description": "Only keep companies at or above this market capitalisation.",
+      "maximum": 10000000000000000,
       "minimum": 0,
       "title": "Market cap min (USD)",
       "type": "number"
@@ -181,10 +199,11 @@
     },
     "mode": {
       "default": "stockOverview",
-      "description": "What to collect. Each mode writes its own record type to the dataset.",
+      "description": "What to collect. Each mode writes its own record type to the dataset. Source-specific modes: stockSummary is supported by StockAnalysis, Yahoo Finance, CNBC and Nasdaq; priceHistory by StockAnalysis, Yahoo Finance and Nasdaq; search by StockAnalysis and Yahoo Finance; secFilings and xbrlFacts by SEC EDGAR.",
       "editor": "select",
       "enum": [
         "stockOverview",
+        "stockSummary",
         "financials",
         "statistics",
         "forecast",
@@ -195,10 +214,13 @@
         "earningsCalendar",
         "stockList",
         "screener",
-        "search"
+        "search",
+        "secFilings",
+        "xbrlFacts"
       ],
       "enumTitles": [
         "Stock overview — quote, profile, valuation, analysts, news",
+        "Ticker snapshot — compact fundamentals for a list of symbols",
         "Financial statements — income, balance sheet, cash flow, ratios",
         "Key statistics — 90+ valuation, margin, debt, short-interest metrics",
         "Forecast — analyst estimates, ratings, price targets",
@@ -209,20 +231,25 @@
         "Earnings calendar — upcoming and recent reports",
         "Stock list — market-cap tiers, exchanges, or any stockanalysis.com list",
         "Screener — filter and sort the full US stock or ETF universe",
-        "Search — find stocks, ETFs and international symbols by name"
+        "Search — find stocks, ETFs and international symbols by name",
+        "SEC filings — official 10-K, 10-Q, 8-K, S-1 and other EDGAR filings",
+        "SEC XBRL facts — official companyfacts values by taxonomy and concept"
       ],
       "prefill": "stockOverview",
-      "sectionCaption": "What to scrape",
       "title": "Mode",
       "type": "string"
     },
     "peRatioMax": {
       "description": "Only keep companies at or below this trailing P/E ratio.",
+      "maximum": 100000,
+      "minimum": -100000,
       "title": "P/E max",
       "type": "number"
     },
     "peRatioMin": {
       "description": "Only keep companies at or above this trailing P/E ratio.",
+      "maximum": 100000,
+      "minimum": -100000,
       "title": "P/E min",
       "type": "number"
     },
@@ -243,12 +270,14 @@
     },
     "revenueMax": {
       "description": "Only keep companies at or below this trailing revenue.",
+      "maximum": 10000000000000000,
       "minimum": 0,
       "title": "Revenue max (USD)",
       "type": "number"
     },
     "revenueMin": {
       "description": "Only keep companies at or above this trailing revenue.",
+      "maximum": 10000000000000000,
       "minimum": 0,
       "title": "Revenue min (USD)",
       "type": "number"
@@ -270,9 +299,58 @@
       "type": "string"
     },
     "search": {
-      "description": "In screener mode: filter by ticker, company name, industry or sector. In search mode: the name or symbol to look up across US and international listings.",
+      "description": "In screener mode: filter by ticker, company name, industry or sector. In search mode: the name or symbol to look up across StockAnalysis listings or Yahoo Finance.",
       "editor": "textfield",
       "title": "Search text",
+      "type": "string"
+    },
+    "secFormType": {
+      "default": "",
+      "description": "Filter secFilings to one EDGAR form. Leave empty for every form. Used by secFilings mode.",
+      "editor": "select",
+      "enum": [
+        "",
+        "10-K",
+        "10-Q",
+        "8-K",
+        "20-F",
+        "40-F",
+        "6-K",
+        "S-1",
+        "S-3",
+        "424B4",
+        "DEF 14A",
+        "4",
+        "13F-HR",
+        "SC 13G",
+        "SC 13D",
+        "10-K/A",
+        "10-Q/A",
+        "8-K/A"
+      ],
+      "enumTitles": [
+        "Any form",
+        "10-K annual report",
+        "10-Q quarterly report",
+        "8-K current report",
+        "20-F foreign annual report",
+        "40-F Canadian annual report",
+        "6-K foreign interim report",
+        "S-1 IPO registration",
+        "S-3 shelf registration",
+        "424B4 prospectus",
+        "DEF 14A proxy statement",
+        "Form 4 insider trade",
+        "13F-HR institutional holdings",
+        "SC 13G passive stake",
+        "SC 13D activist stake",
+        "10-K/A amendment",
+        "10-Q/A amendment",
+        "8-K/A amendment"
+      ],
+      "sectionCaption": "SEC EDGAR (secFilings and xbrlFacts modes)",
+      "sectionDescription": "Official SEC data needs no key. Tickers resolve through the SEC ticker map; a 10-digit CIK or sec.gov URL also works.",
+      "title": "SEC form type",
       "type": "string"
     },
     "sector": {
@@ -372,6 +450,34 @@
       "title": "Sort direction",
       "type": "string"
     },
+    "source": {
+      "default": "auto",
+      "description": "Which public financial-data source to read. `auto` (default) keeps existing StockAnalysis tasks unchanged, detects a pasted source URL, and routes SEC-only modes to SEC EDGAR. Pick a source to force it for a run.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "stockanalysis",
+        "yahoo",
+        "cnbc",
+        "nasdaq",
+        "finviz",
+        "secEdgar"
+      ],
+      "enumTitles": [
+        "Auto-detect from URL or mode",
+        "StockAnalysis.com",
+        "Yahoo Finance",
+        "CNBC quotes and fundamentals",
+        "Nasdaq US quotes and history",
+        "Finviz snapshot fundamentals",
+        "SEC EDGAR official filings and XBRL facts"
+      ],
+      "prefill": "auto",
+      "sectionCaption": "What to scrape",
+      "sectionDescription": "Pick a source and mode. Existing StockAnalysis tasks keep working with `auto`: stockOverview, financials, statistics, forecast, dividends, priceHistory, etfOverview, calendars, lists, screener and search read StockAnalysis.com; stockSummary combines StockAnalysis with a Yahoo Finance fallback and also supports Yahoo, CNBC, Nasdaq and Finviz snapshots.",
+      "title": "Data source",
+      "type": "string"
+    },
     "stockListType": {
       "default": "large-cap",
       "description": "A preset market-cap tier or exchange list. Ignored when Custom list is set.",
@@ -408,13 +514,30 @@
     },
     "tickers": {
       "default": [],
-      "description": "Symbols for the per-ticker modes. Use AAPL or BRK.B for US listings, TSX:RY or LON:SHEL for other exchanges, or paste stockanalysis.com URLs. Ignored by ipoCalendar, stockList, screener and search.",
+      "description": "Symbols for the per-ticker modes. Use AAPL or BRK.B for US listings, TSX:RY or LON:SHEL for other exchanges, stockanalysis.com/Yahoo/CNBC/Nasdaq URLs, or a ticker/CIK/URL for SEC EDGAR modes. Ignored by ipoCalendar, stockList, screener and search.",
       "editor": "stringList",
       "prefill": [
         "AAPL"
       ],
       "title": "Tickers, exchange pairs, or URLs",
       "type": "array"
+    },
+    "xbrlTaxonomy": {
+      "default": "all",
+      "description": "Which companyfacts namespace to read in xbrlFacts mode.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "us-gaap",
+        "dei"
+      ],
+      "enumTitles": [
+        "All taxonomies",
+        "US GAAP",
+        "DEI"
+      ],
+      "title": "XBRL taxonomy",
+      "type": "string"
     }
   },
   "required": [

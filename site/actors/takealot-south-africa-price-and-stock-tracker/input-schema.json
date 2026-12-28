@@ -1,43 +1,112 @@
 {
-  "description": "Search Takealot, browse a department or category, pull the featured deals, or open products by ID or URL. Prices are in South African Rand (ZAR).",
+  "description": "Search, browse, open product details or read deals from Takealot, Loot, OneDayOnly and Leroy Merlin in South Africa. Prices are in South African Rand (ZAR).",
   "properties": {
     "brand": {
-      "description": "Only products from this brand, spelled as Takealot does (e.g. Samsung, Russell Hobbs).",
+      "description": "Only products from this brand (case-insensitive match where the store filters client-side; exact Takealot server brand where supported).",
       "editor": "textfield",
       "title": "Brand",
       "type": "string"
     },
+    "categoryCode": {
+      "default": "",
+      "description": "Loot department for searches, category browsing or deals. Use Custom category code for any subcategory.",
+      "editor": "select",
+      "enum": [
+        "",
+        "ojx",
+        "lcu",
+        "inn",
+        "qb",
+        "jin",
+        "bbqs",
+        "icn",
+        "pnv",
+        "jgj",
+        "sid",
+        "ihy",
+        "pqm",
+        "oiw",
+        "six",
+        "iff",
+        "bcwc",
+        "tpo",
+        "lwo",
+        "jzz",
+        "npb"
+      ],
+      "enumTitles": [
+        "Any category",
+        "Arts & Crafts",
+        "Baby",
+        "Blu-Ray",
+        "Books",
+        "Computers",
+        "DIY",
+        "DVD",
+        "Deals",
+        "Electronics",
+        "Fashion",
+        "Games",
+        "Health & Beauty",
+        "Kitchen & Home",
+        "Licensed Merchandise",
+        "Music",
+        "Outdoor",
+        "Sport",
+        "Stationery",
+        "Toys",
+        "Promotions"
+      ],
+      "title": "Loot department / category (optional)",
+      "type": "string"
+    },
     "categorySlug": {
-      "description": "A Takealot category URL (https://www.takealot.com/computers/laptops-27404), a path (computers/laptops-27404), or a category slug (laptops-27404). Optional when a department is selected.",
+      "description": "Takealot category URL/path/slug, Loot search URL or category code, OneDayOnly category id or URL, or Leroy Merlin category URL/path/id.",
       "editor": "textfield",
-      "title": "Category URL or slug (mode=categoryBrowse)",
+      "title": "Category URL, slug or ID (mode=categoryBrowse)",
+      "type": "string"
+    },
+    "containsKeyword": {
+      "description": "Keep only products whose title, brand, category or description contains this text (case-insensitive). Works across every store as an extra refinement.",
+      "editor": "textfield",
+      "title": "Contains keywords",
+      "type": "string"
+    },
+    "customCategoryCode": {
+      "description": "Exact Loot category code from a loot.co.za cat= link or listCategories output. Overrides the Loot department dropdown.",
+      "editor": "textfield",
+      "title": "Custom Loot category code",
       "type": "string"
     },
     "dealType": {
       "default": "Featured Deals",
-      "description": "Which Takealot deal collection to read.",
+      "description": "Which deal collection to read. Takealot: Featured Deals, Black Friday, Bundle Deals, TakealotMORE Deals. OneDayOnly: Today's Deals or Clearance Sale. Loot uses Deals; Leroy Merlin scans promotions.",
       "editor": "select",
       "enum": [
         "Featured Deals",
         "Black Friday",
         "Bundle Deals",
-        "TakealotMORE Deals"
+        "TakealotMORE Deals",
+        "Today's Deals",
+        "Clearance Sale"
       ],
       "enumTitles": [
-        "Featured Deals",
-        "Black Friday",
-        "Bundle Deals",
-        "TakealotMORE Deals"
+        "Featured Deals (Takealot)",
+        "Black Friday (Takealot)",
+        "Bundle Deals (Takealot)",
+        "TakealotMORE Deals (Takealot)",
+        "Today's Deals (OneDayOnly)",
+        "Clearance Sale (OneDayOnly)"
       ],
       "prefill": "Featured Deals",
-      "title": "Deal type (mode=dailyDeals)",
+      "title": "Deal collection (mode=dailyDeals)",
       "type": "string"
     },
     "dealsOnly": {
       "default": false,
-      "description": "Only products in Takealot's Featured Deals (applies to search and category browsing).",
+      "description": "Keep only discounted or deal products: Takealot Featured Deals, Loot on-special items, OneDayOnly deals or Leroy Merlin discounted items.",
       "prefill": false,
-      "title": "Featured deals only",
+      "title": "Deals / discounts only",
       "type": "boolean"
     },
     "department": {
@@ -106,28 +175,36 @@
     },
     "inStockOnly": {
       "default": false,
-      "description": "Only products Takealot shows as in stock now (excludes lead-time items).",
+      "description": "Only products the store shows as available now.",
       "prefill": false,
       "title": "In stock only",
       "type": "boolean"
     },
     "includeDetails": {
       "default": false,
-      "description": "Open each search/category/deal product page to add description, specifications, barcode, seller offers and category path. One extra request per product.",
+      "description": "Open each listing product's page to add full description, specifications, categories, images/reviews where the store provides them. One extra request per product.",
       "prefill": false,
       "title": "Add product-page details",
       "type": "boolean"
     },
     "includeReviews": {
       "default": false,
-      "description": "Add actual customer reviews (rating, title, text, date, upvotes) for product details. Reviewer names and account IDs are never included.",
+      "description": "Add customer reviews for Takealot and Loot product-detail runs (Loot always includes its first visible review page).",
       "prefill": false,
       "title": "Include review text",
       "type": "boolean"
     },
+    "includeSubCategories": {
+      "default": true,
+      "description": "Also list each department's subcategories when mode=listCategories (Loot and Leroy Merlin).",
+      "prefill": true,
+      "title": "Include subcategories in category lists",
+      "type": "boolean"
+    },
     "maxItems": {
       "default": 20,
-      "description": "Hard cap on the number of product records returned across all queries.",
+      "description": "Hard cap on the number of records returned across all queries or URLs.",
+      "editor": "number",
       "maximum": 10000,
       "minimum": 1,
       "prefill": 3,
@@ -136,7 +213,8 @@
     },
     "maxPrice": {
       "description": "Only products priced at or below this many rand.",
-      "maximum": 1000000,
+      "editor": "number",
+      "maximum": 10000000,
       "minimum": 0,
       "title": "Maximum price (ZAR)",
       "type": "integer"
@@ -144,6 +222,7 @@
     "maxReviewsPerProduct": {
       "default": 10,
       "description": "How many reviews to read per product when review text is enabled.",
+      "editor": "number",
       "maximum": 50,
       "minimum": 0,
       "title": "Max reviews per product",
@@ -151,14 +230,15 @@
     },
     "minPrice": {
       "description": "Only products priced at or above this many rand.",
-      "maximum": 1000000,
+      "editor": "number",
+      "maximum": 10000000,
       "minimum": 0,
       "title": "Minimum price (ZAR)",
       "type": "integer"
     },
     "minRating": {
       "default": "0",
-      "description": "Only products rated at least this many stars.",
+      "description": "Only products rated at least this many stars (where the store publishes ratings).",
       "editor": "select",
       "enum": [
         "0",
@@ -179,19 +259,25 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to collect from takealot.com.",
+      "description": "What to collect. Search, product details, category browse, daily deals and categories work across the supported South African stores; pick Source below or leave it on auto. Legacy Loot mode names byCategory and byProductCodes are accepted as aliases.",
       "editor": "select",
       "enum": [
         "search",
         "productDetails",
         "categoryBrowse",
-        "dailyDeals"
+        "dailyDeals",
+        "listCategories",
+        "byCategory",
+        "byProductCodes"
       ],
       "enumTitles": [
         "Search products by keyword",
         "Product details by ID or URL",
         "Browse a department or category",
-        "Featured daily deals"
+        "Daily deals / promotions",
+        "List categories",
+        "Browse category (Loot legacy alias)",
+        "Product codes (Loot legacy alias)"
       ],
       "prefill": "search",
       "sectionCaption": "What to scrape",
@@ -200,7 +286,7 @@
     },
     "productIds": {
       "default": [],
-      "description": "Numeric Takealot IDs (72830789), PLID codes (PLID72830789), or full product URLs.",
+      "description": "Takealot numeric IDs / PLID codes / URLs, Loot product codes / URLs, OneDayOnly product URLs or slugs, or Leroy Merlin SKUs / product URLs. Mixed auto-detected lists work in one run.",
       "editor": "stringList",
       "prefill": [],
       "title": "Product IDs or URLs (mode=productDetails)",
@@ -210,7 +296,7 @@
       "default": [
         "samsung"
       ],
-      "description": "One or more keywords to search for. Each query is paged until Max items is reached or Takealot runs out of results.",
+      "description": "One or more keywords or product phrases. Each query is paged until Max items is reached or the store runs out of results.",
       "editor": "stringList",
       "prefill": [
         "samsung"
@@ -220,25 +306,61 @@
     },
     "sortBy": {
       "default": "relevance",
-      "description": "Order of results, using Takealot's own sort options.",
+      "description": "Result order. Price, title, discount, rating and newest/oldest sorting is applied by the actor after fetching where a store has no reliable server sort; best-selling and lead-time sorts are supported by Loot.",
       "editor": "select",
       "enum": [
         "relevance",
         "price_asc",
         "price_desc",
         "rating_desc",
-        "newest"
+        "newest",
+        "oldest",
+        "best_selling",
+        "discount_desc",
+        "leadtime_asc",
+        "leadtime_desc",
+        "title_asc",
+        "title_desc"
       ],
       "enumTitles": [
         "Relevance",
         "Price: Low to High",
         "Price: High to Low",
         "Top Rated",
-        "Newest Arrivals"
+        "Newest",
+        "Oldest",
+        "Best Selling",
+        "Biggest Discount",
+        "Fastest Lead Time",
+        "Slowest Lead Time",
+        "Title: A to Z",
+        "Title: Z to A"
       ],
       "prefill": "relevance",
       "sectionCaption": "Output",
       "title": "Sort by",
+      "type": "string"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Which South African store to read. auto uses Takealot for searches and detects the store from pasted product URLs (Takealot, Loot, OneDayOnly, Leroy Merlin).",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "takealot",
+        "loot",
+        "onedayonly",
+        "leroymerlin"
+      ],
+      "enumTitles": [
+        "Auto-detect (Takealot for search)",
+        "Takealot",
+        "Loot South Africa",
+        "OneDayOnly",
+        "Leroy Merlin South Africa"
+      ],
+      "prefill": "auto",
+      "title": "Store source",
       "type": "string"
     }
   },
@@ -246,6 +368,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Takealot Scraper Input",
+  "title": "South Africa Store Price & Stock Tracker Input",
   "type": "object"
 }

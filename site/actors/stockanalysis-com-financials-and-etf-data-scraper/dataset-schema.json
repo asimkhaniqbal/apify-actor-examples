@@ -9,6 +9,7 @@
       "title": "Financial statements",
       "transformation": {
         "fields": [
+          "source",
           "ticker",
           "statementType",
           "period",
@@ -25,11 +26,13 @@
         "component": "table",
         "properties": {}
       },
-      "title": "Stocks & ETFs",
+      "title": "Stocks, ETFs & ticker snapshots",
       "transformation": {
         "fields": [
+          "source",
           "ticker",
           "name",
+          "companyName",
           "recordType",
           "exchange",
           "sector",
@@ -38,7 +41,59 @@
           "marketCap",
           "revenue",
           "netIncome",
-          "peRatio"
+          "peRatio",
+          "forwardPe",
+          "forwardPE"
+        ]
+      }
+    },
+    "secFilings": {
+      "display": {
+        "component": "table",
+        "properties": {}
+      },
+      "title": "SEC filings and XBRL facts",
+      "transformation": {
+        "fields": [
+          "source",
+          "ticker",
+          "companyName",
+          "cik",
+          "recordType",
+          "formType",
+          "filingDate",
+          "reportDate",
+          "concept",
+          "value",
+          "unit",
+          "period"
+        ]
+      }
+    },
+    "snapshots": {
+      "display": {
+        "component": "table",
+        "properties": {}
+      },
+      "title": "Ticker snapshots",
+      "transformation": {
+        "fields": [
+          "source",
+          "ticker",
+          "companyName",
+          "assetType",
+          "exchange",
+          "currency",
+          "price",
+          "changePercent",
+          "fiftyTwoWeekHigh",
+          "fiftyTwoWeekLow",
+          "marketCap",
+          "peRatio",
+          "forwardPe",
+          "dividendYield",
+          "nextEarningsDate",
+          "sourceUrl"
         ]
       }
     }

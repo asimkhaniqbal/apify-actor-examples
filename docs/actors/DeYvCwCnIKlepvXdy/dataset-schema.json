@@ -2,45 +2,119 @@
   "actorSpecification": 1,
   "fields": {
     "properties": {
+      "attributes": {
+        "description": "Product attributes as {name, value} pairs.",
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "availableColors": {
+        "description": "Colour variants with color, productId, productUrl and optional isCurrent.",
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "availableSizes": {
+        "description": "Size variants with size, inStock and optional sku/salePrice.",
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
       "badges": {
-        "description": "Promotional labels shown on the product card.",
+        "description": "Promotional labels shown on the SHEIN product card.",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
       "brand": {
-        "description": "Brand name when the feed carries one.",
+        "description": "Brand name when the source publishes one.",
         "nullable": true,
         "type": "string"
       },
       "catId": {
-        "description": "SHEIN category ID.",
+        "description": "Category ID (SHEIN feed or unified from ROMWE/DAZY/LUVLETTE).",
         "nullable": true,
         "type": "string"
       },
-      "countryCode": {
-        "description": "Storefront code the record came from (US, UK, DE, ...).",
-        "type": "string"
-      },
-      "currency": {
-        "description": "ISO currency code of the storefront.",
-        "type": "string"
-      },
-      "discountPercentage": {
-        "description": "Discount percentage shown by SHEIN.",
+      "category": {
+        "description": "Top-level category name (ROMWE/DAZY/LUVLETTE).",
         "nullable": true,
-        "type": "integer"
+        "type": "string"
       },
-      "images": {
-        "description": "Gallery image URLs when the feed provides them.",
+      "categoryId": {
+        "description": "Leaf category ID (ROMWE/DAZY/LUVLETTE).",
+        "nullable": true,
+        "type": "string"
+      },
+      "categoryPath": {
+        "description": "Root-to-leaf category names.",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
+      "countryCode": {
+        "description": "SHEIN storefront market code (US, UK, DE, ...).",
+        "type": "string"
+      },
+      "currency": {
+        "description": "ISO currency code for the prices in this record.",
+        "type": "string"
+      },
+      "currencySymbol": {
+        "description": "Currency symbol shown by the source when available.",
+        "type": "string"
+      },
+      "description": {
+        "description": "Product description text when the source provides one.",
+        "nullable": true,
+        "type": "string"
+      },
+      "discountPercent": {
+        "description": "Discount percentage as computed by the product source (ROMWE/DAZY/LUVLETTE).",
+        "nullable": true,
+        "type": "number"
+      },
+      "discountPercentage": {
+        "description": "Discount percentage as an integer (all sources).",
+        "nullable": true,
+        "type": "integer"
+      },
+      "freeReturnEligible": {
+        "description": "Whether the product page marks free returns eligible.",
+        "nullable": true,
+        "type": "boolean"
+      },
+      "imageUrl": {
+        "description": "Primary image URL (ROMWE/DAZY/LUVLETTE source field).",
+        "nullable": true,
+        "type": "string"
+      },
+      "imageUrls": {
+        "description": "Full image gallery URLs (ROMWE/DAZY/LUVLETTE).",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "images": {
+        "description": "Product image URLs.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "inStock": {
+        "description": "Whether the product is in stock (product sources).",
+        "nullable": true,
+        "type": "boolean"
+      },
       "isOnSale": {
-        "description": "Whether SHEIN marks the product as on sale (home feed only).",
+        "description": "Whether the product is marked on sale / discounted.",
         "nullable": true,
         "type": "boolean"
       },
@@ -50,48 +124,53 @@
         "type": "string"
       },
       "position": {
-        "description": "1-based position in that storefront's returned records (home-feed records come first in all mode).",
+        "description": "1-based position in the emitted result (per storefront for SHEIN).",
         "type": "integer"
       },
       "priceUsd": {
-        "description": "SHEIN's USD equivalent of the sale price.",
+        "description": "USD equivalent of the sale price.",
         "nullable": true,
         "type": "number"
       },
       "productId": {
-        "description": "SHEIN goods ID.",
+        "description": "Source product identifier (SHEIN goods ID, ROMWE goods ID or DAZY/LUVLETTE origin_product_id).",
         "type": "string"
       },
       "productSku": {
-        "description": "SHEIN SKU code (home feed only).",
+        "description": "Product SKU / style-colour code when available.",
         "nullable": true,
         "type": "string"
       },
+      "productUrl": {
+        "description": "Listing record product URL (ROMWE listing fields).",
+        "type": "string"
+      },
       "rating": {
-        "description": "Average customer rating when the product has reviews.",
+        "description": "Average customer rating (0-5) when reviews exist.",
         "nullable": true,
         "type": "number"
       },
       "recordType": {
-        "description": "Which feed produced the record.",
+        "description": "Record kind: featured/homeFeed for SHEIN feeds or product for product sources.",
         "enum": [
           "featured",
-          "homeFeed"
+          "homeFeed",
+          "product"
         ],
         "type": "string"
       },
       "retailPrice": {
-        "description": "Retail (list) price in the local currency.",
+        "description": "Retail/list price in the storefront currency.",
         "nullable": true,
         "type": "number"
       },
       "retailPriceText": {
-        "description": "Retail price formatted with the local currency symbol.",
+        "description": "Formatted retail price with local currency symbol (SHEIN).",
         "nullable": true,
         "type": "string"
       },
       "retailPriceUsd": {
-        "description": "SHEIN's USD equivalent of the retail price.",
+        "description": "USD equivalent of the retail price.",
         "nullable": true,
         "type": "number"
       },
@@ -100,18 +179,30 @@
         "nullable": true,
         "type": "integer"
       },
+      "reviews": {
+        "description": "Sample reviews published on DAZY/LUVLETTE product pages.",
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "rewardPoints": {
+        "description": "Loyalty points earned on purchase (ROMWE).",
+        "nullable": true,
+        "type": "integer"
+      },
       "salePrice": {
-        "description": "Current sale price in the local currency.",
+        "description": "Current sale price in the storefront currency.",
         "nullable": true,
         "type": "number"
       },
       "salePriceText": {
-        "description": "Sale price formatted with the local currency symbol.",
+        "description": "Formatted sale price with local currency symbol (SHEIN).",
         "nullable": true,
         "type": "string"
       },
       "salesLabel": {
-        "description": "Sales label shown by SHEIN, e.g. 800+ sold.",
+        "description": "Sales label shown by SHEIN (for example 800+ sold).",
         "nullable": true,
         "type": "string"
       },
@@ -119,26 +210,57 @@
         "description": "UTC timestamp of the scrape in ISO 8601 format.",
         "type": "string"
       },
+      "sizeChart": {
+        "description": "Published size chart rows with size and measurements.",
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "sku": {
+        "description": "SKU code (ROMWE goods_sn / DAZY & LUVLETTE skc).",
+        "nullable": true,
+        "type": "string"
+      },
       "soldCount": {
-        "description": "Units sold as shown on the card (home feed only); a 1.5k+ sold label becomes 1500.",
+        "description": "Units sold as shown on the card (SHEIN home feed).",
         "nullable": true,
         "type": "integer"
       },
+      "source": {
+        "description": "Which storefront produced the record (shein, romwe, dazy or luvlette).",
+        "enum": [
+          "shein",
+          "romwe",
+          "dazy",
+          "luvlette"
+        ],
+        "type": "string"
+      },
+      "sourceUrl": {
+        "description": "Canonical product page URL (standard alias of url).",
+        "type": "string"
+      },
       "spu": {
-        "description": "SHEIN SPU identifier (home feed only).",
+        "description": "SPU identifier (SHEIN home feed / DAZY / LUVLETTE).",
+        "nullable": true,
+        "type": "string"
+      },
+      "thumbnailUrl": {
+        "description": "Listing thumbnail URL when the source provides one.",
         "nullable": true,
         "type": "string"
       },
       "title": {
-        "description": "Product name exactly as shown on the feed.",
+        "description": "Product name as shown by the storefront.",
         "type": "string"
       },
       "url": {
-        "description": "Product URL on the matching storefront. Uses the canonical slug when the feed provides one.",
+        "description": "Canonical product page URL.",
         "type": "string"
       }
     },
     "type": "object"
   },
-  "title": "Shein Homepage & Home Feed Products"
+  "title": "SHEIN, ROMWE, DAZY & LUVLETTE Product Records"
 }
