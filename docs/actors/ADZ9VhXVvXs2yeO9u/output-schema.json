@@ -1,14 +1,14 @@
 {
   "actorOutputSchemaVersion": 1,
-  "description": "Coin ranking, OHLCV candle, exchange, exchange-market and global market records with prices, volumes, market caps, supply, metadata, social stats and exchange quality metrics.",
+  "description": "Coin ranking, OHLCV candle, futures funding-rate, futures mark/index/premium candle, exchange, exchange-market, coin-detail, search and global market records with prices, volumes, market caps, supply, trade counts, taker buy volumes, funding rates, metadata, social stats and exchange quality metrics. Every row carries source, record_type and scrapedAt.",
   "properties": {
     "results": {
-      "description": "All records from the run in the default dataset: coins, candles, exchanges, markets and global stats.",
+      "description": "All records from the run in the default dataset: coins, candles, futures metrics, exchanges, markets, coin details and global stats. Every record has source and record_type. Coin records carry rank, price, market cap, volume, changes, supply and metadata where published. Candle records carry symbol, market/pair, exchange, interval, timestamp, date, open/high/low/close, volume, quote volume and optional trade counts/taker-buy volumes; Binance archive rows also carry openTime, closeTime, quoteAssetVolume, numberOfTrades, takerBuyBaseVolume and takerBuyQuoteVolume. Funding-rate rows carry funding_rate, funding_rate_pct, funding_interval_hours, pair and market_type.",
       "template": "{{links.apiDefaultDatasetUrl}}/items",
       "title": "Crypto records",
       "type": "string"
     }
   },
-  "title": "CryptoCompare Coin Rankings, OHLCV & Exchange Scores Output",
+  "title": "CryptoCompare & Binance OHLCV and Coin Rankings Output",
   "type": "object"
 }

@@ -1,14 +1,14 @@
 {
-  "description": "Search, filter, sort, sample or look up Open Brewery DB breweries. Every mode is cookieless and needs no API key.",
+  "description": "Search, filter, sort, sample or look up breweries from Open Brewery DB, OpenStreetMap and the CraftBeer.com / Brewers Association directory. Every source is cookieless and needs no API key.",
   "properties": {
     "breweryId": {
-      "description": "Open Brewery DB UUID for getBrewery mode, e.g. b54b16e1-ac3b-4bff-a11f-f7ae9ddc27e0.",
+      "description": "Brewery identifier for getBrewery mode: an Open Brewery DB UUID, or for source=openStreetMap an OpenStreetMap ID such as node/123, way/123 or relation/123. Not supported for source=craftBeer.",
       "editor": "textfield",
       "title": "Brewery UUID",
       "type": "string"
     },
     "breweryIds": {
-      "description": "UUIDs for getBreweriesByIds mode, or an extra ID filter in filterBreweries, randomBreweries and metadata. Long lists are split into upstream-sized batches automatically.",
+      "description": "Identifiers for getBreweriesByIds mode, or an extra ID filter in filterBreweries, randomBreweries and metadata. Open Brewery DB uses UUIDs; OpenStreetMap uses node/123, way/123 or relation/123; CraftBeer.com uses its record IDs as a filter when a location is supplied.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -17,26 +17,28 @@
       "type": "array"
     },
     "byCity": {
-      "description": "City name, at least 3 characters. Applies to searchBreweries, filterBreweries, randomBreweries and metadata.",
+      "description": "City name, at least 3 characters. Applies to searchBreweries, filterBreweries, randomBreweries and metadata. Expanded sources geocode the place and match the city.",
       "editor": "textfield",
       "title": "City",
       "type": "string"
     },
     "byCountry": {
-      "description": "Country name, at least 3 characters. Lowercase legacy values such as 'ireland' are accepted. Pick from the live list below if you prefer.",
+      "description": "Country name, at least 3 characters. Lowercase legacy values such as 'ireland' are accepted. Expanded sources geocode the country; CraftBeer.com only supports country-wide queries for small areas.",
       "editor": "textfield",
       "title": "Country",
       "type": "string"
     },
     "byCountryPreset": {
       "default": "",
-      "description": "All 23 country values in the live Open Brewery DB dataset. Used when the free-text country field is empty. The UK is split into England and Scotland upstream.",
+      "description": "All 25 country values in the live Open Brewery DB dataset. Used when the free-text country field is empty. The UK is split into England and Scotland upstream.",
       "editor": "select",
       "enum": [
         "",
         "Australia",
         "Austria",
+        "Bahamas",
         "Belgium",
+        "Bermuda",
         "Canada",
         "England",
         "Finland",
@@ -62,7 +64,9 @@
         "All countries",
         "Australia",
         "Austria",
+        "Bahamas",
         "Belgium",
+        "Bermuda",
         "Canada",
         "England",
         "Finland",
@@ -89,26 +93,26 @@
       "type": "string"
     },
     "byName": {
-      "description": "Case-insensitive name filter, at least 3 characters. Use query for ranked full-text search.",
+      "description": "Case-insensitive name filter, at least 3 characters. Use query for ranked full-text search on Open Brewery DB.",
       "editor": "textfield",
       "title": "Brewery name filter",
       "type": "string"
     },
     "byPostal": {
-      "description": "Postal or ZIP code, at least 3 characters. Both 5-digit and postal+4 forms (e.g. 73069-8224) work.",
+      "description": "Postal or ZIP code, at least 3 characters. Both 5-digit and postal+4 forms (e.g. 73069-8224) work. Legacy input key postalCode is mapped in code.",
       "editor": "textfield",
       "title": "Postal code",
       "type": "string"
     },
     "byState": {
-      "description": "Full state or province name (no abbreviations), at least 3 characters. Lowercase legacy values such as 'california' are accepted. Pick from the live list below if you prefer.",
+      "description": "Full state or province name (no abbreviations), at least 3 characters. Lowercase legacy values such as 'california' are accepted. Expanded sources geocode the state.",
       "editor": "textfield",
       "title": "State or province",
       "type": "string"
     },
     "byStatePreset": {
       "default": "",
-      "description": "Every state/province value in the live Open Brewery DB dataset. Used when the free-text state field is empty. Two-letter Australian codes (NT, SA, WA) cannot be filtered upstream; use country=Australia instead.",
+      "description": "All 217 filterable state/province values in the live Open Brewery DB dataset. Used when the free-text state field is empty. Two-letter Australian codes (NT, SA, WA) cannot be filtered upstream; use country=Australia instead.",
       "editor": "select",
       "enum": [
         "",
@@ -171,6 +175,7 @@
         "Gelderland",
         "Georgia",
         "Gisborne Region",
+        "Grand Bahama",
         "Groningen",
         "Gwangju",
         "Gyeonggido",
@@ -233,6 +238,7 @@
         "New Hampshire",
         "New Jersey",
         "New Mexico",
+        "New Providence",
         "New York",
         "Niedersachsen",
         "Niederösterreich",
@@ -260,6 +266,7 @@
         "Pirkanmaa",
         "Portalegre",
         "Porto",
+        "Puerto Rico",
         "Päijät-Häme",
         "QLD",
         "Rheinland-Pfalz",
@@ -271,6 +278,7 @@
         "Sachsen",
         "Sachsen-Anhalt",
         "Salzburg",
+        "Sandys",
         "Santarém",
         "Satakunta",
         "Schleswig-Holstein",
@@ -284,6 +292,7 @@
         "South Ostrobothnia",
         "South Savo",
         "Southland Region",
+        "St. George's",
         "Steiermark",
         "Stockholm County",
         "TAS",
@@ -306,6 +315,7 @@
         "Waals Gewest",
         "Waikato Region",
         "Wallonia",
+        "Warwick",
         "Washington",
         "Waterford",
         "Wellington Region",
@@ -385,6 +395,7 @@
         "Gelderland",
         "Georgia",
         "Gisborne Region",
+        "Grand Bahama",
         "Groningen",
         "Gwangju",
         "Gyeonggido",
@@ -447,6 +458,7 @@
         "New Hampshire",
         "New Jersey",
         "New Mexico",
+        "New Providence",
         "New York",
         "Niedersachsen",
         "Niederösterreich",
@@ -474,6 +486,7 @@
         "Pirkanmaa",
         "Portalegre",
         "Porto",
+        "Puerto Rico",
         "Päijät-Häme",
         "QLD",
         "Rheinland-Pfalz",
@@ -485,6 +498,7 @@
         "Sachsen",
         "Sachsen-Anhalt",
         "Salzburg",
+        "Sandys",
         "Santarém",
         "Satakunta",
         "Schleswig-Holstein",
@@ -498,6 +512,7 @@
         "South Ostrobothnia",
         "South Savo",
         "Southland Region",
+        "St. George's",
         "Steiermark",
         "Stockholm County",
         "TAS",
@@ -520,6 +535,7 @@
         "Waals Gewest",
         "Waikato Region",
         "Wallonia",
+        "Warwick",
         "Washington",
         "Waterford",
         "Wellington Region",
@@ -544,7 +560,7 @@
     },
     "byType": {
       "default": "",
-      "description": "One brewery type. Use byTypes to combine several.",
+      "description": "One brewery type. Use byTypes to combine several. Expanded sources map explicit OSM tags and CraftBeer.com type labels to these values.",
       "editor": "select",
       "enum": [
         "",
@@ -602,7 +618,7 @@
     },
     "maxItems": {
       "default": 20,
-      "description": "Maximum brewery records to return (1–20,000). The full live dataset has about 12,758 rows.",
+      "description": "Maximum brewery records to return (1–20,000). The Open Brewery DB dataset has about 12,869 rows; OpenStreetMap has about 11,750 brewery and cidery entries.",
       "editor": "number",
       "maximum": 20000,
       "minimum": 1,
@@ -612,7 +628,7 @@
     },
     "mode": {
       "default": "searchBreweries",
-      "description": "What to do. Each mode uses the fields described below.",
+      "description": "What to do. Each mode uses the fields described below. Legacy source values search, browse and byIds are accepted and map to the matching canonical modes.",
       "editor": "select",
       "enum": [
         "searchBreweries",
@@ -620,7 +636,10 @@
         "getBreweriesByIds",
         "filterBreweries",
         "randomBreweries",
-        "metadata"
+        "metadata",
+        "search",
+        "browse",
+        "byIds"
       ],
       "enumTitles": [
         "Search breweries by name",
@@ -628,14 +647,17 @@
         "Get many breweries by UUIDs",
         "Filter or list breweries",
         "Random brewery sample",
-        "Brewery counts (metadata)"
+        "Brewery counts (metadata)",
+        "Legacy: Search by name (maps to searchBreweries)",
+        "Legacy: Browse by filters (maps to filterBreweries)",
+        "Legacy: Fetch by IDs (maps to getBreweriesByIds)"
       ],
       "prefill": "searchBreweries",
       "title": "Mode",
       "type": "string"
     },
     "originLatitude": {
-      "description": "Latitude of the point to measure from (-90 to 90). Provide together with longitude.",
+      "description": "Latitude of the point to measure from (-90 to 90). Provide together with longitude. OpenStreetMap uses it with a 25 km default radius when radius is empty; CraftBeer.com requires it (with longitude) or a city/state/postal/country filter.",
       "editor": "number",
       "maximum": 90,
       "minimum": -90,
@@ -652,14 +674,14 @@
     },
     "query": {
       "default": "stone brewing",
-      "description": "Brewery name or keyword. Required in searchBreweries mode; at least 3 characters.",
+      "description": "Brewery name or keyword. Required in searchBreweries mode; at least 3 characters. Applies to every source (for CraftBeer.com, combine it with a location filter).",
       "editor": "textfield",
       "prefill": "stone brewing",
       "title": "Search query",
       "type": "string"
     },
     "radius": {
-      "description": "Only return breweries within this distance of the origin (0.1–10000). Requires both origin coordinates. Leave empty for nearest-first without a cutoff.",
+      "description": "Only return breweries within this distance of the origin (0.1–10000). Requires both origin coordinates. OpenStreetMap and CraftBeer.com use it as the search radius; CraftBeer.com tiles larger areas within its 100-mile per-request limit.",
       "editor": "number",
       "maximum": 10000,
       "minimum": 0.1,
@@ -684,7 +706,7 @@
     },
     "sortBy": {
       "default": "",
-      "description": "Field to sort by. Leave on source order when empty. Distance mode is nearest-first unless you pick a sort.",
+      "description": "Field to sort by. Leave on source order when empty. Distance mode is nearest-first unless you pick a sort. Expanded sources sort the matching records locally.",
       "editor": "select",
       "enum": [
         "",
@@ -727,10 +749,38 @@
       "prefill": "",
       "title": "Sort direction",
       "type": "string"
+    },
+    "source": {
+      "default": "openBreweryDb",
+      "description": "Which free cookieless brewery source to read. Defaults to Open Brewery DB, the original dataset; the other values read OpenStreetMap or the CraftBeer.com / Brewers Association US brewery directory.",
+      "editor": "select",
+      "enum": [
+        "openBreweryDb",
+        "openStreetMap",
+        "craftBeer"
+      ],
+      "enumTitles": [
+        "Open Brewery DB — global brewery dataset (default)",
+        "OpenStreetMap — worldwide breweries via Overpass",
+        "CraftBeer.com / Brewers Association — US brewery directory"
+      ],
+      "prefill": "openBreweryDb",
+      "title": "Source",
+      "type": "string"
+    },
+    "startPage": {
+      "default": 1,
+      "description": "Page number to start from for Open Brewery DB search and list modes (1-based). Legacy input key page is mapped in code. Ignored by other sources.",
+      "editor": "number",
+      "maximum": 10000,
+      "minimum": 1,
+      "prefill": 1,
+      "title": "Starting page",
+      "type": "integer"
     }
   },
   "required": [],
   "schemaVersion": 1,
-  "title": "Brewery Lookup Input",
+  "title": "Brewery Finder Input",
   "type": "object"
 }

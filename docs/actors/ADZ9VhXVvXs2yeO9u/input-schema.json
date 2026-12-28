@@ -1,9 +1,9 @@
 {
-  "description": "Scrape live crypto rankings, daily/hourly OHLCV candles, exchange rankings, exchange markets and coin metadata. No API key or login required.",
+  "description": "Rank coins, pull OHLCV candles from exchange APIs or the Binance public archive, read Binance futures funding/mark/index metrics, list exchanges and markets, inspect coin metadata and search assets. No API key, login or proxy required.",
   "properties": {
     "currency": {
       "default": "USD",
-      "description": "Prices, market caps and volumes are quoted in this currency. USD fields are always included when the source provides a USD quote.",
+      "description": "Prices, market caps and volumes are quoted in this currency. USD fields are always included when the source provides a USD quote. CoinLore publishes USD only; Binance archive pairs keep their real quote asset in quote_asset while currency records the requested currency.",
       "editor": "select",
       "enum": [
         "USD",
@@ -56,17 +56,43 @@
       "title": "Quote currency",
       "type": "string"
     },
+    "endDate": {
+      "description": "Inclusive end date in YYYY-MM-DD for Historical Price and Futures Metrics. Defaults to today (UTC) when empty.",
+      "editor": "datepicker",
+      "title": "End date",
+      "type": "string"
+    },
     "exchangeId": {
       "default": "",
-      "description": "Exchange for the Exchange Markets mode, e.g. binance, coinbase, kraken. Names and CoinPaprika URLs are accepted.",
+      "description": "Exchange for the Exchange Markets mode, e.g. binance, coinbase, kraken. Names and CoinPaprika/CoinGecko URLs are accepted.",
       "editor": "textfield",
       "prefill": "binance",
       "title": "Exchange ID or name",
       "type": "string"
     },
+    "futuresMetric": {
+      "default": "fundingRate",
+      "description": "Metric for mode=futuresMetrics on Binance USD-M or COIN-M markets: funding rate history (8h rows), mark price OHLCV, index price OHLCV or premium index OHLCV.",
+      "editor": "select",
+      "enum": [
+        "fundingRate",
+        "markPrice",
+        "indexPrice",
+        "premiumIndex"
+      ],
+      "enumTitles": [
+        "Funding rate history (8h rows)",
+        "Mark price OHLCV",
+        "Index price OHLCV",
+        "Premium index OHLCV"
+      ],
+      "prefill": "fundingRate",
+      "title": "Futures metric",
+      "type": "string"
+    },
     "historyDays": {
       "default": 30,
-      "description": "Lookback window in days for Historical Price (1-2000). For hourly candles, 30 days means up to 720 candles before Max Items caps them.",
+      "description": "Lookback window in days when Start Date is not set (1-2000). For hourly candles, 30 days means up to 720 candles before Max Items caps them. The Binance archive uses whole days up to the end date.",
       "editor": "number",
       "maximum": 2000,
       "minimum": 1,
@@ -76,7 +102,7 @@
     },
     "includeMarketDetails": {
       "default": false,
-      "description": "Enrich the Top Coins ranking with CoinGecko's 24h high/low, circulating supply, fully diluted valuation and ATH fields for the top 250 coins. Off keeps the run on one data request.",
+      "description": "Enrich the Top Coins ranking with CoinGecko's 24h high/low, circulating supply, fully diluted valuation and ATH fields for up to the top 250 coins. Off keeps the run on one data request.",
       "prefill": false,
       "title": "Add 24h high/low and circulating supply",
       "type": "boolean"
@@ -90,26 +116,69 @@
     },
     "interval": {
       "default": "1d",
-      "description": "Candle size for Historical Price. History Days sets the lookback window; Max Items caps the total number of candles.",
+      "description": "Candle size for Historical Price and mark/index/premium Futures Metrics. Each source supports a subset: the Binance archive covers all 16 on spot and 1m-1d on futures; Coinbase covers 1m,5m,15m,1h,6h,1d; Gate covers 1m,5m,15m,30m,1h,2h,4h,6h,8h,12h,1d,3d,1w,1mo (1mo=30d); KuCoin covers 1m,3m,5m,15m,30m,1h,2h,4h,6h,8h,12h,1d,1w,1mo; MEXC covers 1m,5m,15m,30m,1h,4h,8h,1d,1w,1mo; Bitstamp covers 1m,3m,5m,15m,30m,1h,2h,4h,6h,12h,1d,3d; Bitget covers 1m,3m,5m,15m,30m,1h,4h,6h,12h,1d,3d,1w,1mo; HTX covers 1m,3m,5m,15m,30m,1h,4h,6h,8h,12h,1d,3d,1w,1mo. History Days or Start/End Date set the lookback; Max Items caps total records.",
       "editor": "select",
       "enum": [
-        "1d",
+        "1s",
+        "1m",
+        "3m",
+        "5m",
+        "15m",
+        "30m",
+        "1h",
+        "2h",
         "4h",
-        "1h"
+        "6h",
+        "8h",
+        "12h",
+        "1d",
+        "3d",
+        "1w",
+        "1mo"
       ],
       "enumTitles": [
+        "1 second (1s)",
+        "1 minute (1m)",
+        "3 minutes (3m)",
+        "5 minutes (5m)",
+        "15 minutes (15m)",
+        "30 minutes (30m)",
+        "1 hour (1h)",
+        "2 hours (2h)",
+        "4 hours (4h)",
+        "6 hours (6h)",
+        "8 hours (8h)",
+        "12 hours (12h)",
         "Daily (1d)",
-        "Four hours (4h)",
-        "Hourly (1h)"
+        "3 days (3d)",
+        "Weekly (1w)",
+        "Monthly (1mo)"
       ],
       "prefill": "1d",
-      "sectionCaption": "4. Historical OHLCV",
+      "sectionCaption": "4. Historical OHLCV and futures metrics",
       "title": "Candle interval",
       "type": "string"
     },
+    "market": {
+      "default": "spot",
+      "description": "Binance market for Historical Price with source=binanceArchive (and auto when startDate/endDate or market is set) and for Futures Metrics: spot, futures/um (USD-M) or futures/cm (COIN-M). Futures Metrics requires futures/um or futures/cm.",
+      "editor": "select",
+      "enum": [
+        "spot",
+        "futures/um",
+        "futures/cm"
+      ],
+      "enumTitles": [
+        "Spot",
+        "USD-M Futures (futures/um)",
+        "COIN-M Futures (futures/cm)"
+      ],
+      "prefill": "spot",
+      "title": "Binance market",
+      "type": "string"
+    },
     "maxItems": {
-      "default": 50,
-      "description": "Hard cap on records pushed to the dataset. Top Coins supports up to 2000; historical candles and exchange markets can go higher.",
+      "description": "Hard cap on records pushed to the dataset (1-20000). Top Coins returns up to 2,000 coins on CoinPaprika/CoinGecko and up to 15,000 on CoinLore; historical candles and exchange markets can go higher.",
       "editor": "number",
       "maximum": 20000,
       "minimum": 1,
@@ -119,12 +188,12 @@
       "type": "integer"
     },
     "mode": {
-      "default": "topCoins",
-      "description": "Pick what to scrape. Top Coins returns a ranked market table, Historical Price returns OHLCV candles, Exchange Rankings returns exchanges, Exchange Markets returns one exchange's trading pairs, Coin Details returns metadata and social links, Search Coins finds assets by name or ticker, and Market Overview returns global market stats.",
+      "description": "What to scrape. Top Coins returns a ranked market table, Historical Price returns OHLCV candles, Futures Metrics returns Binance USD-M/COIN-M funding rates or mark/index/premium candles, Exchange Rankings returns exchanges, Exchange Markets returns one exchange's trading pairs, Coin Details returns metadata and social links, Search Coins finds assets by name or ticker, and Market Overview returns global market stats.",
       "editor": "select",
       "enum": [
         "topCoins",
         "historicalPrice",
+        "futuresMetrics",
         "exchangeRankings",
         "exchangeMarkets",
         "coinDetails",
@@ -134,6 +203,7 @@
       "enumTitles": [
         "Top coins (ranked by market cap, volume or change)",
         "Historical price (OHLCV candles)",
+        "Futures metrics (Binance funding rate, mark/index/premium)",
         "Exchange rankings (volume and confidence score)",
         "Exchange markets (trading pairs for one exchange)",
         "Coin details (metadata, links and social stats)",
@@ -181,21 +251,60 @@
       "title": "Sort Top Coins by",
       "type": "string"
     },
+    "source": {
+      "description": "Where to read data. auto uses CoinPaprika first with CoinGecko fallback for rankings, exchanges, details, search and global stats, the Coinbase/Gate/KuCoin/MEXC/Bitstamp cascade for OHLCV, and the Binance archive when startDate/endDate, a non-spot market or a 1s/3d interval is set. Pin one source instead: coinPaprika, coinGecko, coinLore (rankings/global), binanceArchive (data.binance.vision spot/USD-M/COIN-M candles, funding and index/mark prices), or a live exchange candle source coinbase, gate, kucoin, mexc, bitstamp, bitget or htx.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "coinPaprika",
+        "coinGecko",
+        "coinLore",
+        "binanceArchive",
+        "coinbase",
+        "gate",
+        "kucoin",
+        "mexc",
+        "bitstamp",
+        "bitget",
+        "htx"
+      ],
+      "enumTitles": [
+        "Auto (CoinPaprika primary, CoinGecko fallback, exchange candle cascade)",
+        "CoinPaprika (rankings, exchanges, details, search, global)",
+        "CoinGecko (rankings, exchanges, details, search, global)",
+        "CoinLore (rankings up to 15,000 and global stats)",
+        "Binance public data archive (spot, USD-M, COIN-M candles and futures metrics)",
+        "Coinbase Exchange (candles)",
+        "Gate.io (candles)",
+        "KuCoin (candles)",
+        "MEXC (candles)",
+        "Bitstamp (candles)",
+        "Bitget (candles)",
+        "HTX (candles, latest 2,000 per pair)"
+      ],
+      "prefill": "auto",
+      "title": "Data source",
+      "type": "string"
+    },
+    "startDate": {
+      "description": "Inclusive start date in YYYY-MM-DD for Historical Price and Futures Metrics. When set on auto, Historical Price reads the Binance public archive. Leave empty to use History Days.",
+      "editor": "datepicker",
+      "title": "Start date",
+      "type": "string"
+    },
     "symbols": {
       "default": [],
-      "description": "Tickers (BTC, ETH, SOL), CoinPaprika IDs (btc-bitcoin), CoinGecko/CoinDesk URLs, or comma-separated text. Used by Historical Price and Coin Details; Top Coins ignores it and always returns the full ranking.",
+      "description": "Tickers (BTC, ETH, SOL), CoinPaprika IDs (btc-bitcoin), CoinGecko/CoinDesk URLs, Binance pairs (BTCUSDT, BTCUSD_PERP) or comma-separated text. Used by Historical Price, Futures Metrics and Coin Details; Top Coins ignores it and always returns the full ranking.",
       "editor": "stringList",
       "prefill": [
         "BTC"
       ],
-      "title": "Coin symbols or IDs",
+      "title": "Coin symbols, pairs or IDs",
       "type": "array"
     }
   },
-  "required": [
-    "mode"
-  ],
+  "required": [],
   "schemaVersion": 1,
-  "title": "CryptoCompare Coin Rankings, OHLCV & Exchange Scores",
+  "title": "CryptoCompare & Binance OHLCV and Coin Rankings Input",
   "type": "object"
 }
