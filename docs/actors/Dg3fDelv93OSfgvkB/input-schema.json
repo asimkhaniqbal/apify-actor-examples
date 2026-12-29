@@ -1,5 +1,24 @@
 {
   "properties": {
+    "albumIds": {
+      "description": "Album, single and EP URLs or IDs on YouTube Music, Deezer, SoundCloud or Spotify.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "title": "Album URLs or IDs",
+      "type": "array"
+    },
+    "artistIds": {
+      "description": "Artist profiles on YouTube Music, Deezer, SoundCloud or Spotify. Accepts profile URLs, channel URLs, @handles and bare IDs.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "sectionCaption": "Catalog entities and limits",
+      "title": "Artist URLs or IDs",
+      "type": "array"
+    },
     "channelUrls": {
       "description": "Channel handles, URLs, or channel IDs. The actor lists every public playlist, show, course, podcast, and album on each channel.",
       "editor": "stringList",
@@ -9,19 +28,242 @@
       "title": "Channel URLs (list their playlists)",
       "type": "array"
     },
+    "country": {
+      "default": "US",
+      "description": "Market used for YouTube Music availability, charts and localized catalog data.",
+      "editor": "select",
+      "enum": [
+        "US",
+        "GB",
+        "CA",
+        "AU",
+        "NZ",
+        "IE",
+        "DE",
+        "FR",
+        "ES",
+        "PT",
+        "IT",
+        "NL",
+        "BE",
+        "CH",
+        "AT",
+        "SE",
+        "NO",
+        "DK",
+        "FI",
+        "PL",
+        "CZ",
+        "GR",
+        "TR",
+        "RU",
+        "UA",
+        "IL",
+        "SA",
+        "AE",
+        "EG",
+        "ZA",
+        "NG",
+        "IN",
+        "PK",
+        "BD",
+        "ID",
+        "MY",
+        "SG",
+        "PH",
+        "TH",
+        "VN",
+        "JP",
+        "KR",
+        "CN",
+        "HK",
+        "TW",
+        "BR",
+        "MX",
+        "AR",
+        "CL",
+        "CO",
+        "PE"
+      ],
+      "enumTitles": [
+        "United States",
+        "United Kingdom",
+        "Canada",
+        "Australia",
+        "New Zealand",
+        "Ireland",
+        "Germany",
+        "France",
+        "Spain",
+        "Portugal",
+        "Italy",
+        "Netherlands",
+        "Belgium",
+        "Switzerland",
+        "Austria",
+        "Sweden",
+        "Norway",
+        "Denmark",
+        "Finland",
+        "Poland",
+        "Czechia",
+        "Greece",
+        "Turkey",
+        "Russia",
+        "Ukraine",
+        "Israel",
+        "Saudi Arabia",
+        "United Arab Emirates",
+        "Egypt",
+        "South Africa",
+        "Nigeria",
+        "India",
+        "Pakistan",
+        "Bangladesh",
+        "Indonesia",
+        "Malaysia",
+        "Singapore",
+        "Philippines",
+        "Thailand",
+        "Vietnam",
+        "Japan",
+        "South Korea",
+        "China",
+        "Hong Kong",
+        "Taiwan",
+        "Brazil",
+        "Mexico",
+        "Argentina",
+        "Chile",
+        "Colombia",
+        "Peru"
+      ],
+      "prefill": "US",
+      "title": "Catalog country",
+      "type": "string"
+    },
+    "includeCredits": {
+      "default": true,
+      "description": "Add performer, writer, producer and label credits to YouTube Music songs and contributors to Deezer tracks and albums.",
+      "prefill": true,
+      "title": "Fetch credits",
+      "type": "boolean"
+    },
+    "includeLyrics": {
+      "default": true,
+      "description": "Add the full lyrics text and source credit to YouTube Music song records.",
+      "prefill": true,
+      "title": "Fetch lyrics",
+      "type": "boolean"
+    },
+    "includeRelated": {
+      "default": true,
+      "description": "Add related songs, similar artists and recommended playlists to YouTube Music songs and related artists to Deezer artists.",
+      "prefill": true,
+      "title": "Fetch related items",
+      "type": "boolean"
+    },
+    "includeTracks": {
+      "default": true,
+      "description": "Attach the track list to album and playlist records.",
+      "prefill": true,
+      "title": "Include track lists",
+      "type": "boolean"
+    },
     "includeUnavailableVideos": {
       "default": false,
-      "description": "Emit a placeholder row for each deleted, private, or hidden playlist entry, with its real position and thumbnail.",
+      "description": "Emit a placeholder row for each deleted, private, or hidden YouTube playlist entry, with its real position and thumbnail.",
       "prefill": false,
       "title": "Include Unavailable Videos",
       "type": "boolean"
     },
     "includeVideoDetails": {
       "default": true,
-      "description": "Add exact views, likes, publish date, description, category, and tags for every available video. Turn off for a faster listing-only run.",
+      "description": "Add exact views, likes, publish date, description, category, and tags for every available YouTube video. Turn off for a faster listing-only run.",
       "prefill": true,
       "title": "Include Exact Video Details",
       "type": "boolean"
+    },
+    "language": {
+      "default": "en",
+      "description": "Interface language used for YouTube Music titles, labels and descriptions.",
+      "editor": "select",
+      "enum": [
+        "en",
+        "es",
+        "pt",
+        "fr",
+        "de",
+        "it",
+        "nl",
+        "pl",
+        "tr",
+        "ru",
+        "uk",
+        "ar",
+        "hi",
+        "bn",
+        "id",
+        "ms",
+        "th",
+        "vi",
+        "ja",
+        "ko",
+        "zh-CN",
+        "zh-TW",
+        "sv",
+        "da",
+        "fi",
+        "no",
+        "cs",
+        "el",
+        "he",
+        "fil"
+      ],
+      "enumTitles": [
+        "English",
+        "Spanish",
+        "Portuguese",
+        "French",
+        "German",
+        "Italian",
+        "Dutch",
+        "Polish",
+        "Turkish",
+        "Russian",
+        "Ukrainian",
+        "Arabic",
+        "Hindi",
+        "Bengali",
+        "Indonesian",
+        "Malay",
+        "Thai",
+        "Vietnamese",
+        "Japanese",
+        "Korean",
+        "Chinese (Simplified)",
+        "Chinese (Traditional)",
+        "Swedish",
+        "Danish",
+        "Finnish",
+        "Norwegian",
+        "Czech",
+        "Greek",
+        "Hebrew",
+        "Filipino"
+      ],
+      "prefill": "en",
+      "title": "Catalog language",
+      "type": "string"
+    },
+    "maxItems": {
+      "default": 50,
+      "description": "Hard cap on dataset rows for catalog sources. Search stops paginating once it is reached.",
+      "editor": "number",
+      "maximum": 1000,
+      "minimum": 1,
+      "title": "Maximum catalog records",
+      "type": "integer"
     },
     "maxPlaylists": {
       "default": 100,
@@ -34,16 +276,25 @@
     },
     "maxSearchResults": {
       "default": 20,
-      "description": "Maximum number of playlist results to return for each search query.",
+      "description": "Maximum number of playlist results to return for each search query on YouTube.",
       "editor": "number",
       "maximum": 100,
       "minimum": 1,
       "title": "Max Results Per Search",
       "type": "integer"
     },
+    "maxTracksPerEntity": {
+      "default": 200,
+      "description": "Follow continuation pages or paging until this many tracks are collected for each album or playlist.",
+      "editor": "number",
+      "maximum": 1000,
+      "minimum": 1,
+      "title": "Maximum tracks per album or playlist",
+      "type": "integer"
+    },
     "maxVideos": {
       "default": 0,
-      "description": "Maximum number of rows to return per playlist. Set to 0 for every video. Unavailable placeholders count toward the limit when enabled.",
+      "description": "Maximum number of rows to return per YouTube playlist. Set to 0 for every video. Unavailable placeholders count toward the limit when enabled.",
       "editor": "number",
       "maximum": 10000,
       "minimum": 0,
@@ -51,8 +302,40 @@
       "title": "Max Videos Per Playlist",
       "type": "integer"
     },
+    "mode": {
+      "default": "search",
+      "description": "Choose a catalog mode for YouTube Music, Deezer, SoundCloud or Spotify. YouTube playlist, channel and playlist-search runs select their own surface from the arrays below.",
+      "editor": "select",
+      "enum": [
+        "search",
+        "artist",
+        "album",
+        "playlist",
+        "song",
+        "moodsAndGenres"
+      ],
+      "enumTitles": [
+        "Search the catalog",
+        "Artist profile and shelves",
+        "Album with track list",
+        "Playlist with every track",
+        "Song with lyrics, credits and related",
+        "Moods and genres playlists"
+      ],
+      "title": "Catalog mode",
+      "type": "string"
+    },
+    "playlistIds": {
+      "description": "Playlist and set URLs or IDs on YouTube Music, Deezer, SoundCloud or Spotify.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "title": "Playlist URLs or IDs",
+      "type": "array"
+    },
     "playlistUrls": {
-      "description": "YouTube playlist URLs, watch URLs with a list parameter, or bare playlist IDs whose videos you want. Combine with Channel URLs or Search Queries in one run.",
+      "description": "YouTube playlist URLs, watch URLs with a list parameter, or bare playlist IDs whose videos you want. Combine with Channel URLs or Search Queries in one run. Pasted Deezer, SoundCloud or Spotify playlist links are routed automatically when you leave the source on Auto-detect.",
       "editor": "stringList",
       "items": {
         "type": "string"
@@ -60,20 +343,110 @@
       "prefill": [
         "https://www.youtube.com/playlist?list=PLgzTt0k8mXzEk586ze4BjvDXR7c-TUSnx"
       ],
+      "sectionCaption": "YouTube playlists and channels",
       "title": "Playlist URLs",
       "type": "array"
     },
     "searchQueries": {
-      "description": "Keywords to search for public playlists and courses, for example \"python course\" or \"lofi study\". Up to 20 queries per run.",
+      "description": "Keywords for YouTube playlist search or for catalog search on YouTube Music, Deezer and SoundCloud. Up to 20 queries per run.",
       "editor": "stringList",
       "items": {
         "type": "string"
       },
-      "title": "Playlist Search Queries",
+      "sectionCaption": "Search",
+      "title": "Search Queries",
       "type": "array"
+    },
+    "searchType": {
+      "default": "songs",
+      "description": "Restrict catalog search results to one type, or keep all types mixed. Supported types vary by catalog source.",
+      "editor": "select",
+      "enum": [
+        "all",
+        "songs",
+        "videos",
+        "albums",
+        "artists",
+        "communityPlaylists",
+        "featuredPlaylists",
+        "podcasts",
+        "episodes",
+        "profiles",
+        "tracks",
+        "playlists"
+      ],
+      "enumTitles": [
+        "All result types",
+        "Songs",
+        "Music videos",
+        "Albums, singles and EPs",
+        "Artists",
+        "Community playlists",
+        "Featured playlists",
+        "Podcasts",
+        "Episodes",
+        "Profiles",
+        "Tracks",
+        "Playlists"
+      ],
+      "prefill": "songs",
+      "title": "Search result type",
+      "type": "string"
+    },
+    "shelfItemLimit": {
+      "default": 20,
+      "description": "Caps each artist shelf, top-track list and mood or genre playlist row.",
+      "editor": "number",
+      "maximum": 200,
+      "minimum": 1,
+      "title": "Maximum items per artist shelf",
+      "type": "integer"
+    },
+    "songIds": {
+      "description": "Song and track URLs or IDs on YouTube Music, Deezer, SoundCloud or Spotify.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      },
+      "title": "Song or track URLs or IDs",
+      "type": "array"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Choose the site to read. Auto-detect routes from pasted URLs and catalog inputs; YouTube playlist, channel and search inputs keep working without selecting a source.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "youtube",
+        "youtubeMusic",
+        "deezer",
+        "appleMusic",
+        "soundcloud",
+        "spotify"
+      ],
+      "enumTitles": [
+        "Auto-detect from inputs",
+        "YouTube playlists, channels and playlist search",
+        "YouTube Music catalog",
+        "Deezer catalog",
+        "Apple Music catalog",
+        "SoundCloud sets, albums and tracks",
+        "Spotify playlists, albums and artists"
+      ],
+      "prefill": "auto",
+      "sectionCaption": "What to scrape",
+      "title": "Data source",
+      "type": "string"
+    },
+    "trackRows": {
+      "default": false,
+      "description": "For album and playlist modes, emit flat track rows instead of the parent record.",
+      "prefill": false,
+      "title": "Emit one row per track",
+      "type": "boolean"
     }
   },
   "schemaVersion": 1,
-  "title": "YouTube Playlist Scraper Input",
+  "title": "YouTube & YouTube Music Playlist Scraper Input",
   "type": "object"
 }

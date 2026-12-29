@@ -1,9 +1,75 @@
 {
-  "description": "Search, browse by category/brand, or fetch product details and reviews from Ulta Beauty (ulta.com).",
+  "description": "Search Ulta Beauty products by keyword, category, brand or URL with clean/vegan filters and full reviews/Q&A; search, browse or look up cosmetics by barcode on Open Beauty Facts; and decode products and ingredients with INCIDecoder.",
   "properties": {
+    "barcodes": {
+      "default": [],
+      "description": "EAN/UPC barcode numbers to look up on Open Beauty Facts (mode=byBarcode, or productDetails). E.g. `3600551020419`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Barcodes (Open Beauty Facts)",
+      "type": "array"
+    },
+    "beautyFactsCategory": {
+      "default": "lipsticks",
+      "description": "Cosmetics category to browse on Open Beauty Facts. Use `categoryPaths` for any additional category slug not listed here.",
+      "editor": "select",
+      "enum": [
+        "lipsticks",
+        "foundations",
+        "mascaras",
+        "shampoos",
+        "conditioners",
+        "moisturizers",
+        "sunscreens",
+        "perfumes",
+        "nail-polishes",
+        "eye-shadows",
+        "blush",
+        "concealer",
+        "serums",
+        "toner",
+        "cleansers",
+        "body-lotions",
+        "deodorants",
+        "hair-dyes",
+        "face-masks",
+        "bb-creams"
+      ],
+      "enumTitles": [
+        "Lipsticks",
+        "Foundations",
+        "Mascaras",
+        "Shampoos",
+        "Conditioners",
+        "Moisturizers",
+        "Sunscreens",
+        "Perfumes",
+        "Nail Polishes",
+        "Eye Shadows",
+        "Blush",
+        "Concealer",
+        "Serums",
+        "Toner",
+        "Cleansers",
+        "Body Lotions",
+        "Deodorants",
+        "Hair Dyes",
+        "Face Masks",
+        "BB Creams"
+      ],
+      "title": "Open Beauty Facts category (mode=byCategory, source=openbeautyfacts)",
+      "type": "string"
+    },
+    "brandFilter": {
+      "description": "Case-insensitive substring filter on brand name. Applies to Ulta listing/detail records and to Open Beauty Facts / INCIDecoder products. On INCIDecoder searches this also triggers detail lookup so brands can be checked.",
+      "editor": "textfield",
+      "sectionCaption": "Ingredient & beauty filters",
+      "title": "Brand filter (product searches)",
+      "type": "string"
+    },
     "brandSlug": {
       "default": "rare-beauty",
-      "description": "Curated list of ~57 Ulta brand slugs discoverable from the homepage brand rail. For any other brand, use the Custom brand slug field below to override this.",
+      "description": "Curated Ulta Beauty brand slug from the brand page. For any other brand use Custom brand slug or brandSlugs.",
       "editor": "select",
       "enum": [
         "about-face",
@@ -124,12 +190,12 @@
         "Ulta Beauty Collection"
       ],
       "prefill": "rare-beauty",
-      "title": "Brand (mode=byBrand)",
+      "title": "Ulta brand (mode=byBrand, source=Ulta)",
       "type": "string"
     },
     "brandSlugs": {
       "default": [],
-      "description": "More brand slugs from Ulta brand URLs, e.g. `cerave`, `the-ordinary`. Combined with the dropdown and custom slug, de-duplicated.",
+      "description": "More brand slugs for byBrand: Ulta brand slugs, or INCIDecoder brand slugs (e.g. `cerave`, `the-ordinary`) when source=incidecoder. Combined with the other brand fields and de-duplicated.",
       "editor": "stringList",
       "prefill": [],
       "title": "Additional brand slugs (mode=byBrand)",
@@ -137,7 +203,7 @@
     },
     "categoryPath": {
       "default": "makeup/lips/lipstick",
-      "description": "Ulta category taxonomy path to browse.",
+      "description": "Ulta category taxonomy path to browse (source=Ulta).",
       "editor": "select",
       "enum": [
         "all",
@@ -650,22 +716,84 @@
         "Wellness By Ulta Beauty > Rest Reset > Spa Essentials"
       ],
       "prefill": "makeup/lips/lipstick",
-      "title": "Category (mode=byCategory)",
+      "title": "Ulta category (mode=byCategory, source=Ulta)",
       "type": "string"
     },
     "categoryPaths": {
       "default": [],
-      "description": "More Ulta category paths to browse in the same job, e.g. `skin-care/cleansers/face-wash`. Combined with `categoryPath` and de-duplicated.",
+      "description": "Additional Ulta category paths, or Open Beauty Facts category slugs when source=openbeautyfacts. Combined with the category fields and de-duplicated.",
       "editor": "stringList",
       "prefill": [],
       "title": "Additional categories (mode=byCategory)",
       "type": "array"
     },
-    "customBrandSlug": {
-      "description": "Any Ulta brand slug from the brand page URL, e.g. `fenty-skin-body` (from https://www.ulta.com/brand/fenty-skin-body). Overrides the Brand dropdown above if set. Use this for brands not in the curated list (Ulta carries ~700 brands total).",
+    "country": {
+      "description": "Keep Open Beauty Facts products available in this country, e.g. `United States`, `France`, `United Kingdom`.",
       "editor": "textfield",
-      "title": "Custom brand slug (mode=byBrand, overrides dropdown)",
+      "title": "Country filter (Open Beauty Facts)",
       "type": "string"
+    },
+    "customBrandSlug": {
+      "description": "Ulta brand slug from https://www.ulta.com/brand/<slug>, or an INCIDecoder brand slug when source=incidecoder. Overrides the Ulta Brand dropdown when set.",
+      "editor": "textfield",
+      "title": "Custom brand slug (overrides dropdown)",
+      "type": "string"
+    },
+    "dietaryPreference": {
+      "default": "any",
+      "description": "Only include Open Beauty Facts products CONFIRMED (not maybe/unknown) by Open Beauty Facts' own ingredient analysis to match this preference.",
+      "editor": "select",
+      "enum": [
+        "any",
+        "vegan",
+        "vegetarian",
+        "palmOilFree"
+      ],
+      "enumTitles": [
+        "Any",
+        "Vegan",
+        "Vegetarian",
+        "Palm oil free"
+      ],
+      "title": "Open Beauty Facts dietary preference",
+      "type": "string"
+    },
+    "excludeIngredients": {
+      "default": [],
+      "description": "Drop products whose ingredient list contains any of these ingredients. On INCIDecoder search this uses the site's ingredient advanced search; also applied locally on other sources. Example: `fragrance`, `alcohol denat`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Must not contain ingredients",
+      "type": "array"
+    },
+    "hasImage": {
+      "default": false,
+      "description": "Only keep products that include a product image URL.",
+      "prefill": false,
+      "title": "Has product image",
+      "type": "boolean"
+    },
+    "hasIngredients": {
+      "default": false,
+      "description": "Only keep products that include an ingredient/INCI list. Works across all sources; Ulta listing modes fetch product details when needed.",
+      "prefill": false,
+      "title": "Has ingredients listed",
+      "type": "boolean"
+    },
+    "includeDetails": {
+      "default": false,
+      "description": "On Ulta listing modes, open each product URL to add full description, ingredients, usage, images, variants and stock. On INCIDecoder searches/brands, open each product page for INCI list, brand, description and ingredient details. One extra request per product.",
+      "prefill": false,
+      "title": "Add product-page details",
+      "type": "boolean"
+    },
+    "includeIngredients": {
+      "default": [],
+      "description": "Only emit products whose ingredient list contains these ingredients. On INCIDecoder search this uses the site's ingredient advanced search; on Ulta, Open Beauty Facts and INCIDecoder detail/listing runs it also filters locally. Example: `niacinamide`, `hyaluronic acid`.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Must contain ingredients",
+      "type": "array"
     },
     "includeSyndicatedReviews": {
       "default": false,
@@ -681,12 +809,77 @@
       "title": "Include per-shade prices (mode=productDetails)",
       "type": "boolean"
     },
+    "ingredientMatch": {
+      "default": "all_of",
+      "description": "When several ingredients are listed in Must contain ingredients, require all of them or any one of them.",
+      "editor": "select",
+      "enum": [
+        "all_of",
+        "any_of"
+      ],
+      "enumTitles": [
+        "Must contain all listed ingredients",
+        "Must contain any listed ingredient"
+      ],
+      "title": "Ingredient match rule",
+      "type": "string"
+    },
+    "ingredients": {
+      "default": [],
+      "description": "Ingredient names or INCIDecoder slugs to fetch detailed ingredient pages for, e.g. `niacinamide`, `hyaluronic acid`, `retinol`. Returns ingredient records with functions, CosIng details and explanations.",
+      "editor": "stringList",
+      "prefill": [],
+      "title": "Ingredients to decode (mode=ingredientDetails, source=incidecoder)",
+      "type": "array"
+    },
+    "language": {
+      "default": "",
+      "description": "Keep Open Beauty Facts products whose label language matches this ISO 639-1 code.",
+      "editor": "select",
+      "enum": [
+        "",
+        "en",
+        "fr",
+        "de",
+        "es",
+        "it",
+        "nl",
+        "pt",
+        "ar",
+        "zh",
+        "ja",
+        "ko",
+        "ru",
+        "pl",
+        "tr"
+      ],
+      "enumTitles": [
+        "All languages",
+        "English",
+        "French",
+        "German",
+        "Spanish",
+        "Italian",
+        "Dutch",
+        "Portuguese",
+        "Arabic",
+        "Chinese",
+        "Japanese",
+        "Korean",
+        "Russian",
+        "Polish",
+        "Turkish"
+      ],
+      "title": "Label language (Open Beauty Facts)",
+      "type": "string"
+    },
     "maxItems": {
       "default": 60,
-      "description": "Hard cap on emitted records (products, reviews, or questions). The actor paginates as far as Ulta's own listings and review/Q&A services allow. Set `maxItems` to 1-3 for the smallest test run.",
+      "description": "Hard cap on emitted records across all sources/targets (products, reviews, questions or ingredients). Set 1-3 for the smallest test run.",
       "maximum": 10000,
       "minimum": 1,
       "prefill": 3,
+      "sectionCaption": "Limits",
       "title": "Max items",
       "type": "integer"
     },
@@ -711,7 +904,7 @@
     },
     "mode": {
       "default": "search",
-      "description": "What to fetch. Listing modes use Ulta's own search, category, and brand pages; URL modes accept product links.",
+      "description": "What to fetch. Listing and review modes work on Ulta Beauty (ulta.com), Open Beauty Facts supports search/byCategory/byBarcode, and INCIDecoder supports search/byBrand/productDetails/ingredientDetails. Source auto picks the right source from pasted URLs, barcodes or ingredient fields.",
       "editor": "select",
       "enum": [
         "search",
@@ -719,17 +912,22 @@
         "byBrand",
         "productDetails",
         "productReviews",
-        "productQuestions"
+        "productQuestions",
+        "byBarcode",
+        "ingredientDetails"
       ],
       "enumTitles": [
         "Search products",
         "Browse by category",
         "Browse by brand",
-        "Product details (by URL)",
+        "Product details (by URL or barcode)",
         "Product reviews (by URL)",
-        "Product questions & answers (by URL)"
+        "Product questions & answers (by URL)",
+        "Look up by barcode (Open Beauty Facts)",
+        "Ingredient details (INCIDecoder)"
       ],
       "prefill": "search",
+      "sectionCaption": "What to scrape",
       "title": "Mode",
       "type": "string"
     },
@@ -742,7 +940,7 @@
     },
     "preferences": {
       "default": [],
-      "description": "Only include products matching ALL selected ingredient/formulation preferences (Ulta's \"Preferences\" filter panel). Leave empty to skip this filter.",
+      "description": "Ulta Preferences / Clean at Ulta facets. Only products matching ALL selected preferences. Leave empty to skip.",
       "editor": "select",
       "items": {
         "enum": [
@@ -803,19 +1001,20 @@
     },
     "productUrls": {
       "default": [],
-      "description": "Full Ulta product page URLs, e.g. `https://www.ulta.com/p/vice-hydrating-lipstick-pimprod2026577?sku=2584521`. Use for productDetails, productReviews, and productQuestions. Get them from the `productUrl` field of a listing run.",
+      "description": "Product page URLs. Ulta URLs enable productDetails, productReviews and productQuestions; Open Beauty Facts `/product/<barcode>` URLs, INCIDecoder `/products/<slug>` URLs and mixed auto-detected lists work in productDetails mode.",
       "editor": "stringList",
       "prefill": [
         "https://www.ulta.com/p/vice-hydrating-lipstick-pimprod2026577?sku=2584521"
       ],
-      "title": "Product URLs (mode=productDetails / productReviews)",
+      "sectionCaption": "Product URLs, barcodes & details",
+      "title": "Product URLs (productDetails / productReviews / productQuestions)",
       "type": "array"
     },
     "proxyConfiguration": {
       "default": {
         "useApifyProxy": true
       },
-      "description": "Optional. Ulta's public content API and review service are tried directly first; if Ulta blocks the container's IP, the actor automatically retries through Apify Proxy (datacenter, then residential). You can pin your own proxy setup here.",
+      "description": "Optional. Ulta content API and review/Q&A requests try direct first, then escalate through Apify Proxy (datacenter, then residential) if Ulta blocks the container. Open Beauty Facts and INCIDecoder are fetched directly. You can pin your own proxy setup here.",
       "editor": "proxy",
       "prefill": {
         "useApifyProxy": true
@@ -877,6 +1076,7 @@
         "Most helpful"
       ],
       "prefill": "newest",
+      "sectionCaption": "Ulta review & Q&A filters",
       "title": "Review sort (mode=productReviews)",
       "type": "string"
     },
@@ -889,7 +1089,7 @@
     },
     "searchQueries": {
       "default": [],
-      "description": "More free-text queries to run in the same job. Combined with `searchQuery` and de-duplicated.",
+      "description": "More search queries to run in the same job (Ulta, Open Beauty Facts or INCIDecoder depending on source). Combined with `searchQuery` and de-duplicated.",
       "editor": "stringList",
       "prefill": [],
       "title": "Additional search queries (mode=search)",
@@ -897,9 +1097,10 @@
     },
     "searchQuery": {
       "default": "lipstick",
-      "description": "Free-text product search query, e.g. `lipstick`, `hyaluronic acid serum`.",
+      "description": "Free-text search query: Ulta product keywords (e.g. `hyaluronic acid serum`), an Open Beauty Facts product name or ingredient, or an INCIDecoder product/ingredient query.",
       "editor": "textfield",
       "prefill": "lipstick",
+      "sectionCaption": "Search & browse targets",
       "title": "Search query (mode=search)",
       "type": "string"
     },
@@ -931,7 +1132,7 @@
     },
     "sortBy": {
       "default": "relevance",
-      "description": "Server-side sort order applied by Ulta's own \"Sort by\" control on search, category, and brand listing pages.",
+      "description": "Server-side sort order for Ulta Beauty listing modes (source=Ulta).",
       "editor": "select",
       "enum": [
         "relevance",
@@ -950,7 +1151,29 @@
         "Top Rated"
       ],
       "prefill": "relevance",
+      "sectionCaption": "Ulta filters & sorting",
       "title": "Sort by (listing modes)",
+      "type": "string"
+    },
+    "source": {
+      "default": "auto",
+      "description": "Which site to read. auto uses pasted URL hosts, legacy Open Beauty Facts keys, byBarcode (Open Beauty Facts), ingredientDetails (INCIDecoder), and otherwise defaults to Ulta Beauty.",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "ulta",
+        "openbeautyfacts",
+        "incidecoder"
+      ],
+      "enumTitles": [
+        "Auto-detect",
+        "Ulta Beauty",
+        "Open Beauty Facts",
+        "INCIDecoder"
+      ],
+      "prefill": "auto",
+      "sectionCaption": "Data source",
+      "title": "Data source",
       "type": "string"
     },
     "specialOffer": {
@@ -983,6 +1206,6 @@
     "mode"
   ],
   "schemaVersion": 1,
-  "title": "Ulta Beauty Product & Review Scraper Input",
+  "title": "Ulta Beauty, Open Beauty Facts & INCI Ingredient Finder Input",
   "type": "object"
 }
