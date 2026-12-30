@@ -4,19 +4,18 @@
 
 # X Post, Reply & Engaged Audience Lookup by Link or ID
 
-Give this actor a post link, a bare post ID, or a profile handle and it returns structured public data: the post's full text, author, media, poll, quoted and parent posts, engagement counts and replies — or that account's public profile. Optional quote, repost and audience collection turns several posts into a deduplicated list of the people who engaged with them. No login at any point.
+Give this actor a post link, a bare post ID, or a profile handle and it returns structured public data: the post's full text, author, media, poll, quoted and parent posts, engagement counts and replies — or that account's public profile. Optional repost and audience collection turns several posts into a deduplicated list of the people who engaged with them. No login at any point.
 
 ## What this actor does
 
 - **Posts by link or ID:** accepts `x.com` and `twitter.com` links, `x.com/i/web/status` links, bare post IDs, profile links and bare handles
-- **Replies:** walks the replies X exposes to logged-out visitors, starting from the post's publication time, and de-duplicates them by reply ID. Even when that search is cold, the three replies X server-renders on the logged-out post page are still collected from the page HTML
-- **Quotes:** optionally collects the posts that quote the requested post, each with its text, author and metrics (off by default)
-- **Retweeters:** optionally collects the handles of accounts that reposted the requested post (off by default; X exposes only a search-index sample of visible reposts)
-- **Engaged audience:** optionally collapses repliers, quote authors and reposters across every requested post into one row per person, with per-type counts, a per-person engagement history and optional person-to-post rows
+- **Replies:** collects the replies X shows in the logged-out conversation and, when available, deeper public replies from a public conversation mirror; rows are de-duplicated by reply ID
+- **Reposts:** optionally collects the accounts on X's public repost list for each requested post (off by default; the list can be incomplete)
+- **Engaged audience:** optionally collapses repliers and reposters across every requested post into one row per person, with per-type counts, a per-person engagement history and optional person-to-post rows
 - **Rich nested data:** optional parent post, quoted post, poll, link-preview card, photo/video variants and the author's public profile on every row
 - **Profile input:** a profile link or handle returns one `profile` row with that account's public bio and counters
-- **Honest rows:** every row carries a `type` (`post`, `reply`, `quote`, `profile`, `status`); deleted, protected or rate-limited links produce a `status` row with a message instead of failing the run
-- **Honest audience limits:** the audience is built from public replies, quotes and indexed reposts. Followers, following and list members are login-only on X and are not available to this actor
+- **Honest rows:** every row carries a `type` (`post`, `reply`, `retweet`, `profile`, `status`); deleted, protected or rate-limited links produce a `status` row with a message instead of failing the run
+- **Honest limits:** X requires a logged-in session for quote-post lists, likers, followers, following and list members; those lists are not collected. Quote counts, quoted posts and quote flags on individual posts are still included
 - **Empty fields are omitted** — the dataset never contains `null`, `""`, `[]` or `{}`
 
 ## Output per post or reply
@@ -78,13 +77,9 @@ Each row describes one post. `type` is `post` for requested posts and `reply` fo
 }
 ```
 
-## Output per quote row
-
-When quote collection is on, each post that quotes the requested post is emitted as its own row with `type: "quote"` and the same fields as a post row. `quotedTweetId` points at the requested post, so quote rows are easy to separate from replies.
-
 ## Output per retweet row
 
-When retweeter collection is on, each reposting account is emitted as a row with `type: "retweet"`. The row carries the retweeter's `id`, `url`, `createdAt` and `author` (with the public profile snapshot), and `retweetedTweetId` points at the post you requested. This list is an approximation: X only exposes a search-index sample of recent, visible reposts, so a post with many reposts can return far fewer handles than its repost count.
+When repost collection is on, each reposting account is emitted as a row with `type: "retweet"`. The row carries the reposter's `id`, profile `url`, and `author` (with the public profile snapshot), and `retweetedTweetId` points at the post you requested. The list comes from X's public repost list and can be incomplete: it may return fewer accounts than the post's repost counter.
 
 ## Output per audience person row
 
@@ -94,7 +89,7 @@ When `includeAudience` is on, the actor writes one `type: "person"` row per uniq
 - `id`, `userId`, `username`, `name`, `profileUrl`
 - `bio`, `location`, `website`, `profileImageUrl`, `bannerUrl`, `followers`, `following`, `postCount` — public author snapshot, when X provides it
 - `verified`, `isBlueVerified`, `verifiedType`, `isProtected`
-- `engagementTypes` — which of `reply`, `quote`, `retweet` the person contributed
+- `engagementTypes` — which of `reply`, `quote`, `retweet` the person contributed (`quote` authors require login on X and are not collected)
 - `engagementCounts` — per-type row counts, for example `{"reply": 2, "retweet": 1}`
 - `edgeCount`, `sourceTweetIds`, `sourceTweetUrls`, `sourceTweetCount`
 - `firstEngagedAt`, `lastEngagedAt`
@@ -116,7 +111,7 @@ With `includeAudienceEdges` on (the default when the audience is enabled), each 
 
 Turn `includeAudienceEdges` off to keep only the compact person table.
 
-The audience toggles control collection independently: with `includeAudience` on, every selected engagement type is collected for the audience even when the matching row toggle (`includeReplies`, `includeQuotes` or `includeRetweeters`) is off. Those row toggles only decide whether the raw post rows are also written to the dataset.
+The audience toggles control collection independently: with `includeAudience` on, every selected engagement type is collected for the audience even when the matching row toggle (`includeReplies` or `includeRetweeters`) is off. Those row toggles only decide whether the raw post rows are also written to the dataset. Quote authors require login on X and are not collected.
 
 ## Output per profile row
 
@@ -143,15 +138,13 @@ A `status` row is emitted instead of data when a link cannot be collected. It al
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `tweetUrls` | array | – | **Required.** Post links, `x.com/i/web/status` links, bare post IDs, or profile links/handles. `x.com` and `twitter.com` are both accepted. |
-| `includeReplies` | boolean | `true` | Also collect the replies X exposes under each post. Turn off for the post only. |
-| `maxReplies` | integer | `20` | Replies to collect per post (0–500). Very large threads can return fewer. |
-| `includeQuotes` | boolean | `false` | Also collect the posts that quote each requested post, as `quote` rows. |
-| `maxQuotes` | integer | `50` | Quote posts to collect per post (0–500). |
-| `includeRetweeters` | boolean | `false` | Also collect handles of accounts that reposted each post, as `retweet` rows. Approximate: X exposes only a search-index sample of visible reposts. |
-| `maxRetweeters` | integer | `50` | Retweeter handles to collect per post (0–500). |
-| `includeAudience` | boolean | `false` | Deduplicate repliers, quote authors and reposters across all requested posts into `person` rows, plus optional person-to-post rows. |
-| `engagementTypes` | array | `reply`, `quote`, `retweet` | Engagement types that feed the audience when the audience export is on. |
+| `tweetUrls` | array | – | Post links, `x.com/i/web/status` links, bare post IDs, or profile links/handles. Provide at least one; `x.com` and `twitter.com` are both accepted. Legacy saved-task keys (`postUrls`, `profileUrls`, `urls`, `tweetIds`) are mapped in code. |
+| `includeReplies` | boolean | `true` | Also collect the replies X exposes in the logged-out conversation (and deeper public replies from a mirror when available). Turn off for the post only. |
+| `maxReplies` | integer | `20` | Replies to collect per post (0–500). X shows only a bounded part of a conversation to logged-out visitors, so very large threads return fewer. |
+| `includeRetweeters` | boolean | `false` | Also collect accounts on X's public repost list for each post, as `retweet` rows. The list can be incomplete. |
+| `maxRetweeters` | integer | `50` | Reposting accounts to collect per post (0–500). |
+| `includeAudience` | boolean | `false` | Deduplicate repliers and reposters across all requested posts into `person` rows, plus optional person-to-post rows. Quote authors require login on X and are not collected. |
+| `engagementTypes` | array | `reply`, `quote`, `retweet` | Engagement types that feed the audience when the audience export is on. Quote authors require login on X and are currently not collected. |
 | `maxPeoplePerTweet` | integer | `250` | Maximum unique people per engagement type per post (1–1000). |
 | `maxUniquePeople` | integer | `1000` | Global cap after deduplicating the same person across posts and types (1–5000). |
 | `includeAudienceEdges` | boolean | `true` | Add one `engagement` row per person, post and engagement type. Turn off for people-only output. |
@@ -161,7 +154,7 @@ A `status` row is emitted instead of data when a link cannot be collected. It al
 | `includeParentTweet` | boolean | `true` | When a collected post is a reply, attach the post it answers under `parentTweet`. |
 | `includeThreadAncestors` | boolean | `false` | When a requested post is a reply, walk up to 10 posts back to the thread root and attach them under `threadAncestors`, root first. |
 | `includeMedia` | boolean | `true` | Include image links, video links and video variants. |
-| `includeAuthorProfile` | boolean | `true` | Attach the author's public profile details to every post, reply and quote row under `author` and `authorProfile`. |
+| `includeAuthorProfile` | boolean | `true` | Attach the author's public profile details to every post and reply row under `author` and `authorProfile`. Repost rows always keep their author snapshot so each row identifies the reposter. |
 
 ### Example: one post with its replies
 
@@ -173,14 +166,12 @@ A `status` row is emitted instead of data when a link cannot be collected. It al
 }
 ```
 
-### Example: quotes and retweeters of a post
+### Example: reposters of a post
 
 ```json
 {
   "tweetUrls": ["https://x.com/elonmusk/status/1519480761749016577"],
   "includeReplies": false,
-  "includeQuotes": true,
-  "maxQuotes": 100,
   "includeRetweeters": true,
   "maxRetweeters": 100
 }
@@ -196,23 +187,12 @@ A `status` row is emitted instead of data when a link cannot be collected. It al
   ],
   "includeReplies": false,
   "includeAudience": true,
-  "engagementTypes": ["reply", "quote", "retweet"],
+  "engagementTypes": ["reply", "retweet"],
   "maxPeoplePerTweet": 250,
   "maxUniquePeople": 1000,
   "includeAudienceEdges": true,
   "includeProfileDetails": true,
   "maxProfileLookups": 100
-}
-```
-
-### Example: quotes of a post, no replies
-
-```json
-{
-  "tweetUrls": ["https://x.com/elonmusk/status/1519480761749016577"],
-  "includeReplies": false,
-  "includeQuotes": true,
-  "maxQuotes": 100
 }
 ```
 
@@ -242,11 +222,11 @@ A `status` row is emitted instead of data when a link cannot be collected. It al
 
 ## Use cases
 
-- **Brand and crisis monitoring** — collect a post, its replies and the posts quoting it to follow a conversation
+- **Brand and crisis monitoring** — collect a post and its replies to follow a conversation
 - **Journalism and research** — archive exact text, timestamps, authors and metrics for citations
-- **Social listening** — feed post, reply and quote text into sentiment or topic models
+- **Social listening** — feed post and reply text into sentiment or topic models
 - **Customer support** — pull replies to your own posts for response triage
-- **Audience export** — merge repliers, quote authors and reposters across campaign posts into one deduplicated CRM-ready list
+- **Audience export** — merge repliers and reposters across campaign posts into one deduplicated CRM-ready list
 - **Dataset enrichment** — resolve a list of post IDs into structured records with author profiles
 - **Compliance** — keep immutable evidence rows for posts you may need to reference later
 
@@ -256,15 +236,15 @@ A `status` row is emitted instead of data when a link cannot be collected. It al
 
 **Do I need an X account, login or developer key?**  No. There is no login step and no credential input at all.
 
-**Why do I get fewer replies than `maxReplies` or fewer than the post's reply counter?**  X only exposes part of a conversation to logged-out visitors, and some replies are deleted, protected or hidden. The actor collects everything public it can find, de-duplicated by reply ID, and never invents replies to fill the cap. Setting a larger cap and running again later can pick up more.
+**Why do I get fewer replies than `maxReplies` or fewer than the post's reply counter?**  X only exposes part of a conversation to logged-out visitors, and some replies are deleted, protected or hidden. The actor collects the visible conversation and, when available, deeper public replies from a public conversation mirror, de-duplicated by reply ID, and never invents replies to fill the cap. Setting a larger cap and running again later can pick up more.
 
-**Do quote rows include the post that was quoted?**  Yes. Each quote row is a normal post row, and its `quotedTweetId` points at the post you requested, so you can group quotes by target.
+**Does the actor collect the posts that quote a post?**  No. X requires a logged-in session for quote-post lists, and public quote endpoints are unavailable. The quote count, the `isQuote` flag and the quoted post itself are still returned on individual post rows.
 
 **Why are some profile counters missing?**  X does not publish every counter for every account on the logged-out profile view. The actor merges media, like and list counters from X's public profile widget when they are available; anything the source still omits stays absent rather than being filled with zero.
 
-**Can the audience include followers, following or list members?**  No. X shows those lists only to logged-in accounts, so this actor does not promise them. The audience covers the public engagement it can actually reach: reply authors, quote authors and the indexed sample of visible reposters.
+**Can the audience include followers, following or list members?**  No. X shows those lists only to logged-in accounts, so this actor does not promise them. The audience covers the public engagement it can actually reach: reply authors and public reposters.
 
-**Can I get the list of accounts that reposted or liked a post?**  Reposts: yes, approximately. With `includeRetweeters` the actor searches X for visible reposts of the post and returns their handles; X exposes only a recent search-index sample, so the list can be much shorter than the repost count. Likers: no — X does not publish who liked a post to logged-out visitors; the like count is returned instead.
+**Can I get the list of accounts that reposted or liked a post?**  Reposts: yes, from X's public repost list. With `includeRetweeters` the actor returns the reposting accounts it can read; the list can be incomplete and may be shorter than the repost count. Likers: no — X does not publish who liked a post to logged-out visitors; the like count is returned instead.
 
 **What happens with deleted, protected or hidden posts?**  You get a `status` row with `"status": "notFound"` and a message instead of data. The rest of the input is still processed.
 

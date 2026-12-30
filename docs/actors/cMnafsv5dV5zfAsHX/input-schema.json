@@ -7,7 +7,7 @@
         "quote",
         "retweet"
       ],
-      "description": "Which public engagement types feed the audience rows when the audience export is on.",
+      "description": "Which public engagement types feed the audience rows when the audience export is on. Quote authors require login on X and are currently not collected.",
       "editor": "select",
       "items": {
         "enum": [
@@ -34,7 +34,7 @@
     },
     "includeAudience": {
       "default": false,
-      "description": "Add one row per unique account that replied to, quoted or reposted any requested post, plus optional person-to-post rows. Followers, following and list members are not available to logged-out visitors.",
+      "description": "Add one row per unique account that replied to or reposted any requested post, plus optional person-to-post rows. Quote authors, followers, following and list members are not available to logged-out visitors.",
       "prefill": false,
       "sectionCaption": "Audience export",
       "sectionDescription": "Deduplicate people across all requested posts and engagement types. Regular post, reply and quote rows are still returned unless you turn them off.",
@@ -43,7 +43,7 @@
     },
     "includeAudienceEdges": {
       "default": true,
-      "description": "Add one engagement row per person, post and engagement type, with reply or quote text and timestamps. Turn off for a compact people-only table.",
+      "description": "Add one engagement row per person, post and engagement type, with reply text and timestamps. Turn off for a compact people-only table.",
       "prefill": true,
       "title": "Include person-to-post rows",
       "type": "boolean"
@@ -83,23 +83,16 @@
       "title": "Include the post each result quotes",
       "type": "boolean"
     },
-    "includeQuotes": {
-      "default": false,
-      "description": "Collect the posts that quote each requested post, with their text, author and engagement counts.",
-      "prefill": false,
-      "title": "Include quote posts",
-      "type": "boolean"
-    },
     "includeReplies": {
       "default": true,
-      "description": "Collect the replies X shows for each post, walked forward from the post's publication time.",
+      "description": "Collect the replies X shows in the logged-out conversation, de-duplicated by reply ID. X exposes only part of a conversation to logged-out visitors; deeper public replies come from a public conversation mirror when available.",
       "prefill": true,
       "title": "Include replies",
       "type": "boolean"
     },
     "includeRetweeters": {
       "default": false,
-      "description": "Collect the handles of accounts that reposted each requested post. X only exposes a search-index sample of visible reposts, so this is an approximate, recent-biased list.",
+      "description": "Collect the accounts that reposted each requested post from X's public repost list. The list can be incomplete and may not match the post's repost counter.",
       "prefill": false,
       "title": "Include retweeter handles",
       "type": "boolean"
@@ -129,17 +122,9 @@
       "title": "Maximum profile enrichments",
       "type": "integer"
     },
-    "maxQuotes": {
-      "default": 50,
-      "description": "How many quote posts to collect for each requested post (0-500).",
-      "maximum": 500,
-      "minimum": 0,
-      "title": "Maximum quote posts per post",
-      "type": "integer"
-    },
     "maxReplies": {
       "default": 20,
-      "description": "How many replies to collect for each post (0-500). Posts with very large threads may return fewer because X does not expose every reply to logged-out visitors.",
+      "description": "How many replies to collect for each post (0-500). X shows only a bounded part of a conversation to logged-out visitors, so large threads return fewer.",
       "maximum": 500,
       "minimum": 0,
       "prefill": 3,
@@ -148,7 +133,7 @@
     },
     "maxRetweeters": {
       "default": 50,
-      "description": "How many retweeter handles to collect for each post (0-500).",
+      "description": "How many reposting accounts to collect for each post (0-500).",
       "maximum": 500,
       "minimum": 0,
       "title": "Maximum retweeters per post",
@@ -164,7 +149,7 @@
       "type": "integer"
     },
     "tweetUrls": {
-      "description": "Paste the posts you want to collect. You can also paste post IDs, x.com/i/web/status links, twitter.com links, profile links or bare handles (a profile input returns that profile's public details).",
+      "description": "Paste the posts you want to collect. Provide at least one post link, post ID, x.com/i/web/status link, twitter.com link, profile link or bare handle (a profile input returns that profile's public details). Legacy keys from saved tasks (postUrls, profileUrls, urls, tweetIds) are still accepted.",
       "editor": "stringList",
       "example": [
         "https://x.com/elonmusk/status/1519480761749016577",
@@ -178,9 +163,6 @@
       "type": "array"
     }
   },
-  "required": [
-    "tweetUrls"
-  ],
   "schemaVersion": 1,
   "title": "X Post, Reply & Profile Lookup input",
   "type": "object"

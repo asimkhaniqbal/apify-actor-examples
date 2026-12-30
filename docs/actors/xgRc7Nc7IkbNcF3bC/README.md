@@ -10,8 +10,9 @@ conversation thread — then export clean rows with the author, engagement count
 quoted post and reply context already filled in.
 
 > **Coverage note:** X puts its own full search behind a login. This actor uses the public
-> Bing News x.com index plus public post pages, so it returns a real subset of public X
-> posts, not X's complete search index. That hard limit is explained below.
+> Bing News x.com index for discovery and X's logged-out guest GraphQL plus public mirrors
+> for post details, so it returns a real subset of public X posts, not X's complete search
+> index. That hard limit is explained below.
 
 ## What you get
 
@@ -39,10 +40,10 @@ empty — there are no status or sentinel rows.
 
 | Mode | Input | What it collects |
 |---|---|---|
-| `search` | `keywords` | Public posts found for each keyword through the Bing News x.com index, optionally supplemented by X guest search when you supply a proxy. |
-| `byAuthor` | `authorHandles` | The profile page's metadata and recent posts, plus the public syndication timeline (up to ~21 posts per author). |
-| `byUrls` | `postUrls` | Exact posts from URLs or IDs, using the post page, syndication, FxTwitter and oEmbed fallbacks. |
-| `conversation` | `conversationId` | The focal post plus the reply previews X renders publicly, with the focal post kept first. |
+| `search` | `keywords` | Public posts found for each keyword through the Bing News x.com index, hydrated through X's logged-out guest GraphQL (plus an optional best-effort guest search supplement when you supply a proxy). |
+| `byAuthor` | `authorHandles` | Live profile metadata and the recent `UserTweets` timeline, cursor-paginated up to `maxItems` per author. |
+| `byUrls` | `postUrls` | Exact posts from URLs or IDs, using X's guest GraphQL, then FxTwitter and oEmbed fallbacks. |
+| `conversation` | `conversationId` | The focal post plus the reply previews X exposes through `TweetDetail`, with the focal post kept first. |
 
 ## Quick start
 
@@ -120,15 +121,17 @@ maps those keys in code even though they no longer appear in the form.
    variants (the keyword, quoted phrase, `x.com`, `twitter`, `news`, `today`, `2026`,
    `update`, `announcement`) and collects unique post IDs. A small job stops after one
    request; large jobs page through `first=13,26,39,52` with a roughly 460-ID ceiling.
-2. **Hydration** — fetches each ID from the public syndication CDN in parallel. Deleted,
-   protected and tombstoned posts are skipped and counted in the summary. Local probes
-   hydrated 197 of 202 IDs (97.5%) and 193 of 199 (97.0%).
-3. **Profile and post pages** — `byAuthor` reads the logged-out `x.com/<handle>` page (exact
-   profile metadata and recent posts) and falls back to the syndication profile timeline.
-   `byUrls` and `conversation` read the logged-out post page, which embeds the focal post,
+2. **Hydration** — fetches each ID through X's `TweetResultByRestId` guest GraphQL
+   operation in parallel, with FxTwitter and oEmbed as fallbacks. Deleted, protected and
+   unavailable posts are skipped and counted in the summary.
+3. **Profiles and conversations** — X's logged-out HTML pages are now a client-side shell
+   with no embedded post data, so `byAuthor` reads `UserByScreenName` and the
+   `UserTweets` timeline (following the cursor for larger `maxItems`). `byUrls` and
+   `conversation` read `TweetResultByRestId` / `TweetDetail`, which return the focal post,
    quoted post and visible reply previews.
-4. **Fallback enrichment** — FxTwitter fills missing view/bookmark/retweet/quote counters
-   and author profile fields. oEmbed is the last resort for a known post ID. A mirror
+4. **Fallback enrichment** — FxTwitter fills any missing view/bookmark/retweet/quote
+   counters and author profile fields, and oEmbed is the last resort for a known post ID.
+   The old syndication CDN is no longer used (it answers HTTP 403 publicly). A mirror
    outage never fails a run; missing fields stay omitted.
 5. **Client-side filters** — X-style operators (`mentioning`, `author`, `inReplyTo`) and
    every date/language/engagement/media/verification/flag filter are applied locally after
@@ -139,18 +142,21 @@ maps those keys in code even though they no longer appear in the form.
 ## Coverage and honest limits
 
 - **Full X search requires a login.** X's search page redirects logged-out visitors to a
-  login wall, and the guest SearchTimeline endpoint answers only a minority of requests
-  and virtually never from datacenter IPs. This actor therefore uses the public index as
-  its primary discovery path. Building full search coverage would require a logged-in
-  account pool or a paid provider, which this actor deliberately does not use.
+  login wall, and the guest `SearchTimeline` endpoint currently answers HTTP 404 for
+  logged-out callers. This actor therefore uses the public index as its primary discovery
+  path. Building full search coverage would require a logged-in account pool or a paid
+  provider, which this actor deliberately does not use.
 - **The index is smaller than X search.** A keyword usually yields tens to a few hundred
   public posts, weighted toward newsworthy and recently linked posts. Broad one-word
   keywords can hit the roughly 460-candidate discovery ceiling; narrow keywords may yield only a
   handful.
 - **`Top` is an engagement sort.** It orders by likes and reposts; it is not X's private
   ranking model. `Top + Latest` combines an engagement half with the newest remaining posts.
-- **Conversation depth is a preview.** Logged-out X renders the focal post plus a few
-  visible replies, so a thread returns those posts, not every reply.
+- **Conversation depth is a preview.** Logged-out X's `TweetDetail` returns the focal post
+  plus the visible reply previews, so a thread returns those posts, not every reply.
+- **Author history follows one timeline feed.** `byAuthor` pages the public `UserTweets`
+  timeline up to `maxItems`; posts X withholds from logged-out guests (protected or
+  deleted accounts/posts, or older history beyond the available cursor) cannot be fetched.
 - **Not covered:** geo/place filters, People/Lists tabs, follower/following lists,
   sentiment/AI scoring and full-text search beyond the index. These need endpoints that
   are not public without a login.
@@ -162,9 +168,9 @@ No. The actor is cookieless and keyless. A proxy is optional; the default run wo
 one and never creates a paid proxy group on its own.
 
 **Why do I get fewer posts than the X search box shows?**
-X's full search is login-gated. The actor reads the public Bing News x.com index and public
-post pages, which cover a real but smaller subset of public posts. That is the documented
-hard limit, not a bug.
+X's full search is login-gated. The actor reads the public Bing News x.com index and X's
+logged-out guest GraphQL, which cover a real but smaller subset of public posts. That is
+the documented hard limit, not a bug.
 
 **How many posts can one keyword return?**
 The discovery buffer is capped at roughly 460 unique IDs, but the practical yield is usually tens
@@ -181,12 +187,19 @@ likes and reposts. `Latest` sorts by the real post timestamp.
 
 **Why did a run return nothing?**
 The dataset stays empty and the key-value store `RUN_SUMMARY` says why: no indexed posts,
-all candidates deleted/tombstoned, every post removed by filters, or invalid input. The
-status message shows the same reason. There are no placeholder rows.
+all candidates deleted/unavailable on X's public endpoints or mirrors, every post removed
+by filters, or invalid input. The status message shows the same reason. There are no
+placeholder rows.
 
 **Why are view or bookmark counts missing on some rows?**
-Syndication does not expose every counter. The actor asks FxTwitter to fill the gaps, but
-when the mirror also lacks a value the field is omitted rather than fabricated.
+X's public payload does not expose every counter on every post. The actor asks FxTwitter to
+fill the gaps, but when the mirror also lacks a value the field is omitted rather than
+fabricated.
+
+**X changed its logged-out pages. Does the actor still work?**
+Yes. The actor parses X's current guest GraphQL payloads (both the `tweetResult` and
+`tweet_result_by_rest_id` envelope generations, plus the new profile user fields) and keeps
+FxTwitter and oEmbed as fallbacks. No login, cookie or API key is needed.
 
 **Can I get replies and quotes?**
 Yes. Reply IDs/handles and the parent post are emitted when X exposes them, and quoted posts
